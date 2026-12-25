@@ -59,9 +59,12 @@ async def async_grandfather(fl: ClanRadar) -> None:
 
 
 def has_phone(fl: ClanRadar, user: User) -> bool:
-    """True if this login belongs to a person with at least one tracker (a phone)."""
+    """True if this login belongs to a person with a phone: a tracker on their Home Assistant person, or someone in
+    Clan Radar linked to that person. The link alone counts: the tracker can't always be put on the person (one set up
+    in Home Assistant's files), and without it their login passed for a family screen that sees everyone's trips."""
+    linked = {m.get("person") for m in fl.members.values()}
     for st in fl.hass.states.async_all("person"):
-        if st.attributes.get("user_id") == user.id and st.attributes.get("device_trackers"):
+        if st.attributes.get("user_id") == user.id and (st.attributes.get("device_trackers") or st.entity_id in linked):
             return True
     return False
 

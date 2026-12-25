@@ -211,7 +211,7 @@ def read_tile(data: bytes, x: int, y: int, want: dict[str, tuple[str, ...]]) -> 
 
 # ---------- tidying ----------
 def _tidy(s: str) -> str:
-    """"KENYON Avenue" -> "Kenyon Avenue", "7Th Street" -> "7th Street". Anything not shouted is left as it is."""
+    """"MAPLE Avenue" -> "Maple Avenue", "7Th Street" -> "7th Street". Anything not shouted is left as it is."""
     def word(w: str) -> str:
         if re.fullmatch(r"\d+(St|Nd|Rd|Th|ST|ND|RD|TH)", w):
             return w.lower()

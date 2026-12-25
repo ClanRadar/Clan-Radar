@@ -125,6 +125,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **"Hasn't arrived" alerts showed the help line written for "Hasn't left" (0.9.8.15 and older).** It promised to skip weeks
   they're somewhere else, which is exactly when that alert fires. *Check:* when two choices share a help text, read it once for
   each of them against what the alert does. `tests/test_not_arrived_help.py` fails without the fix.
+- **A login whose phone was linked only in Clan Radar passed for a wall display and got everyone's trips (found testing
+  0.9.9b1, on main until 0.9.8.18).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
+  with every way someone can be set up, and when something new widens what "all" means (clans: other homes), logins that
+  already had "all" don't get it by themselves.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -225,6 +229,10 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-26: 0.9.8.19, from main: the beta's `has_phone` rule (0.9.9b2), so a login linked only in Clan Radar isn't a
+  family screen, and made-up names in a few comments and tests. Nothing else from the beta. BETA-RELEASE already has the
+  rule; it gets the same made-up names, also in `tests/test_clans.py`. First release under the AGPL-3.0, so its notes say so.
 
 - 2026-12-26: 0.9.8.18 on branch claude/project-thread-rzr5lj, on top of 0.9.8.16 and 0.9.8.17: Walks and bike rides on iPhone
   (`walks.py`, #194), off by default, admins only (`clan_radar/walks/set`). Saved as `walks` in the store, only there while it's on.
