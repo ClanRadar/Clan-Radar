@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.9b26
+> [!NOTE]
+> **Test build, not released.**
+
+- **Everything from 0.9.8.19 is in this test build too.** Its fix, for logins that could see everyone's trips, has been in the
+  test builds since 0.9.9b2, so nothing changes here.
+- **New license: AGPL-3.0.** Clan Radar for Home Assistant is still free and open source. Anyone who shares a changed version,
+  or runs one as a service, now has to share its source code too. **If you just use Clan Radar, nothing changes for you.**
+  Earlier versions stay under the MIT license.
+
 ## 0.9.9b25
 > [!NOTE]
 > **Test build, not released.**
@@ -288,6 +298,21 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
+
+## 0.9.8.19
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: some logins could see everyone's trips.** If someone was picked as a person in Clan Radar, but had no phone or
+  other tracker listed under their person in Home Assistant, their login was treated like a wall display, which sees
+  everything. A login like that now sees only its own trips until an admin allows more. To check or change it, tap
+  the person on the map and open **Permissions**. Logins that already have saved permissions keep them, also ones from
+  before Permissions was added, so give those a look too. Admins still see everyone.
+- **New license: AGPL-3.0.** Clan Radar for Home Assistant is still free and open source. Anyone who shares a changed version,
+  or runs one as a service, now has to share its source code too. **If you just use Clan Radar, nothing changes for you.**
+  Earlier versions stay under the MIT license.
+
 ## 0.9.8.18
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

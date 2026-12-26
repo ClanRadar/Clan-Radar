@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.24  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.25  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.24';
+  const CARD_VER = '2.30.25';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b25';
+  const NEW_VERSION = '0.9.9b26';
   const NEW_IN = [
     "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.",
     'The Phones list now says when a phone has gone quiet, like \u201cNo report for 4 hr\u201d, and when no battery level comes in.',
@@ -103,6 +103,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.19', ['Some logins without admin rights could see everyone\u2019s trips. They now see only their own, unless an admin allows more.']],
     ['0.9.8.18', ['One wrong GPS speed could set off the crash check, even indoors. It now needs a real drive first.', 'The speeding speed is kept exactly as you type it: 110 km/h no longer turns into 109. If yours shows one less, type it once more.',
       'The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.',
       'A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.',

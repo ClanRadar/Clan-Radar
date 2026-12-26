@@ -79,7 +79,7 @@ def _restaurant() -> Route:
 
 
 def test_parked_at_a_restaurant_is_stopped_after_five_minutes():
-    """Ryleigh showed Driving for 15 minutes at a restaurant: the car hadn't moved since she pulled in."""
+    """Mia showed Driving for 15 minutes at a restaurant: the car hadn't moved since she pulled in."""
     r = _restaurant()
     i = r.marks["parked"]
     t0 = r.pts[i]["tst"]
