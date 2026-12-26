@@ -347,7 +347,7 @@ actions:
 
 Both are admin-only when a person runs them from the dashboard; automations and scripts can always use them.
 
-Each person also gets a `device_tracker.clan_radar_<name>` entity (with status, speed, battery, drive time home and more), a phone battery sensor and a status sensor (`sensor.clan_radar_<name>_status`). You can use them anywhere in Home Assistant.
+Each person also gets a `device_tracker.clan_radar_<name>` entity (with status, speed, charging, drive time home and more), a phone battery sensor (with `charging`) and a status sensor (`sensor.clan_radar_<name>_status`). You can use them anywhere in Home Assistant.
 
 Speeds and distances follow your Home Assistant unit system (**Settings → System → General**), so metric homes see km/h and km. Anyone can change that just for themselves in the card: **⋮ → Settings → Units**.
 

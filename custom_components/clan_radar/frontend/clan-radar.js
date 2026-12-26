@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.20  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.21  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.20';
+  const CARD_VER = '2.30.21';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b21';
+  const NEW_VERSION = '0.9.9b22';
   const NEW_IN = [
     'Roles: admins set each person as Admin, Adult (no admin) or Kid. Tap the person, then pick under Role. It decides what they can do in Clan Radar, also in clans.',
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
@@ -99,6 +99,8 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.15', ['A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.']],
+    ['0.9.8.14', ['Coming home could mark someone as left for a moment when their phone also has the Home Assistant app.', 'One broken location from a phone could stop Clan Radar from starting.', 'Playing a trip could start hours before it. It now starts when they left.']],
     ['0.9.8.13', ['Tapping someone\u2019s live trip showed all their trips when Show all movement was on. It now shows only the drive they\u2019re on.', 'Dotted lines from older drives no longer show with a live trip.']],
     ['0.9.8.12', ['Adding a tag or tracker now says what to do first: add it to Home Assistant with its own integration, then pick it here.']],
     ['0.9.8.11', ['Someone at a house could show the house next door\u2019s number when that house\u2019s address point was closer. The address now goes by the house they are in.']],

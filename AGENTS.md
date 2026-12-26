@@ -27,6 +27,9 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **A phone off its charger kept saying "charging" for hours (0.9.8.14 and older, found by a tester).** The battery level came from
+  OwnTracks or the Home Assistant app, whichever was newer, but charging only from OwnTracks, which is quiet while parked.
+  *Check:* anything two apps can report is tested with each of them newer, with one missing, and across a restart.
 - **All movement's From and To went back to the last 3 hours before Show this time (0.9.8.6 and older, found by a tester).** The
   picked dates lived only in the box, and the side panel redraws on blur and on every location update. *Check:* for any box in
   the side panel, pick a value, leave the box, wait through a few location updates, then press its button, on phone and computer.
@@ -243,6 +246,22 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-26: 0.9.9b22 on branch beta-takes-0.9.8.15: main's 0.9.8.15 (charging from the Home Assistant app too) merged into
+  BETA-RELEASE, with 0.9.8.14, whose three fixes were already here. Only versions, the changelog, this file and a comment in
+  `db.py` conflicted; both sides kept. Clans send `battery()`'s charging, so other homes get it right too, with a test here.
+
+- 2026-12-26: 0.9.8.15 on branch claude/charging-status-45cm84, from main: `battery()` takes charging from the newer of OwnTracks
+  (`bs`) and the Home Assistant app's battery state sensor (`_app_charging`). The last real app reading is kept in the member
+  (`app_charging`: id, on, at), because Home Assistant gives restored states the time of the restart. Other trackers and Find My
+  now also store "not charging" (`bs` 1). Nothing is sent to the phone. Tests: `tests/test_app_charging.py`. It goes to
+  BETA-RELEASE right after this is merged.
+
+- 2026-12-25: 0.9.8.14 on branch claude/release-0.9.8.14-xjrlbi, from main: Jster42's three fixes from 0.9.9b21, picked onto main
+  on their own (`git cherry-pick -x`), nothing else from the beta. `_overtaken` also holds the tracker while another GPS tracker
+  on the person has a newer position in a different zone (`_zone_at`). #190: `_add_point_locked` refuses positions that aren't on
+  Earth, `_num` drops inf and NaN, and `PointDB._db` deletes such rows on open. #191: `_playSync` starts at the trip's `t0`.
+  BETA-RELEASE already has all three, so it needs only the version line and this entry when main is next merged into it.
 
 - 2026-12-24: 0.9.9b21 on branch late-point-zone, from BETA-RELEASE (b20): `_overtaken` also holds the tracker while
  another GPS tracker on the person has a newer position in a different zone (`_zone_at`, both from coordinates with

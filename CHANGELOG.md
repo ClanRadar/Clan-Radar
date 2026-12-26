@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.9b22
+> [!NOTE]
+> **Test build, not released.**
+
+- **Everything from 0.9.8.15 is in this test build too.** A phone taken off its charger at home could still count as
+  charging for hours, because the charging status only came from OwnTracks, which stays quiet while a phone is parked. It now
+  also uses the Home Assistant app on that phone, and goes with whichever of the two reported last.
+- This uses no extra battery: Clan Radar only reads what the Home Assistant app already sends. Android sends it when the
+  charger is plugged in or pulled out. An iPhone sends it the next time its app reports.
+- It needs the **Home Assistant app** on that phone, signed in as that person, with its **Battery State** sensor on.
+  A phone with only OwnTracks works as before: its charging status changes with its next OwnTracks report.
+- Other homes in your clans get the corrected charging status too.
+
 ## 0.9.9b21
 > [!NOTE]
 > **Test build, not released.**
@@ -234,6 +247,32 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
+
+## 0.9.8.15
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: a phone taken off its charger at home could still count as charging for hours.** The charging status
+  (`charging` on the person's tracker and phone battery sensor) only came from OwnTracks, which stays quiet while a phone
+  is parked. It now also uses the Home Assistant app on that phone, and goes with whichever of the two reported last.
+- This uses no extra battery: Clan Radar only reads what the Home Assistant app already sends. Android sends it when the
+  charger is plugged in or pulled out. An iPhone sends it the next time its app reports.
+- It needs the **Home Assistant app** on that phone, signed in as that person, with its **Battery State** sensor on.
+  A phone with only OwnTracks works as before: its charging status changes with its next OwnTracks report.
+
+## 0.9.8.14
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **Fixed: coming home could mark someone as left for a moment.** When their phone also has the Home Assistant app, the
+  app saw them arrive, then OwnTracks sent the last minutes of the drive a little late and put them just outside Home
+  again, so arrive and leave alerts could fire. Late readings no longer undo where the newer one put them.
+- **Fixed: one broken location from a phone could stop Clan Radar from starting (#190).** A position that isn't a real
+  place on Earth is now refused, and one saved by an older version is cleared at the next start.
+- **Fixed: playing a trip started hours before it (#191).** After a quiet night, ▶ began at the evening's last reading
+  and the drive itself went by in a blink. It now starts when they left.
 
 ## 0.9.8.13
 > [!CAUTION]
