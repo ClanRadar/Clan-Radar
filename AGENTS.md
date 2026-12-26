@@ -26,6 +26,9 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **A parked Android phone's battery level could be hours old (0.9.8.15 and older, found by a tester).** OwnTracks says hello every
+  15 minutes with its last location, old time and all, but a new battery level. Points are saved once per time, so the whole hello
+  was dropped as a double. *Check:* before dropping something as a double, test what else in it can be new.
 - **A phone off its charger kept saying "charging" for hours (0.9.8.14 and older, found by a tester).** The battery level came from
   OwnTracks or the Home Assistant app, whichever was newer, but charging only from OwnTracks, which is quiet while parked.
   *Check:* anything two apps can report is tested with each of them newer, with one missing, and across a restart.
@@ -185,6 +188,14 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-26: 0.9.8.16 on branch claude/home-check-ins-d5g28r, from main: More updates at home (`home_updates.py`), off by default,
+  admins only (`clan_radar/home_updates/set`). Saved as `home_updates` in the store, only there while it's on. It never changes a
+  setting on a phone: a parked Android phone's 15 minute ping gets `reportLocation` back when its reading is old enough. Its answer
+  (trigger `r`) loses its speed, and one too rough to tell home from away only updates the battery (`_rough_at_home`). `_hello`
+  keeps the battery level of every ping, with `batt_at` as its time, for everyone. iPhones can't be asked on a schedule. Tests:
+  `tests/test_home_updates.py`. Not tried on a real phone. It goes to BETA-RELEASE right after this is merged.
+  0.9.8.15 was merged but never released (Jonathan skipped it), so its charging fix is in the 0.9.8.16 changelog section.
 
 - 2026-12-26: 0.9.8.15 on branch claude/charging-status-45cm84, from main: `battery()` takes charging from the newer of OwnTracks
   (`bs`) and the Home Assistant app's battery state sensor (`_app_charging`). The last real app reading is kept in the member
