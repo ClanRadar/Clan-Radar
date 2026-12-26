@@ -100,8 +100,8 @@
   ];
   const FIXED = [
     ['0.9.8.17', ['One wrong GPS speed could set off the crash check, even indoors. It now needs a real drive first.', 'The speeding speed is kept exactly as you type it: 110 km/h no longer turns into 109. If yours shows one less, type it once more.']],
-    ['0.9.8.16', ['The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.']],
-    ['0.9.8.15', ['A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.']],
+    ['0.9.8.16', ['The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.',
+      'A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.']],
     ['0.9.8.14', ['Coming home could mark someone as left for a moment when their phone also has the Home Assistant app.', 'One broken location from a phone could stop Clan Radar from starting.', 'Playing a trip could start hours before it. It now starts when they left.']],
     ['0.9.8.13', ['Tapping someone\u2019s live trip showed all their trips when Show all movement was on. It now shows only the drive they\u2019re on.', 'Dotted lines from older drives no longer show with a live trip.']],
     ['0.9.8.12', ['Adding a tag or tracker now says what to do first: add it to Home Assistant with its own integration, then pick it here.']],
@@ -2121,7 +2121,7 @@
       if (WEB_PORTAL || !hu || !this._isAdmin()) return '';
       const dis = this._homeUpdPending ? 'disabled' : '';
       const why = (p) => p.why_not === 'iphone' ? tr("iPhone: Apple decides when a parked phone may send something, so this can't work.")
-        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on Android.', { source: esc(SRC[p.source_kind] || SRC.other) })
+        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on Android.', { source: esc(this._whereFrom(p)) })
         : p.why_not ? tr('Not connected yet') : '';
       const picker = !hu.on ? '' : `
         <div class="pref"><label>${tr('How often')}<span class="d">${tr('Every 15 minutes uses more battery.')}</span></label><select data-homeupd="minutes" aria-label="${esc(tr('How often'))}" ${dis}>${[15, 30].map((n) => `<option value="${n}" ${hu.minutes === n ? 'selected' : ''}>${esc(n === 15 ? tr('Every 15 minutes') : tr('Every 30 minutes'))}</option>`).join('')}</select></div>
@@ -2137,12 +2137,15 @@
       if (WEB_PORTAL || !w || !this._isAdmin()) return '';
       const dis = this._walksPending ? 'disabled' : '';
       const why = (p) => p.why_not === 'android' ? tr('Android: not needed. It already reports about every 2 minutes on the way.')
-        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on iPhone.', { source: esc(SRC[p.source_kind] || SRC.other) })
+        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on iPhone.', { source: esc(this._whereFrom(p)) })
         : p.why_not ? tr('Not connected yet') : '';
       return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Walks and bike rides on iPhone')}</div></div>
         <div class="pref"><label>${tr('Walks and bike rides on iPhone')}<span class="d">${tr("Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.")}</span></label><input type="checkbox" data-walks="on" aria-label="${esc(tr('Walks and bike rides on iPhone'))}" ${w.on ? 'checked' : ''} ${dis}></div>${w.on ? this._pickPeople(w.people, 'walks', why, dis) : ''}
         ${this._walksMsg ? `<div class="msg">${esc(this._walksMsg)}</div>` : ''}`;
     }
+
+    // Someone in a picker who doesn't use OwnTracks: what locates them, by its own name.
+    _whereFrom(p) { return this._srcName(((this._fl || []).find((m) => m.id === p.id) || {}).source, p.source_kind); }
 
     // The people under such a setting. attr: the data attribute its switches use. Someone who can't be picked says why.
     _pickPeople(people, attr, why, dis) {
@@ -2927,7 +2930,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._srcNames = r.source_names || {}; this._settings = r.settings || this._settings || null; this._homeUpd = r.home_updates || null; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._srcNames = r.source_names || {}; this._homeUpd = r.home_updates || null; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.

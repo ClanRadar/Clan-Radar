@@ -1664,9 +1664,8 @@ class ClanRadar:
         if any(isinstance(msg, dict) for msg in msgs):
             self._contact[mid] = time.time()
         ua = request.headers.get("User-Agent", "")
-        if not m.get("platform") or not m.get("connected"):  # a new setup link can be for another kind of phone
-            m["platform"] = "ios" if ("iOS" in ua or "Darwin" in ua or "CFNetwork" in ua) else (
-                "android" if "ndroid" in ua else m.get("platform"))
+        if not m.get("platform"):
+            m["platform"] = "ios" if ("iOS" in ua or "Darwin" in ua or "CFNetwork" in ua) else ("android" if "ndroid" in ua else None)
 
         changed = False
         fresh_location = False

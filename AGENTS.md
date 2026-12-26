@@ -214,12 +214,14 @@ of the buttons as they appear in the card.
   list and Troubleshooting only, never a status; `_contact` counts any message from OwnTracks, as a check-in can repeat the
   old position. `source_names()` gives the card the name of the integration behind each tracker. Tests:
   `test_crash_real_drive.py`, `test_speeding_exact.py`, `test_quiet_phones.py`. It goes to BETA-RELEASE right after.
+
 - 2026-12-26: 0.9.8.16 on branch claude/home-check-ins-d5g28r, from main: More updates at home (`home_updates.py`), off by default,
   admins only (`clan_radar/home_updates/set`). Saved as `home_updates` in the store, only there while it's on. It never changes a
   setting on a phone: a parked Android phone's 15 minute ping gets `reportLocation` back when its reading is old enough. Its answer
   (trigger `r`) loses its speed, and one too rough to tell home from away only updates the battery (`_rough_at_home`). `_hello`
   keeps the battery level of every ping, with `batt_at` as its time, for everyone. iPhones can't be asked on a schedule. Tests:
   `tests/test_home_updates.py`. Not tried on a real phone. It goes to BETA-RELEASE right after this is merged.
+  0.9.8.15 was merged but never released (Jonathan skipped it), so its charging fix is in the 0.9.8.16 changelog section.
 
 - 2026-12-26: 0.9.8.15 on branch claude/charging-status-45cm84, from main: `battery()` takes charging from the newer of OwnTracks
   (`bs`) and the Home Assistant app's battery state sensor (`_app_charging`). The last real app reading is kept in the member

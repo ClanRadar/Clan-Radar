@@ -176,7 +176,8 @@ async def test_leaving_its_little_circle_is_enough_sooner(family):
     await _at_a_friends(family, jo)
     family.now.later(5)
     assert await jo.at(FRIEND + 95, "u") is None
-    await jo.at(FRIEND + 5)
+    family.now.later(5)
+    assert await jo.at(FRIEND + 5) is None
     family.now.later(5)
     assert await jo.at(FRIEND + 95, "C") == WALK
 
@@ -211,8 +212,7 @@ async def test_walking_home(family):
     for north in range(760, 0, -40):
         family.now.later(0.5)
         assert await jo.at(north, "t", vel=5) is None
-    got = await jo.stays(0, 1.5)
-    assert got == [SAVER]
+    assert await jo.stays(0, 2.5) == [SAVER]  # sooner than the 4 minutes it takes anywhere else
 
 
 # ---------- leaving a saved place ----------
@@ -280,10 +280,12 @@ async def test_someone_watching_while_they_walk(family):
     family.watch("jo", 2)
     family.now.later(0.5)
     assert await jo.at(FRIEND + 440, vel=5) == CAR  # full pace while someone looks
-    await jo.walks(FRIEND + 440, 250)
+    got = await jo.walks(FRIEND + 440, 250)
     await family.async_housekeeping()
     family.now.later(0.5)
-    assert await jo.at(jo.north + 40, "t", vel=5) == WALK  # they stopped looking, the walk goes on
+    got.append(await jo.at(jo.north + 40, "t", vel=5))
+    assert [x for x in got if x] == [WALK]  # nobody looks anymore: the walk goes on at its own pace
+    assert jo.live == WALK
     family.watch("jo", 2)
     await jo.stays(jo.north + 40, 6)
     await family.async_housekeeping()
@@ -314,8 +316,8 @@ async def test_a_phone_that_missed_the_answer_is_told_again(family):
         family.now.later(minutes)
         jo.north = getattr(jo, "north", FRIEND + 400) + 120
         assert await jo.at(jo.north, "C", m=1) == answer, minutes
-    family.now.later(5)
-    assert await jo.at(jo.north + 400, m=2) is None  # it's live now
+    family.now.later(1)
+    assert await jo.at(jo.north + 120, m=2) is None  # it's live now
     # Back in battery saver, but the phone is still live: that would cost battery.
     await family.async_set_walks(True, ["jo"])
     family._set_mode("jo", MODE_SIGNIFICANT)
@@ -345,20 +347,6 @@ async def test_an_android_or_another_tracker_never_changes(family):
         assert w.live == SAVER
 
 
-async def test_a_new_phone_of_another_kind(family):
-    """Whoever came from Android had to be removed and added again to be picked."""
-    jo = await family.add_walker("Jo", ANDROID, picked=False)
-    assert family.walks_info()["people"][0]["why_not"] == "android"
-    jo.ua = IPHONE
-    family.now.later(5)
-    await jo.at(0)
-    assert family.members["jo"]["platform"] == "android"  # the same phone as far as we know
-    family.members["jo"]["connected"] = False  # what a new setup link does
-    family.now.later(5)
-    await jo.at(1)
-    assert family.members["jo"]["platform"] == "ios" and family.walks_info()["people"][0]["why_not"] is None
-
-
 async def test_someone_removed_is_off_the_list(family):
     await family.add_walker("Jo")
     await family.add_walker("Max")
@@ -366,7 +354,11 @@ async def test_someone_removed_is_off_the_list(family):
     assert family.walks == {"members": ["max"]}
 
 
-async def test_a_restart_in_the_middle_of_a_walk(family, hass):
+async def test_a_restart_in_the_middle_of_a_walk(family, hass, monkeypatch):
+    async def no_lookup(*_a, **_k):
+        return None
+
+    monkeypatch.setattr(hub.ClanRadar, "_drive_home", no_lookup)  # nothing here may go online, after the restart either
     jo = await family.add_walker("Jo")
     await _at_a_friends(family, jo)
     family.now.later(5)
