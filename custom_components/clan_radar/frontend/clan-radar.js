@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.24  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.25  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.24';
+  const CARD_VER = '2.29.25';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,8 +25,9 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.15';
+  const NEW_VERSION = '0.9.8.16';
   const NEW_IN = [
+    "More updates at home: ask Android phones lying at home for a new location and battery level every 15 or 30 minutes. It's off until an admin turns it on in Settings and picks the people.",
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
     'Moved or zoomed the map? Leave it alone for a minute and it centers everyone again by itself. The target button still does it right away.',
     'Hide the Check in button on a card, for example a wall display: tick Hide Check in button in the card editor.',
@@ -95,7 +96,8 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
-    ['0.9.8.15', ['A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.']],
+    ['0.9.8.16', ['The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.',
+      'A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.']],
     ['0.9.8.14', ['Coming home could mark someone as left for a moment when their phone also has the Home Assistant app.', 'One broken location from a phone could stop Clan Radar from starting.', 'Playing a trip could start hours before it. It now starts when they left.']],
     ['0.9.8.13', ['Tapping someone\u2019s live trip showed all their trips when Show all movement was on. It now shows only the drive they\u2019re on.', 'Dotted lines from older drives no longer show with a live trip.']],
     ['0.9.8.12', ['Adding a tag or tracker now says what to do first: add it to Home Assistant with its own integration, then pick it here.']],
@@ -1150,7 +1152,7 @@
   .pref .d{display:block;font-size:12.5px;color:#8ea6bd;margin-top:2px;font-weight:400}
   .pref select{max-width:56%;background:rgba(8,18,32,.8);color:#e8f4ff;border:1px solid rgba(79,209,255,.3);border-radius:10px;padding:8px 10px;font:14px system-ui,sans-serif}
   .pref input[type=color]{width:44px;height:30px;border:1px solid rgba(79,209,255,.3);border-radius:8px;background:none;padding:2px}
-  .pref input[type=checkbox]{width:22px;height:22px;accent-color:#4fd1ff}
+  .pref input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:#4fd1ff}
   .chk2{display:flex;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(79,209,255,.12);margin:8px 0;font-size:14px;line-height:1.4}
   .chk2 ha-icon{flex:0 0 auto;--mdc-icon-size:20px}
   .chk2.bad ha-icon{color:#ffb020}.chk2.ok ha-icon{color:#3bd48a}.chk2.info ha-icon{color:#4fd1ff}
@@ -1887,7 +1889,7 @@
     _openPanel(p) {
       if (this._isFull()) this._setFull(false);  // it opens in the list beside the map
       this._form = null;
-      this._speedMsg = null; this._speedDraft = null; this._ciMsg = null;
+      this._speedMsg = null; this._speedDraft = null; this._ciMsg = null; this._homeUpdMsg = null;
       this._panel = p;
       this._person = null;
       this._trip = null;
@@ -2026,6 +2028,7 @@
         ${row(tr('Language'), '', sel('lang', langs))}
         <div class="row" style="margin-top:14px"><button class="btn small ghost" data-act="pref-reset">${tr('Reset to defaults')}</button></div>
         ${this._privateHtml()}
+        ${this._homeUpdHtml()}
         ${this._ciSettingsHtml()}
         ${this._speedingHtml()}
         ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Clan Radar → Configure.')}</div>` : ''}`;
@@ -2101,6 +2104,102 @@
       this._sig = '';
       this._update();
       if ((!privateMode || ownRoads) && this._person) this._refresh(true);
+    }
+
+    // More updates at home: off until an admin turns it on (after reading what it does), then for the people they pick.
+    // Home Assistant checks all of it again (home_updates.py), so this only leaves out what it would refuse.
+    _homeUpdHtml() {
+      const hu = this._homeUpd;
+      if (WEB_PORTAL || !hu || !this._isAdmin()) return '';
+      const dis = this._homeUpdPending ? 'disabled' : '';
+      const why = (p) => p.why_not === 'iphone' ? tr("iPhone: Apple decides when a parked phone may send something, so this can't work.")
+        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on Android.', { source: esc(SRC[p.source_kind] || SRC.other) })
+        : p.why_not ? tr('Not connected yet') : '';
+      const person = (p) => `<div class="pref"><label>${esc(p.name)}${p.why_not ? `<span class="d">${why(p)}</span>` : ''}</label><input type="checkbox" data-homeupd="who" data-id="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.picked ? 'checked' : ''} ${p.why_not && !p.picked ? 'disabled' : dis}></div>`;
+      const picker = !hu.on ? '' : `
+        <div class="pref"><label>${tr('How often')}<span class="d">${tr('Every 15 minutes uses more battery.')}</span></label><select data-homeupd="minutes" aria-label="${esc(tr('How often'))}" ${dis}>${[15, 30].map((n) => `<option value="${n}" ${hu.minutes === n ? 'selected' : ''}>${esc(n === 15 ? tr('Every 15 minutes') : tr('Every 30 minutes'))}</option>`).join('')}</select></div>
+        <div class="sec" style="margin-top:14px">${tr('Whose phone')}</div>
+        ${hu.people.some((p) => p.picked) ? '' : `<div class="hint">${tr('Nobody is picked yet, so nothing has changed. Tick the people you want it for.')}</div>`}
+        ${hu.people.map(person).join('')}
+        <div class="hint">${tr('Someone missing? Only people whose phone was added under Phones can be picked.')}</div>`;
+      return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('More updates at home')}</div></div>
+        <div class="pref"><label>${tr('More updates at home')}<span class="d">${tr('Get a new location and battery level every 15 or 30 minutes from phones lying at home. Uses more battery on the phones you pick.')}</span></label><input type="checkbox" data-homeupd="on" aria-label="${esc(tr('More updates at home'))}" ${hu.on ? 'checked' : ''} ${dis}></div>${picker}
+        ${this._homeUpdMsg ? `<div class="msg">${esc(this._homeUpdMsg)}</div>` : ''}`;
+    }
+
+    // What it does and what it costs, before it's turned on. OK turns it on, for nobody yet; anything else leaves it off.
+    _homeUpdAsk() {
+      if (this._homeUpdHost) return;
+      const host = this._homeUpdHost = document.createElement('div');
+      host.className = 'cr-home-updates-ask';
+      const sr = host.attachShadow({ mode: 'open' });
+      sr.innerHTML = `<style>
+        .bg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+        .box{max-width:420px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;padding:22px 20px;border-radius:18px;background:#0f1b2b;border:1px solid rgba(79,209,255,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);color:#e8f4ff;font-size:15px;line-height:1.5}
+        h2{margin:0 0 10px;font-size:20px}
+        ul{margin:8px 0 12px;padding-left:20px}
+        li{margin:4px 0}
+        button{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:#4fd1ff;color:#03121e;font:700 16px system-ui,sans-serif;cursor:pointer}
+        button.no{margin-top:8px;background:transparent;color:#9fd8ff}
+      </style>
+      <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
+        <h2 id="t">🔋 ${tr('Turn on more updates at home?')}</h2>
+        <div>${tr("A phone lying still says little, to save battery. With this on, Clan Radar asks the phones you pick for a new location, battery level and charging status every 15 or 30 minutes while that person is at home.")}</div>
+        <ul><li><b>${tr('It uses more battery on the phones you pick.')}</b> ${tr("The others stay as they are, and nothing changes away from home.")}</li>
+        <li>${tr("It only works with OwnTracks on Android. Apple decides when a parked iPhone may send something, so iPhones can't be picked.")}</li>
+        <li>${tr('Updates can still come late while a phone is asleep. On each phone you pick, set:')} ${tr('Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.')}</li></ul>
+        <div>${tr('After OK, pick the people you want it for. You can change it or turn it off here any time.')}</div>
+        <button type="button" class="ok">${tr('OK')}</button><button type="button" class="no">${tr('Cancel')}</button></div></div>`;
+      const done = (ok) => {
+        document.removeEventListener('keydown', key);
+        host.remove();
+        this._homeUpdHost = null;
+        if (ok) this._homeUpdSet({ on: true });
+        else { this._sig = ''; this._update(); }
+      };
+      const key = (e) => { if (e.key === 'Escape') done(false); };
+      document.addEventListener('keydown', key);
+      sr.querySelector('.ok').addEventListener('click', () => done(true));
+      sr.querySelector('.no').addEventListener('click', () => done(false));
+      sr.querySelector('.bg').addEventListener('click', (e) => { if (e.target.className === 'bg') done(false); });
+      document.body.appendChild(host);
+      sr.querySelector('.ok').focus();
+    }
+
+    _homeUpdChange(t) {
+      const hu = this._homeUpd, what = t.dataset.homeupd;
+      if (!hu || this._homeUpdPending) return;
+      if (what === 'on') {
+        if (!t.checked) return this._homeUpdSet({ on: false });
+        t.checked = false; // it stays off until they tap OK
+        return this._homeUpdAsk();
+      }
+      if (what === 'minutes') return this._homeUpdSet({ minutes: +t.value });
+      const picked = new Set(hu.people.filter((p) => p.picked).map((p) => p.id));
+      if (t.checked) picked.add(t.dataset.id); else picked.delete(t.dataset.id);
+      return this._homeUpdSet({ members: [...picked] });
+    }
+
+    // One save at a time (the switches wait for it), and a family list asked for before it says nothing about it.
+    async _homeUpdSet(want) {
+      if (WEB_PORTAL || !this._isAdmin() || this._homeUpdPending) return;
+      this._homeUpdPending = true;
+      this._homeUpdMsg = null;
+      this._flRevision = (this._flRevision || 0) + 1;
+      this._userRender = true;
+      this._sig = '';
+      this._update();
+      try {
+        this._homeUpd = await this._hass.callWS({ type: 'clan_radar/home_updates/set', ...want });
+      } catch (e) {
+        this._homeUpdMsg = tr("Couldn't save: {err}", { err: errText(e) });
+      }
+      this._homeUpdPending = false;
+      this._flRevision = (this._flRevision || 0) + 1;
+      this._flAt = 0;
+      this._userRender = true;
+      this._sig = '';
+      this._update();
     }
 
     // The family's speeding speed, in this login's units.
@@ -2767,7 +2866,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._homeUpd = r.home_updates || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -4125,6 +4224,10 @@
         if (!t.checked) { this._privateSet(false); return; }
         t.checked = false; // it stays off until they tap OK
         this._privateAsk();
+        return;
+      }
+      if (t.dataset && t.dataset.homeupd) {
+        if (e.type === 'change') this._homeUpdChange(t);
         return;
       }
       if (t.dataset && t.dataset.pref) {
