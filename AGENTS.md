@@ -168,6 +168,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
  points begin with the stop's last reading, and playback ran from that point's time, not the trip's `t0`. *Check:*
  anything that uses a trip's points for time is tested with a stop before it that went quiet for hours.
  `tests/playback-start.cjs` fails without the fix; live: `tests/clans3/test_playback.py`.
+- **"Hasn't arrived" alerts showed the help line written for "Hasn't left" (0.9.8.15 and older).** It promised to skip weeks
+  they're somewhere else, which is exactly when that alert fires. *Check:* when two choices share a help text, read it once for
+  each of them against what the alert does. `tests/test_not_arrived_help.py` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -257,10 +260,16 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-26: the "Hasn't arrived" help line, card text only: `_alertFormHtml` shows its own line for `not_arrived`, in all 13
+  languages, plus a section in docs/troubleshooting.md. The alert itself is unchanged: it looks once at the set time and fires
+  when they aren't in the place. Not a version of its own: its CHANGELOG and `FIXED` lines are under 0.9.8.17, which
+  hadn't been released yet. The release that takes it bumps the card version.
+
 - 2026-12-26: 0.9.9b24 on branch beta-takes-0.9.8.17: main's 0.9.8.17 (four tester reports) merged into BETA-RELEASE.
   `silent_hours`, `no_battery` and the source name stay in this home: a clan's snapshot (`clans._snap`) doesn't carry them, and
   a person from another home isn't a `person.` entity, so the card names no source. Tested in `tests/test_roles.py`.
   0.9.9b23 was merged but never released either, so its notes are in the 0.9.9b24 changelog section.
+
 - 2026-12-26: 0.9.8.17 on branch claude/tester-reports-vdchgn, from main: four tester reports. `safety.drove()` wants the phone
   to have come from somewhere else before a stop counts as a crash (`hub._held_spots` and `_recent` say where it was);
   the same wrong speed can still start live mode or show Driving for a few minutes. `speeding_mph` is kept to 4 decimals

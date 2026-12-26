@@ -22,8 +22,8 @@ def _method(start: str) -> str:
     return CARD[at:CARD.index("\n    }\n", at) + 7]
 
 
-def _automation(kind: str, people: list[str], zone: str = "any", days: int = 7) -> dict:
-    rule = {"owner": "u", "person": people[0], "people": people, "type": kind, "zone": zone, "time": None,
+def _automation(kind: str, people: list[str], zone: str = "any", days: int = 7, time: str | None = None) -> dict:
+    rule = {"owner": "u", "person": people[0], "people": people, "type": kind, "zone": zone, "time": time,
             "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"][:days], "subs": {"u": ["mobile_app_mom"]}, "open": "/map"}
     at = CARD.index("  const ANY_PLACE = ")
     consts = CARD[at:CARD.index("\n  };\n", CARD.index("  const noticeTag = ")) + 5]
