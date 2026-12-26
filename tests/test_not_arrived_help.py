@@ -70,12 +70,13 @@ def test_the_help_lines_are_in_every_language():
         assert words[LEFT] in _hints("not_left", words), f.stem
 
 
-def _put(hass, who: str, at: tuple | None, state: str | None = None) -> None:
+async def _put(hass, who: str, at: tuple | None, state: str | None = None) -> None:
     """Someone is somewhere, the way Home Assistant shows it. The place keeps the list of who is there itself."""
     attrs = {"friendly_name": {SAM: "Sam Smith", JO: "Jo Jones"}[who]}
     if at:
         attrs.update(latitude=at[0], longitude=at[1], gps_accuracy=10)
     hass.states.async_set(who, state or ("School" if at == SCHOOL else "not_home"), attrs)
+    await hass.async_block_till_done()  # the place updates its list of who is there just after
 
 
 async def _start(hass, kind: str, people: list[str], days: int = 7) -> list:
@@ -83,7 +84,7 @@ async def _start(hass, kind: str, people: list[str], days: int = 7) -> list:
     assert await async_setup_component(hass, "zone", {"zone": [
         {"name": "School", "latitude": SCHOOL[0], "longitude": SCHOOL[1], "radius": 100}]})
     for p in (SAM, JO):
-        _put(hass, p, AWAY)
+        await _put(hass, p, AWAY)
     assert await async_setup_component(hass, "automation", {"automation": [
         _automation(kind, people, "zone.school", days, "08:00")]})
     await hass.async_block_till_done()
@@ -111,23 +112,23 @@ async def test_hasnt_arrived_looks_once_at_that_time(hass, monday, people):
     said = lambda: [c.data["message"].split(" yet")[0] for c in sent if c.data["message"].startswith("Sam")]  # noqa: E731
     want = "Sam hasn't arrived at School"
 
-    _put(hass, SAM, SCHOOL)
+    await _put(hass, SAM, SCHOOL)
     await _until(hass, monday, 7, "07:59")
     await _until(hass, monday, 7, "08:00")
     assert said() == []  # there at that time: quiet
-    _put(hass, SAM, AWAY)
+    await _put(hass, SAM, AWAY)
     await _until(hass, monday, 7, "12:00")
     assert said() == []  # leaving later that day says nothing
 
-    _put(hass, SAM, SCHOOL)
+    await _put(hass, SAM, SCHOOL)
     await _until(hass, monday, 8, "07:30")
-    _put(hass, SAM, AWAY)
+    await _put(hass, SAM, AWAY)
     await _until(hass, monday, 8, "08:00")
     assert said() == [want]  # there earlier, and left again
 
     await _until(hass, monday, 9, "08:00")
     assert said() == [want] * 2  # not going at all that day
-    _put(hass, SAM, SCHOOL)
+    await _put(hass, SAM, SCHOOL)
     await _until(hass, monday, 9, "08:20")
     assert said() == [want] * 2  # late: no second message
 
@@ -146,11 +147,11 @@ async def test_hasnt_arrived_only_on_the_picked_days(hass, monday, people):
 async def test_a_silent_phone_counts_where_it_was_last(hass, monday, people):
     sent = await _start(hass, "not_arrived", people)
     said = lambda: [c for c in sent if c.data["message"].startswith("Sam")]  # noqa: E731
-    _put(hass, SAM, SCHOOL)
+    await _put(hass, SAM, SCHOOL)
     for day in (7, 8, 9):  # nothing heard for days: still at the place it was last seen
         await _until(hass, monday, day, "08:00")
     assert said() == []
-    _put(hass, SAM, None, "unknown")  # no place known at all counts as not there
+    await _put(hass, SAM, None, "unknown")  # no place known at all counts as not there
     await _until(hass, monday, 10, "08:00")
     assert len(said()) == 1
 
@@ -160,6 +161,6 @@ async def test_hasnt_left_still_skips_days_somewhere_else(hass, monday, people):
     sent = await _start(hass, "not_left", people)
     await _until(hass, monday, 7, "08:00")
     assert sent == []
-    _put(hass, SAM, SCHOOL)
+    await _put(hass, SAM, SCHOOL)
     await _until(hass, monday, 8, "08:00")
     assert [c.data["message"].split(" yet")[0] for c in sent] == ["Sam hasn't left School"]
