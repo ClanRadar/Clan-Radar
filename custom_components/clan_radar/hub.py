@@ -133,6 +133,9 @@ MOVE_CFG = {
 # iPhone, live, and more than BACKFILL_SECONDS behind: record a lot less until it has caught up. It still sends one
 # point a second, so the pile shrinks quickly; MOVE_CFG comes back by itself when it's nearly live again.
 CATCH_UP_CFG = {**MOVE_CFG, "locatorInterval": 15, "locatorDisplacement": 500}
+# Battery state in the Home Assistant app: Android's words and the iPhone's ("Not Charging"). Anything else
+# ("unknown") says nothing about the charger.
+APP_CHARGING = {"charging": True, "full": True, "discharging": False, "not_charging": False}
 CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets them again, at most this often
 
 
@@ -465,6 +468,8 @@ class ClanRadar:
             self.safety.tick(now)
         if self.findmy:
             self.findmy.tick(now)
+        if any([self._keep_app_charging(m) for m in self.members.values()]):  # a list: look at everyone
+            await self._save()
         for mid, m in self.members.items():
             self._maybe_end_drive(mid, m, now)
             self._maybe_recheck(mid, m, now)
@@ -589,6 +594,58 @@ class ClanRadar:
                 break
         return svc, alive, batt, batt_t
 
+    def _app_charging(self, m: dict[str, Any]) -> tuple[bool, float] | None:
+        """What the Home Assistant app last said about the charger, and when it said it.
+
+        A restart gives every sensor it brings back the time of the restart, so an old "charging" would
+        look brand new. The last real reading is kept with the member to know its true time.
+        """
+        selected = self._companion_tracker(m)
+        if selected is None:
+            return None
+        ent = self._battery_state_entity(selected[1])
+        if ent is None:
+            return None
+        kept = m.get("app_charging") or {}
+        known = (kept["on"], kept["at"]) if kept.get("id") == ent.entity_id else None
+        ready = self._started + 120
+        s = self.hass.states.get(ent.entity_id)
+        if s is None or s.state == STATE_UNAVAILABLE:
+            return known if time.time() < ready else None  # Home Assistant is still starting
+        on = APP_CHARGING.get(s.state.strip().lower().replace(" ", "_"))
+        if on is None:
+            return None
+        t = s.last_reported.timestamp()
+        if t > ready:
+            return on, t
+        if known is None:
+            return on, 0.0  # from before the restart, nobody knows when: only used when nothing else knows
+        return (on, t) if on != known[0] else known
+
+    def _battery_state_entity(self, tracker: er.RegistryEntry) -> er.RegistryEntry | None:
+        """The phone's own battery state sensor. An iPhone also has one for its Apple Watch."""
+        entry = self.hass.config_entries.async_get_entry(tracker.config_entry_id) if tracker.config_entry_id else None
+        ours = f"{entry.data.get('webhook_id')}_battery_state" if entry else None
+        found = None
+        for ent in er.async_entries_for_device(er.async_get(self.hass), tracker.device_id):
+            if ent.domain != "sensor" or ent.platform != "mobile_app":
+                continue
+            if ent.unique_id == ours:
+                return ent
+            if ent.entity_id.endswith("_battery_state") and not ent.entity_id.endswith("_watch_battery_state"):
+                found = found or ent
+        return found
+
+    def _keep_app_charging(self, m: dict[str, Any]) -> bool:
+        """Remember the last real charger reading. True when it changed and should be saved."""
+        now = self._app_charging(m)
+        if now is None or not now[1]:
+            return False
+        ent = self._battery_state_entity(self._companion_tracker(m)[1])
+        old = m.get("app_charging") or {}
+        m["app_charging"] = {"id": ent.entity_id, "on": now[0], "at": now[1]}
+        return (old.get("id"), old.get("on")) != (ent.entity_id, now[0])
+
     def _heard_at(self, m: dict[str, Any], p: dict[str, Any]) -> float:
         """When the phone last sent something. Later than the point's own time when its points arrive late:
         that phone is behind, not out of signal. Other trackers are polled, so only OwnTracks counts."""
@@ -602,10 +659,19 @@ class ClanRadar:
         return max(times) if times else None
 
     def battery(self, mid: str) -> tuple[int | None, bool]:
-        """Newest battery reading from either app, and whether it's charging."""
+        """Newest battery reading from either app, and whether it's charging.
+
+        Both come from whichever app knew it last. A parked phone can go hours without an OwnTracks
+        report, while the Home Assistant app tells when the charger is plugged in or pulled out.
+        """
         p = self.last.get(mid) or {}
-        _svc, _alive, cb, cbt = self._companion(self.members[mid])
-        charging = p.get("bs") in (2, 3)
+        m = self.members[mid]
+        _svc, _alive, cb, cbt = self._companion(m)
+        bs = p.get("bs")  # 1 not charging, 2 charging, 3 full; 0 or nothing means the phone didn't know
+        charging = bs in (2, 3)
+        app = self._app_charging(m)
+        if app and (bs not in (1, 2, 3) or app[1] > p.get("tst", 0)):
+            charging = app[0]
         if cb is not None and (p.get("batt") is None or (cbt or 0) > p.get("tst", 0)):
             return cb, charging
         return p.get("batt"), charging
@@ -1079,11 +1145,12 @@ class ClanRadar:
             # (km/h, mph or knots), so a "speed" attribute can't be trusted. Work it out from
             # how far they moved since the last fix instead.
             vel = _kmh_between(self._recent.get(mid), tst, lat, lon)
+        charging = a.get("battery_charging")
         ok = await self._add_point(mid, {
             "tst": tst, "lat": a.get("latitude"), "lon": a.get("longitude"),
             "acc": a.get("gps_accuracy"), "vel": vel,
             "alt": a.get("altitude"), "cog": a.get("course"), "batt": a.get("battery_level"),
-            "bs": 2 if a.get("battery_charging") else None, "t": "tracker",
+            "bs": None if charging is None else 2 if charging else 1, "t": "tracker",
         })
         if ok:
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
