@@ -1,17 +1,30 @@
 # Changelog
 
-## 0.9.9b22
+## 0.9.9b23
 > [!NOTE]
 > **Test build, not released.**
 
-- **Everything from 0.9.8.15 is in this test build too.** A phone taken off its charger at home could still count as
-  charging for hours, because the charging status only came from OwnTracks, which stays quiet while a phone is parked. It now
-  also uses the Home Assistant app on that phone, and goes with whichever of the two reported last.
-- This uses no extra battery: Clan Radar only reads what the Home Assistant app already sends. Android sends it when the
-  charger is plugged in or pulled out. An iPhone sends it the next time its app reports.
-- It needs the **Home Assistant app** on that phone, signed in as that person, with its **Battery State** sensor on.
-  A phone with only OwnTracks works as before: its charging status changes with its next OwnTracks report.
-- Other homes in your clans get the corrected charging status too.
+- **Everything from 0.9.8.16 is in this test build too. New: More updates at home (optional, off for everyone).** An admin
+  can have Clan Radar ask Android phones lying at home for a new location, battery level and charging status every 15 or 30
+  minutes: **⋮ → Settings → More updates at home**. It first shows what it does and that it uses more battery. After
+  **OK**, pick the people it's for.
+- Only the phones you pick use more battery, and only while that person is at home. Turn it off or untick someone and their
+  phone is no longer asked. No settings on any phone are changed.
+- Only people whose role is **Admin** can turn it on or off, or change who has it. Only people whose phone was added to this
+  home can be picked, never someone from another home in your clans.
+- It needs **OwnTracks on Android**. Apple decides when a parked iPhone may send something, so iPhones can't be picked.
+  Android phones can still be late while asleep: set OwnTracks to **Unrestricted** battery use.
+  [Guide](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/more-updates-at-home.md)
+- **Fixed: the battery level and charging status of an Android phone lying still could be hours old.** OwnTracks on Android
+  sends them about every 15 minutes, but Clan Radar skipped them because the location hadn't changed. This works for every
+  Android phone with OwnTracks, with the new setting on or off, and uses no extra battery. Other homes in your clans get
+  the newer battery level too.
+- **Fixed: a phone taken off its charger at home could still count as charging for hours.** The charging status
+  (`charging` on the person's tracker and phone battery sensor) only came from OwnTracks, which stays quiet while a phone
+  is parked. It now also uses the Home Assistant app on that phone, and goes with whichever of the two reported last. For
+  this the phone needs the **Home Assistant app**, signed in as that person, with its **Battery State** sensor on. It uses
+  no extra battery.
+  Other homes in your clans get the corrected charging status too.
 
 ## 0.9.9b21
 > [!NOTE]
@@ -247,19 +260,28 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
-
-## 0.9.8.15
+## 0.9.8.16
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
 > Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
+- **New: More updates at home (optional, off for everyone).** An admin can have Clan Radar ask Android phones lying at home
+  for a new location, battery level and charging status every 15 or 30 minutes: **⋮ → Settings → More updates at home**.
+  It first shows what it does and that it uses more battery. After **OK**, pick the people it's for.
+- Only the phones you pick use more battery, and only while that person is at home. Turn it off or untick someone and their
+  phone is no longer asked. No settings on any phone are changed.
+- Only admins can turn it on or off, or change who has it. Only people whose phone was added to this home can be picked.
+- It needs **OwnTracks on Android**. Apple decides when a parked iPhone may send something, so iPhones can't be picked.
+  Android phones can still be late while asleep: set OwnTracks to **Unrestricted** battery use.
+  [Guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/more-updates-at-home.md)
+- **Fixed: the battery level and charging status of an Android phone lying still could be hours old.** OwnTracks on Android
+  sends them about every 15 minutes, but Clan Radar skipped them because the location hadn't changed. This works for every
+  Android phone with OwnTracks, with the new setting on or off, and uses no extra battery.
 - **Fixed: a phone taken off its charger at home could still count as charging for hours.** The charging status
   (`charging` on the person's tracker and phone battery sensor) only came from OwnTracks, which stays quiet while a phone
-  is parked. It now also uses the Home Assistant app on that phone, and goes with whichever of the two reported last.
-- This uses no extra battery: Clan Radar only reads what the Home Assistant app already sends. Android sends it when the
-  charger is plugged in or pulled out. An iPhone sends it the next time its app reports.
-- It needs the **Home Assistant app** on that phone, signed in as that person, with its **Battery State** sensor on.
-  A phone with only OwnTracks works as before: its charging status changes with its next OwnTracks report.
+  is parked. It now also uses the Home Assistant app on that phone, and goes with whichever of the two reported last. For
+  this the phone needs the **Home Assistant app**, signed in as that person, with its **Battery State** sensor on. It uses
+  no extra battery.
 
 ## 0.9.8.14
 > [!CAUTION]
