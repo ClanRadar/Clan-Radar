@@ -42,6 +42,7 @@ class Card {
   _familyPhones() { return []; }
   _zones() { return [{id: 'zone.home', name: 'Home'}, {id: 'zone.school', name: 'School'}]; }
   _first() { return 'Sam'; }
+  _isRemote() { return false; }
   _speedingText() { return '80 mph'; }
 """ + _method("_alertFormHtml() {") + """
 }
