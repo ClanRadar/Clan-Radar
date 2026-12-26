@@ -1,9 +1,19 @@
 name: Tests
+run-name: ${{ inputs.unfinished && 'Tests on unfinished work (read each job)' || '' }}
 
 on:
+  # Work that isn't finished doesn't run by itself: no runs for pushes to other branches or for draft pull
+  # requests. See "Checks on GitHub" in AGENTS.md.
   push:
+    branches: [main, BETA-RELEASE]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      unfinished:
+        description: "Unfinished work: a failed check doesn't fail the run (look at each job's own result)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -11,6 +21,8 @@ permissions:
 jobs:
   pytest:
     name: Pytest
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    continue-on-error: ${{ inputs.unfinished == true }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

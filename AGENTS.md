@@ -207,7 +207,8 @@ on the family's own Home Assistant.
 - `tests/`: pytest with `pytest-homeassistant-custom-component`.
 - `docs/`: user guides (`find-my.md`, `troubleshooting.md`, `adding-family.md`, `remote-access.md`, and more).
 - `README.md`, `CHANGELOG.md`, `SECURITY.md`.
-- GitHub Actions run Pytest, Hassfest and HACS validation on every pull request. All three must pass.
+- GitHub Actions run Pytest, Hassfest and HACS validation on every pull request that is ready for review. All three
+  must pass. Drafts and other branches aren't checked by themselves; see "Checks on GitHub" below.
 
 ## Testing
 
@@ -220,6 +221,32 @@ node --check custom_components/clan_radar/frontend/clan-radar.js
 
 For card changes, also open the card in a browser with demo data, click through what you changed, and check that
 the console has no errors.
+
+### Checks on GitHub
+
+Jonathan's phone alerts him for every failed run, so checks run by themselves only on `main`, on `BETA-RELEASE` and on
+pull requests that are ready for review. Nothing runs for a push to another branch or for a draft pull request.
+
+- Open a pull request as a **draft** while you're still working on it. Mark it ready once the checks below pass; that
+  starts the full checks. Each push to a ready pull request runs them again, and a failure there does alert him. A
+  pull request that conflicts with its base gets no checks until the conflict is solved.
+- To check unfinished work, start the two workflows on your branch yourself:
+
+  ```bash
+  gh api -X POST repos/hurrell87/Clan-Radar/actions/workflows/tests.yml/dispatches -f ref=YOUR-BRANCH -F 'inputs[unfinished]=true'
+  gh api -X POST repos/hurrell87/Clan-Radar/actions/workflows/validate.yml/dispatches -f ref=YOUR-BRANCH -F 'inputs[unfinished]=true'
+  ```
+
+  **With `unfinished`, the run says "success" even when a check failed.** Read each job's own result:
+
+  ```bash
+  gh api repos/hurrell87/Clan-Radar/actions/runs/RUN-ID/jobs --jq '.jobs[] | [.name, .conclusion] | @tsv'
+  ```
+
+- A branch made before this change still has the old workflow files and runs on every push until `main` (or
+  `BETA-RELEASE`) is merged into it.
+- The HACS check is tried up to three times, because it calls `hacs.json` invalid when its own download of the file
+  fails. Red after three tries is most likely a real mistake.
 
 ## Releasing (preparing it; Jonathan publishes)
 
