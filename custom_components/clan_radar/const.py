@@ -70,6 +70,11 @@ STATUS_WAITING = "waiting_for_phone"
 SOURCE_OWNTRACKS = "owntracks"  # otherwise a source is a device_tracker entity id
 SOURCE_FINDMY = "findmy"  # Apple Find My, signed in by the person themselves
 SILENT_SECONDS = 12 * 3600  # trackers we can't wake (Google Maps): this long without news -> "No signal"
+# When the Phones list says "No report for 4 hr". A parked Android phone checks in every
+# 15 minutes ("ping" in owntracks_config) unless Android puts OwnTracks to sleep, so three hours of nothing isn't its
+# normal quiet. An iPhone decides that by itself and can be quiet all night, as can the other sources.
+QUIET_NOTE_ANDROID = 3 * 3600
+QUIET_NOTE_OTHERS = 12 * 3600
 
 TAG_MAX = 64  # bytes. Apple refuses a notification with a longer tag, so it never arrives (#142)
 

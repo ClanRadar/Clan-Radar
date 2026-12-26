@@ -26,6 +26,13 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **The crash check asked "Are you OK?" at home (0.9.8.15 and older, found by a tester).** It trusted one GPS speed: 105 km/h
+  indoors, then a normal reading, looked like a 1.3 g stop. *Check:* a rule about driving is tested with one wrong speed
+  while the phone lies still, and with real drives: short ones, seldom reports, unknown speeds.
+- **A speeding speed of 110 km/h came back as 109 (0.9.8.15 and older, found by a tester).** It was saved in whole mph. *Check:*
+  whatever is typed in one unit and kept in another comes back the same, for every whole number in both units.
+- **A phone that had been silent for 4 hours still said "Online" in the Phones list (0.9.8.15 and older, found by a tester).**
+  Only the 12 hour rule for the map said anything. *Check:* every list that shows a phone also says when it has gone quiet.
 - **A parked Android phone's battery level could be hours old (0.9.8.15 and older, found by a tester).** OwnTracks says hello every
   15 minutes with its last location, old time and all, but a new battery level. Points are saved once per time, so the whole hello
   was dropped as a double. *Check:* before dropping something as a double, test what else in it can be new.
@@ -188,6 +195,16 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-26: 0.9.8.17 on branch claude/tester-reports-vdchgn, from main: four tester reports. `safety.drove()` wants the phone
+  to have come from somewhere else before a stop counts as a crash (`hub._held_spots` and `_recent` say where it was);
+  the same wrong speed can still start live mode or show Driving for a few minutes. `speeding_mph` is kept to 4 decimals
+  (`driving.tidy`), so every whole km/h survives. `silent_hours` and `no_battery` in `member_info` are notes for the Phones
+  list and Troubleshooting only, never a status; `_contact` counts any message from OwnTracks, as a check-in can repeat the
+  old position. `source_names()` gives the card the name of the integration behind each tracker. Tests:
+  `test_crash_real_drive.py`, `test_speeding_exact.py`, `test_quiet_phones.py`. It goes to BETA-RELEASE right after.
+  0.9.8.16 was merged but never released (Jonathan wants every fix in one release), so its notes are in the 0.9.8.17
+  changelog section.
 
 - 2026-12-26: 0.9.8.16 on branch claude/home-check-ins-d5g28r, from main: More updates at home (`home_updates.py`), off by default,
   admins only (`clan_radar/home_updates/set`). Saved as `home_updates` in the store, only there while it's on. It never changes a
