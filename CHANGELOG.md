@@ -1,10 +1,19 @@
 # Changelog
 
-## 0.9.9b24
+## 0.9.9b25
 > [!NOTE]
 > **Test build, not released.**
 
-- **Everything from 0.9.8.17 is in this test build too.**
+- **Everything from 0.9.8.18 is in this test build too.**
+- **New: Walks and bike rides on iPhone (optional, off for everyone).** To save battery, an iPhone only sent a point every few
+  minutes on a walk or bike ride. An admin can now pick people whose iPhone goes live once they're on their way, with a point
+  about every 30 seconds: **⋮ → Settings → Walks and bike rides on iPhone** (#194).
+- It uses more battery on the iPhones you pick **while they're out moving**. At home they keep saving battery, and it stops
+  a few minutes after they do. It first shows what it does; after **OK**, pick the people it's for.
+- The first 3 to 8 minutes can still be missing, because iOS decides when it wakes OwnTracks after someone sets off.
+- Only people whose role is **Admin** can turn it on or off, or change who has it, and never for someone from another home in
+  your clans. Android phones don't need it: they already report about every 2 minutes on the way.
+  [Guide](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/walks-and-rides.md)
 - **New: More updates at home (optional, off for everyone).** An admin can have Clan Radar ask Android phones lying at home
   for a new location, battery level and charging status every 15 or 30 minutes: **⋮ → Settings → More updates at home**.
   It first shows what it does and that it uses more battery. After **OK**, pick the people it's for.
@@ -279,11 +288,19 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
-## 0.9.8.16
+## 0.9.8.18
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
 > Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
+- **New: Walks and bike rides on iPhone (optional, off for everyone).** To save battery, an iPhone only sent a point every few
+  minutes on a walk or bike ride. An admin can now pick people whose iPhone goes live once they're on their way, with a point
+  about every 30 seconds: **⋮ → Settings → Walks and bike rides on iPhone** (#194).
+- It uses more battery on the iPhones you pick **while they're out moving**. At home they keep saving battery, and it stops
+  a few minutes after they do. It first shows what it does; after **OK**, pick the people it's for.
+- The first 3 to 8 minutes can still be missing, because iOS decides when it wakes OwnTracks after someone sets off.
+- Only admins can turn it on or off, or change who has it. Android phones don't need it: they already report about every
+  2 minutes on the way. [Guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/walks-and-rides.md)
 - **New: More updates at home (optional, off for everyone).** An admin can have Clan Radar ask Android phones lying at home
   for a new location, battery level and charging status every 15 or 30 minutes: **⋮ → Settings → More updates at home**.
   It first shows what it does and that it uses more battery. After **OK**, pick the people it's for.
@@ -301,6 +318,24 @@
   is parked. It now also uses the Home Assistant app on that phone, and goes with whichever of the two reported last. For
   this the phone needs the **Home Assistant app**, signed in as that person, with its **Battery State** sensor on. It uses
   no extra battery.
+- **Fixed: the crash check could ask "Are you OK?" at home.** One wrong GPS speed, even with the phone lying indoors, looked
+  like a crash. It now needs a real drive first: the phone must have come from somewhere else in the half minute before
+  the stop. Crashes on short drives, and with a phone that reports seldom, still count.
+- **Fixed: a speeding speed of 110 km/h turned into 109.** It was saved in whole miles per hour. It's now kept exactly as you
+  type it, in km/h or mph. If yours shows one less than you picked, type it once more in **⋮ → Settings → Speeding starts at**.
+- **New: the Phones list says when a phone has gone quiet**, like **No report for 4 hr**. Android phones with OwnTracks check
+  in about every 15 minutes, so they get the note after 3 hours. An iPhone can be quiet all night while it's parked, so
+  iPhones, Find My, Google Maps and the Home Assistant app get it after 12 hours. Nobody gets a notification, and the map
+  stays as it was.
+- **New: No battery data** in the Phones list, when a phone reports for 3 hours without its battery level. On Android, setting
+  OwnTracks to **Unrestricted** battery use usually helps both. **⋮ → Troubleshooting** shows the steps.
+- **New: a tracker goes by its real name**, like **Source: Life360**, instead of "Other tracker".
+- Someone can be on the map before you add them, because another app already locates their Home Assistant person. The People
+  list now shows that source too, and tapping them says why they're there.
+- **Fixed: the alert for "Hasn't arrived at a place by a certain time" showed the wrong help text.** It said weeks they're
+  somewhere else are skipped, but that's only true for "Hasn't left". It now says what it does: it alerts if they're not at
+  that place at that time, even if they weren't going that day. Pick only the days you expect them there. The alert itself
+  works as before.
 
 ## 0.9.8.14
 > [!CAUTION]

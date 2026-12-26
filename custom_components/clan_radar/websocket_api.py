@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from . import access, checkin, driving, geocoder, home_updates, spots, valhalla
+from . import access, checkin, driving, geocoder, home_updates, spots, valhalla, walks
 from .addresses import NotReachable
 from .const import (
     CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
@@ -30,7 +30,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
         ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
-        ws_settings_set, ws_home_updates_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home, ws_roads_route,
+        ws_settings_set, ws_home_updates_set, ws_walks_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home, ws_roads_route,
         ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs, ws_clans, ws_picture,
         ws_roles, ws_role_set,
     ):
@@ -118,6 +118,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "settings": {"speeding_mph": fl.speeding_mph},
         "private_mode": fl.private_mode,
         "home_updates": fl.home_updates_info() if access.is_admin(fl, user) else None,
+        "walks": fl.walks_info() if access.is_admin(fl, user) else None,
         "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
         "down": fl.down_now() if access.is_admin(fl, user) else [],
@@ -904,6 +905,32 @@ async def ws_home_updates_set(hass: HomeAssistant, connection, msg: dict[str, An
             return connection.send_error(msg["id"], "not_possible", "That phone can't do this")
     await fl.async_set_home_updates(msg.get("on", True), msg.get("minutes"), msg.get("members"))
     connection.send_result(msg["id"], fl.home_updates_info())
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/walks/set",
+    vol.Optional("on"): bool,
+    vol.Optional("members"): [str],
+})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_walks_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Walks and bike rides on an iPhone: on or off, and for whom. Works like ws_home_updates_set."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    now = fl.walks
+    if "on" not in msg and now is None:
+        return connection.send_error(msg["id"], "off", "It's turned off now")
+    already = set((now or {}).get("members", []))
+    for mid in msg.get("members", []):
+        m = fl.members.get(mid)
+        if m is None:
+            return connection.send_error(msg["id"], "not_found", "Unknown member")
+        if mid not in already and walks.why_not(m, fl.is_owntracks(m)):
+            return connection.send_error(msg["id"], "not_possible", "That phone can't do this")
+    await fl.async_set_walks(msg.get("on", True), msg.get("members"))
+    connection.send_result(msg["id"], fl.walks_info())
 
 
 @websocket_api.websocket_command({

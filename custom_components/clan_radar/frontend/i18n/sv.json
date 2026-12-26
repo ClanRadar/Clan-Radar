@@ -685,5 +685,16 @@
  "Every 15 minutes": "Var 15:e minut",
  "Every 15 minutes uses more battery.": "Var 15:e minut drar mer batteri.",
  "The Phones list now says when a phone has gone quiet, like “No report for 4 hr”, and when no battery level comes in.": "Listan Telefoner visar nu när en telefon har tystnat, till exempel ”Ingen rapport på 4 tim”, och när ingen batterinivå kommer in.",
- "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "En spårare visas nu med sitt riktiga namn, till exempel ”Källa: Life360”, även för någon som kom med på kartan av sig själv."
+ "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "En spårare visas nu med sitt riktiga namn, till exempel ”Källa: Life360”, även för någon som kom med på kartan av sig själv.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Promenader och cykelturer på iPhone: en punkt ungefär var 30:e sekund i stället för med flera minuters mellanrum, för personerna en administratör väljer i Inställningar. Det är av tills dess. Det drar mer batteri medan de är på väg.",
+ "Walks and bike rides on iPhone": "Promenader och cykelturer på iPhone",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Få en punkt ungefär var 30:e sekund på en promenad eller cykeltur i stället för med flera minuters mellanrum. Drar mer batteri på de iPhone-telefoner du väljer medan de är på väg.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: behövs inte. Den hör redan av sig ungefär varannan minut på vägen.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Lokaliseras med {source}. Det här fungerar bara med OwnTracks på iPhone.",
+ "Turn on walks and bike rides on iPhone?": "Slå på promenader och cykelturer på iPhone?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "För att spara batteri skickar en iPhone bara en punkt med flera minuters mellanrum på en promenad eller cykeltur. När det här är på går de iPhone-telefoner du väljer live när personen är på väg, och slutar några minuter efter att personen har stannat.",
+ "It uses more battery while they're out moving.": "Det drar mer batteri medan de är på väg.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS är på hela tiden, som på en bilresa. Hemma fortsätter telefonen att spara batteri.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "De första 3 till 8 minuterna kan saknas: iPhone-telefonen måste först märka att personen har gett sig av.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Det fungerar bara med OwnTracks på iPhone. Android-telefoner behöver det inte: de hör redan av sig ungefär varannan minut på vägen."
 }
