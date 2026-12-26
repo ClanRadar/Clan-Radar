@@ -604,5 +604,16 @@
  "Source: {source}": "Bron: {source}",
  "No report for {time}": "Al {time} geen melding",
  "No battery data": "Geen batterijgegevens",
- "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} staat automatisch op de kaart, omdat {source} deze persoon al lokaliseert in Home Assistant."
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} staat automatisch op de kaart, omdat {source} deze persoon al lokaliseert in Home Assistant.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Wandelingen en fietstochten op iPhone: ongeveer elke 30 seconden een punt in plaats van om de paar minuten, voor de mensen die een beheerder bij Instellingen kiest. Tot dan staat het uit. Het kost meer batterij terwijl ze onderweg zijn.",
+ "Walks and bike rides on iPhone": "Wandelingen en fietstochten op iPhone",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Krijg tijdens een wandeling of fietstocht ongeveer elke 30 seconden een punt in plaats van om de paar minuten. Kost meer batterij op de iPhones die je kiest terwijl ze onderweg zijn.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: niet nodig. Die meldt zich onderweg al ongeveer elke 2 minuten.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Gelokaliseerd via {source}. Dit werkt alleen met OwnTracks op iPhone.",
+ "Turn on walks and bike rides on iPhone?": "Wandelingen en fietstochten op iPhone aanzetten?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "Om batterij te sparen stuurt een iPhone tijdens een wandeling of fietstocht maar om de paar minuten een punt. Als dit aanstaat, gaan de iPhones die je kiest live zodra die persoon onderweg is, en stoppen ze een paar minuten nadat die persoon stopt.",
+ "It uses more battery while they're out moving.": "Het kost meer batterij terwijl ze onderweg zijn.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS blijft aan, net als tijdens een rit. Thuis blijft de telefoon batterij sparen.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "De eerste 3 tot 8 minuten kunnen ontbreken: de iPhone moet eerst merken dat ze vertrokken zijn.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Het werkt alleen met OwnTracks op iPhone. Android-telefoons hebben het niet nodig: die melden zich onderweg al ongeveer elke 2 minuten."
 }

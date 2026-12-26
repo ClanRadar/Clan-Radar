@@ -604,5 +604,16 @@
  "Source: {source}": "Fuente: {source}",
  "No report for {time}": "Sin informes desde hace {time}",
  "No battery data": "Sin datos de batería",
- "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} está en el mapa automáticamente, porque {source} ya ubica a esta persona en Home Assistant."
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} está en el mapa automáticamente, porque {source} ya ubica a esta persona en Home Assistant.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Paseos a pie y en bici en iPhone: un punto cada 30 segundos aproximadamente en vez de cada pocos minutos, para las personas que un administrador elija en Ajustes. Hasta entonces está desactivado. Gasta más batería mientras están en camino.",
+ "Walks and bike rides on iPhone": "Paseos a pie y en bici en iPhone",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Recibe un punto cada 30 segundos aproximadamente durante un paseo a pie o en bici, en vez de cada pocos minutos. Gasta más batería en los iPhones que elijas mientras están en camino.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: no hace falta. Ya informa cada 2 minutos aproximadamente en camino.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Se ubica con {source}. Esto solo funciona con OwnTracks en iPhone.",
+ "Turn on walks and bike rides on iPhone?": "¿Activar los paseos a pie y en bici en iPhone?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "Para ahorrar batería, un iPhone solo envía un punto cada pocos minutos durante un paseo a pie o en bici. Con esto activado, los iPhones que elijas pasan a en vivo en cuanto esa persona está en camino, y paran unos minutos después de que se detenga.",
+ "It uses more battery while they're out moving.": "Gasta más batería mientras están en camino.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "El GPS sigue encendido, como en un viaje en coche. En casa, el teléfono sigue ahorrando batería.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "Pueden faltar los primeros 3 a 8 minutos: el iPhone tiene que notar primero que la persona ha salido.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Solo funciona con OwnTracks en iPhone. Los teléfonos Android no lo necesitan: ya informan cada 2 minutos aproximadamente en camino."
 }

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.8.18
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **New: Walks and bike rides on iPhone (optional, off for everyone).** To save battery, an iPhone only sent a point every few
+  minutes on a walk or bike ride. An admin can now pick people whose iPhone goes live once they're on their way, with a point
+  about every 30 seconds: **⋮ → Settings → Walks and bike rides on iPhone** (#194).
+- It uses more battery on the iPhones you pick **while they're out moving**. At home they keep saving battery, and it stops
+  a few minutes after they do. It first shows what it does; after **OK**, pick the people it's for.
+- The first 3 to 8 minutes can still be missing, because iOS decides when it wakes OwnTracks after someone sets off.
+- Only admins can turn it on or off, or change who has it. Android phones don't need it: they already report about every
+  2 minutes on the way. [Guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/walks-and-rides.md)
+- When someone gets a new kind of phone, Clan Radar now notices with its first report after the new setup link.
+
 ## 0.9.8.17
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

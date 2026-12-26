@@ -604,5 +604,16 @@
  "Source: {source}": "Zdroj: {source}",
  "No report for {time}": "Bez hlášení už {time}",
  "No battery data": "Žádné údaje o baterii",
- "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} je na mapě automaticky, protože polohu v Home Assistantu už zjišťuje {source}."
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} je na mapě automaticky, protože polohu v Home Assistantu už zjišťuje {source}.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Procházky a jízdy na kole na iPhonu: bod přibližně každých 30 sekund místo jednou za několik minut, pro lidi, které správce vybere v Nastavení. Do té doby je to vypnuté. Spotřebuje více baterie, když jsou na cestě.",
+ "Walks and bike rides on iPhone": "Procházky a jízdy na kole na iPhonu",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Při procházce nebo jízdě na kole bod přibližně každých 30 sekund místo jednou za několik minut. U vybraných iPhonů spotřebuje více baterie, když jsou lidé na cestě.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: není potřeba. Na cestě se už hlásí přibližně každé 2 minuty.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Poloha pochází z {source}. Funguje to jen s OwnTracks na iPhonu.",
+ "Turn on walks and bike rides on iPhone?": "Zapnout procházky a jízdy na kole na iPhonu?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "Kvůli úspoře baterie posílá iPhone při procházce nebo jízdě na kole bod jen jednou za několik minut. Když je tohle zapnuté, vybrané iPhony přejdou do živého režimu, jakmile je člověk na cestě, a přestanou několik minut poté, co se zastaví.",
+ "It uses more battery while they're out moving.": "Spotřebuje více baterie, když jsou na cestě.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS zůstane zapnutá jako při jízdě autem. Doma telefon dál šetří baterii.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "První 3 až 8 minut může chybět: iPhone musí nejdřív zjistit, že člověk odešel.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Funguje to jen s OwnTracks na iPhonu. Telefony s Androidem to nepotřebují: na cestě se už hlásí přibližně každé 2 minuty."
 }

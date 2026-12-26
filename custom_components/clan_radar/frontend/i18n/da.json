@@ -604,5 +604,16 @@
  "Source: {source}": "Kilde: {source}",
  "No report for {time}": "Ingen rapport i {time}",
  "No battery data": "Ingen batteridata",
- "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} kom automatisk på kortet, fordi {source} allerede finder personen i Home Assistant."
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} kom automatisk på kortet, fordi {source} allerede finder personen i Home Assistant.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Gå- og cykelture på iPhone: et punkt cirka hvert 30. sekund i stedet for med flere minutters mellemrum, for de personer, en administrator vælger i Indstillinger. Det er slået fra indtil da. Det bruger mere batteri, mens de er på vej.",
+ "Walks and bike rides on iPhone": "Gå- og cykelture på iPhone",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Få et punkt cirka hvert 30. sekund på en gå- eller cykeltur i stedet for med flere minutters mellemrum. Bruger mere batteri på de iPhones, du vælger, mens de er på vej.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: ikke nødvendigt. Den melder sig allerede cirka hvert 2. minut undervejs.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Findes via {source}. Dette virker kun med OwnTracks på iPhone.",
+ "Turn on walks and bike rides on iPhone?": "Slå gå- og cykelture på iPhone til?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "For at spare batteri sender en iPhone kun et punkt med flere minutters mellemrum på en gå- eller cykeltur. Når dette er slået til, går de iPhones, du vælger, live, når personen er på vej, og stopper nogle minutter efter, at personen er stoppet.",
+ "It uses more battery while they're out moving.": "Det bruger mere batteri, mens de er på vej.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS bliver ved med at være tændt, som på en køretur. Hjemme sparer telefonen stadig på batteriet.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "De første 3 til 8 minutter kan mangle: iPhonen skal først opdage, at personen er taget af sted.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Det virker kun med OwnTracks på iPhone. Android-telefoner har ikke brug for det: de melder sig allerede cirka hvert 2. minut undervejs."
 }
