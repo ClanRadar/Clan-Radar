@@ -199,10 +199,22 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-26: 0.9.8.18 on branch claude/project-thread-rzr5lj, on top of 0.9.8.16 and 0.9.8.17: Walks and bike rides on iPhone
+  (`walks.py`, #194), off by default, admins only (`clan_radar/walks/set`). Saved as `walks` in the store, only there while it's on.
+  A picked iPhone goes live with `on_foot` in the member (`WALK_CFG`) when it says that it left a saved place, or when two reports
+  outside every saved place are surely 100 m apart (75 m for a `+follow` exit, trigger `C`). It ends after 4 minutes in one spot,
+  or 1 minute at a saved place (`_walk_over`); 15 mph makes it a normal drive. One rough reading at home must never turn GPS on:
+  keep `_at_place(before)`. A leave event can carry the phone's last stored position with its old time, so `_told_at` goes by
+  `created_at`, for picked people only: for everyone else such a leave is still ignored. `_wrong_mode` sends the settings again when
+  the iPhone reports another mode (`m`). In live mode an iPhone always runs GPS at full accuracy; a slower interval only saves
+  sending. The card's two optional settings share `_pickPeople`, `_askFirst` and `_saveOption`. Tests: `tests/test_walks.py`. Tried
+  on made-up trips only, not on a real iPhone. It goes to BETA-RELEASE right after this is merged.
+  0.9.8.17 was merged but never released either (every fix goes out in one release), so its notes and the "Hasn't arrived" line's
+  are in the 0.9.8.18 changelog section and the card's `FIXED`.
+
 - 2026-12-26: the "Hasn't arrived" help line, card text only: `_alertFormHtml` shows its own line for `not_arrived`, in all 13
   languages, plus a section in docs/troubleshooting.md. The alert itself is unchanged: it looks once at the set time and fires
-  when they aren't in the place. Not a version of its own: its CHANGELOG and `FIXED` lines are under 0.9.8.17, which
-  hadn't been released yet. The release that takes it bumps the card version.
+  when they aren't in the place. Not a version of its own: its CHANGELOG and `FIXED` lines are under 0.9.8.18.
 
 - 2026-12-26: 0.9.8.17 on branch claude/tester-reports-vdchgn, from main: four tester reports. `safety.drove()` wants the phone
   to have come from somewhere else before a stop counts as a crash (`hub._held_spots` and `_recent` say where it was);

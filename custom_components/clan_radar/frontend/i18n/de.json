@@ -608,5 +608,16 @@
  "Every 15 minutes": "Alle 15 Minuten",
  "Every 15 minutes uses more battery.": "Alle 15 Minuten verbraucht mehr Akku.",
  "The Phones list now says when a phone has gone quiet, like “No report for 4 hr”, and when no battery level comes in.": "Die Liste Handys zeigt jetzt, wenn sich ein Handy nicht mehr meldet, z. B. „Keine Meldung seit 4 Std“, und wenn kein Akkustand ankommt.",
- "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "Ein Tracker heißt jetzt so, wie er wirklich heißt, z. B. „Quelle: Life360“, auch bei jemandem, der von selbst auf die Karte kam."
+ "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "Ein Tracker heißt jetzt so, wie er wirklich heißt, z. B. „Quelle: Life360“, auch bei jemandem, der von selbst auf die Karte kam.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Spaziergänge und Radtouren auf dem iPhone: etwa alle 30 Sekunden ein Punkt statt nur alle paar Minuten, für die Personen, die ein Admin in den Einstellungen auswählt. Bis dahin ist es aus. Es verbraucht mehr Akku, während sie unterwegs sind.",
+ "Walks and bike rides on iPhone": "Spaziergänge und Radtouren auf dem iPhone",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Bei einem Spaziergang oder einer Radtour etwa alle 30 Sekunden ein Punkt statt nur alle paar Minuten. Verbraucht mehr Akku auf den iPhones, die du auswählst, während sie unterwegs sind.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: nicht nötig. Es meldet sich unterwegs schon etwa alle 2 Minuten.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Wird über {source} geortet. Das funktioniert nur mit OwnTracks auf dem iPhone.",
+ "Turn on walks and bike rides on iPhone?": "Spaziergänge und Radtouren auf dem iPhone einschalten?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "Um Akku zu sparen, sendet ein iPhone bei einem Spaziergang oder einer Radtour nur alle paar Minuten einen Punkt. Ist das hier an, gehen die iPhones, die du auswählst, live, sobald die Person unterwegs ist, und hören ein paar Minuten nach dem Anhalten wieder auf.",
+ "It uses more battery while they're out moving.": "Es verbraucht mehr Akku, während sie unterwegs sind.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS bleibt an, wie bei einer Fahrt. Zu Hause spart das Handy weiter Akku.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "Die ersten 3 bis 8 Minuten können fehlen: Das iPhone muss erst merken, dass die Person losgegangen ist.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Es funktioniert nur mit OwnTracks auf dem iPhone. Android-Handys brauchen es nicht: Sie melden sich unterwegs schon etwa alle 2 Minuten."
 }

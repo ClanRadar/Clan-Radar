@@ -608,5 +608,16 @@
  "Every 15 minutes": "15 dakikada bir",
  "Every 15 minutes uses more battery.": "15 dakikada bir daha fazla pil harcar.",
  "The Phones list now says when a phone has gone quiet, like “No report for 4 hr”, and when no battery level comes in.": "Telefonlar listesi artık bir telefondan ses çıkmadığında bunu söylüyor, örneğin “4 sa süredir konum gelmedi”, ve pil düzeyi gelmediğinde de.",
- "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "Bir takip cihazı artık gerçek adıyla görünüyor, örneğin “Kaynak: Life360”, haritaya kendiliğinden gelen biri için de."
+ "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "Bir takip cihazı artık gerçek adıyla görünüyor, örneğin “Kaynak: Life360”, haritaya kendiliğinden gelen biri için de.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "iPhone'da yürüyüşler ve bisiklet turları: Bir yöneticinin Ayarlar'da seçtiği kişiler için birkaç dakikada bir yerine yaklaşık 30 saniyede bir nokta. O zamana kadar kapalıdır. Kişi yoldayken daha fazla pil harcar.",
+ "Walks and bike rides on iPhone": "iPhone'da yürüyüşler ve bisiklet turları",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Yürüyüşte veya bisiklet turunda birkaç dakikada bir yerine yaklaşık 30 saniyede bir nokta al. Seçtiğin iPhone'larda, kişi yoldayken daha fazla pil harcar.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: gerek yok. Yoldayken zaten yaklaşık 2 dakikada bir konum bildirir.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Konum kaynağı: {source}. Bu yalnızca iPhone'daki OwnTracks ile çalışır.",
+ "Turn on walks and bike rides on iPhone?": "iPhone'da yürüyüşler ve bisiklet turları açılsın mı?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "Pil tasarrufu için iPhone, yürüyüşte veya bisiklet turunda yalnızca birkaç dakikada bir nokta gönderir. Bu açıkken seçtiğin iPhone'lar, kişi yola çıkınca canlıya geçer ve kişi durduktan birkaç dakika sonra bırakır.",
+ "It uses more battery while they're out moving.": "Kişi yoldayken daha fazla pil harcar.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS, araç yolculuğundaki gibi açık kalır. Evdeyken telefon pil tasarrufuna devam eder.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "İlk 3 ila 8 dakika eksik olabilir: iPhone'un önce kişinin ayrıldığını fark etmesi gerekir.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Yalnızca iPhone'daki OwnTracks ile çalışır. Android telefonların buna ihtiyacı yok: yoldayken zaten yaklaşık 2 dakikada bir konum bildirirler."
 }
