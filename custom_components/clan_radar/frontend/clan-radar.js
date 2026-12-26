@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.24  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.26  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.24';
+  const CARD_VER = '2.29.26';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,8 +25,10 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.15';
+  const NEW_VERSION = '0.9.8.17';
   const NEW_IN = [
+    'The Phones list now says when a phone has gone quiet, like \u201cNo report for 4 hr\u201d, and when no battery level comes in.',
+    'A tracker now goes by its real name, like \u201cSource: Life360\u201d, also for someone who came onto the map by themselves.',
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
     'Moved or zoomed the map? Leave it alone for a minute and it centers everyone again by itself. The target button still does it right away.',
     'Hide the Check in button on a card, for example a wall display: tick Hide Check in button in the card editor.',
@@ -95,6 +97,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.17', ['One wrong GPS speed could set off the crash check, even indoors. It now needs a real drive first.', 'The speeding speed is kept exactly as you type it: 110 km/h no longer turns into 109. If yours shows one less, type it once more.']],
     ['0.9.8.15', ['A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.']],
     ['0.9.8.14', ['Coming home could mark someone as left for a moment when their phone also has the Home Assistant app.', 'One broken location from a phone could stop Clan Radar from starting.', 'Playing a trip could start hours before it. It now starts when they left.']],
     ['0.9.8.13', ['Tapping someone\u2019s live trip showed all their trips when Show all movement was on. It now shows only the drive they\u2019re on.', 'Dotted lines from older drives no longer show with a live trip.']],
@@ -5100,8 +5103,9 @@
         const seen = silentNote(m) || (m.last ? ago(m.last.tst * 1000) : '');
         const kind = m.source_kind || 'owntracks', ot = kind === 'owntracks';
         const fmi = m.findmy || null;
-        // "Online · No report for 4 hr" would contradict itself: a phone that's gone quiet gets only the note.
-        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && !m.quiet && ['online', 'stationary'].includes(m.status) ? '' : (lbl[m.quiet || m.status] || m.status))
+        // "Online · No report for 4 hr" would contradict itself, and "No signal" says the same thing twice: a phone
+        // that's gone quiet gets only the note, which also fits a narrow phone in the longer languages.
+        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && ['online', 'stationary', 'no_signal'].includes(m.quiet || m.status) ? '' : (lbl[m.quiet || m.status] || m.status))
           + (ot && m.invite_pending && !m.connected ? ' · ' + tr('link sent') : '')
           + (fmi && fmi.backup_active ? ' · ' + tr('via Find My') : '')
           + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '')
@@ -5111,7 +5115,7 @@
         // A row opens by itself while one of its buttons is waiting for "Tap again".
         const ro = this._phoneOpen === m.id || again || del;
         return `<div class="ph ${ro ? 'open' : ''}">
-          <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, seen, batteryNote(m)].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
+          <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, batteryNote(m), seen].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
           ${ro ? `<div class="phx">${m.person_gone ? `<div class="pw"><ha-icon icon="mdi:account-alert-outline" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(tr('Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn\u2019t used.'))}</div>` : ''}${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([tr('Source: {source}', { source: this._srcName(m.source, kind) }), ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
             ${ot ? `<button class="btn small ghost" data-act="fl-link" data-id="${esc(m.id)}">${again ? tr('Tap again') : m.connected ? tr('New phone') : tr('Send link')}</button>` : ''}
             ${m.connected ? `<button class="btn small ghost" data-act="drv-open" data-id="${esc(m.id)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving')}</button>` : ''}

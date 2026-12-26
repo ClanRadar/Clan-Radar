@@ -188,7 +188,8 @@ async def test_hub_tells_a_wrong_speed_from_a_crash(hass):
     assert "dad" not in fl.safety.cases
 
     fl._recent["dad"].clear()
-    for ago in range(40, 4, -4):
+    fl._held_spots.pop("dad", None)
+    for ago in range(40, 0, -4):   # the last one two seconds before the stop
         await _send(fl, ago, 5000 - ago * 25, 90)
     await _send(fl, 2, 4910, 0)
     assert fl.safety.cases["dad"]["stage"] == "watch"
