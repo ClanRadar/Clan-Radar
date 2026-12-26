@@ -121,6 +121,7 @@
  "It needs OwnTracks' frequent reports.": "OwnTracks'in sık konum göndermesine ihtiyaç duyar.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Yalnızca o saatte gerçekten o yerdeyse uyarır; başka bir yerde olduğu haftalar kendiliğinden atlanır.",
  "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "O saatte o yerde değilse uyarır; daha önce oradaysa ya da o gün gitmeyecekse bile. Yalnızca orada olmasını beklediğin günleri seç.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "Belirli bir saate kadar bir yere varmama uyarısında yanlış yardım metni vardı. Artık gerçekte ne zaman uyardığını söylüyor.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "Ücretsiz, gizliliğe önem veren bir konum uygulaması. Yükle, bir kez aç, sonra bu sayfaya geri dön.",
  "Join Clan Radar": "Clan Radar'a katıl",
  "Keep OwnTracks": "OwnTracks'te kal",

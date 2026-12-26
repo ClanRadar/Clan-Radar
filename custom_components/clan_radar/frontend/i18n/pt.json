@@ -121,6 +121,7 @@
  "It needs OwnTracks' frequent reports.": "Ele precisa das atualizações frequentes do OwnTracks.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Só avisa se a pessoa estiver mesmo naquele lugar naquele horário, então as semanas em que ela estiver em outro lugar são puladas automaticamente.",
  "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "Avisa se a pessoa não estiver naquele lugar naquele horário, mesmo que tenha estado lá antes ou não fosse para lá naquele dia. Escolha só os dias em que você espera que ela esteja lá.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "O alerta de quem não chegou a um lugar até certo horário mostrava o texto de ajuda errado. Agora ele diz quando avisa de verdade.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "É um app de localização gratuito e privado. Instale, abra uma vez e depois volte para esta página.",
  "Join Clan Radar": "Entre no Clan Radar",
  "Keep OwnTracks": "Manter o OwnTracks",
