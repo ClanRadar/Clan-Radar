@@ -33,6 +33,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
+from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 from homeassistant.util import dt as dt_util, slugify
 
 from . import access, driving, import_otr, movement, valhalla
@@ -86,6 +87,8 @@ from .const import (
     SOURCE_FINDMY,
     SOURCE_OWNTRACKS,
     ANSWER_SECONDS,
+    QUIET_NOTE_ANDROID,
+    QUIET_NOTE_OTHERS,
     RECHECK_SECONDS,
     STOP_MINUTES,
     STORAGE_KEY,
@@ -150,7 +153,7 @@ class ClanRadar:
     # Every member-keyed cache must be cleared before an id can be reused.
     PER_MEMBER = (
         "last", "_recent", "_pending", "_behind", "_cfg_at", "watch_until", "_rechecked",
-        "_unreachable", "drive", "_driving_q",
+        "_unreachable", "_contact", "_batt_at", "drive", "_driving_q",
         "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
         "_stays", "_stays_dirty", "_zone_sync", "checkin_last", "_held_spots",
     )
@@ -172,6 +175,8 @@ class ClanRadar:
         self.watch_until: dict[str, float] = {}
         self._zone_sync: dict[str, ZoneSync] = {}  # HA zones -> OwnTracks regions
         self._rechecked: dict[str, float] = {}   # when we last woke the phone's Home Assistant app
+        self._contact: dict[str, float] = {}  # OwnTracks on the phone last sent anything at all, a position or not
+        self._batt_at: dict[str, float] = {}  # newest point that said how full the battery was
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
         self._driving_q: set[str] = set()
@@ -216,7 +221,8 @@ class ClanRadar:
 
     @property
     def speeding_mph(self) -> float:
-        return float(self.entry.options.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH))
+        """The family's speeding speed. Not always a whole number: someone may have picked it in km/h."""
+        return driving.tidy(self.entry.options.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH), 4)
 
     @property
     def geocoder_url(self) -> str:
@@ -355,6 +361,8 @@ class ClanRadar:
             latest = await self.hass.async_add_executor_job(self.db.latest, mid)
             if latest:
                 self.last[mid] = latest
+                self._batt_at[mid] = await self.hass.async_add_executor_job(
+                    self.db.last_battery, mid, latest["tst"] - QUIET_NOTE_ANDROID) or 0
             pts = await self.hass.async_add_executor_job(self.db.recent, mid, 900)
             self._recent[mid] = deque(pts, maxlen=RECENT_MAX)
             ot = [q for q in pts if q.get("trig") not in ("findmy", "tracker")]
@@ -927,6 +935,50 @@ class ClanRadar:
         if plat == "mobile_app":
             return "app"
         return "other"
+
+    def source_names(self) -> dict[str, str]:
+        """What the integrations behind the family's own trackers are called, {"life360": "Life360"}, so the card can
+        say that instead of "Other tracker". Only integrations with a tracker on someone's Home Assistant person."""
+        reg = er.async_get(self.hass)
+        trackers = {self.source_of(m) for m in self.members.values()}
+        for st in self.hass.states.async_all("person"):
+            trackers.update(st.attributes.get("device_trackers") or [])
+        names: dict[str, str] = {}
+        for trk in trackers:
+            e = reg.async_get(trk)
+            if e is None or e.platform == DOMAIN or e.platform in names:
+                continue
+            try:
+                names[e.platform] = async_get_loaded_integration(self.hass, e.platform).name[:40]
+            except IntegrationNotLoaded:
+                continue  # its integration is gone or still starting
+        return names
+
+    def silent_hours(self, mid: str) -> int | None:
+        """Whole hours without a word from this phone, once that's longer than its normal quiet (QUIET_NOTE_*).
+
+        Only a note in the Phones list: the status, the map and alerts don't go by it. None for a tracker of another
+        integration, which can be quiet just because nothing changed.
+        """
+        m, p, now = self.members[mid], self.last.get(mid), time.time()
+        kind = m.get("source_kind") or "owntracks"
+        if not p or kind == "other":
+            return None
+        heard = max(self._checked_at(mid) or 0, self._heard_at(m, p))
+        if self.is_owntracks(m):
+            heard = max(heard, self._contact.get(mid, 0))
+            if now < self._started + 3600 and mid not in self._contact:
+                return None  # just started: messages without a new position aren't kept, so let it check in first
+        limit = QUIET_NOTE_ANDROID if self.is_owntracks(m) and m.get("platform") == "android" else QUIET_NOTE_OTHERS
+        return int((now - heard) // 3600) if now - heard >= limit else None
+
+    def no_battery(self, mid: str) -> bool:
+        """The phone reports, but not how full its battery is. One message without it (OwnTracks leaves it out when it
+        reports an arrival) isn't enough. Other integrations' trackers often have no battery to tell of."""
+        m, p = self.members[mid], self.last.get(mid)
+        if not p or (m.get("source_kind") or "owntracks") not in ("owntracks", "app", "google"):
+            return False
+        return self.battery(mid)[0] is None and p["tst"] - self._batt_at.get(mid, 0) >= QUIET_NOTE_ANDROID
 
     def source_candidates(self, mid: str) -> list[dict[str, Any]]:
         """What could locate this person: their OwnTracks phone, and the GPS trackers on their Home Assistant person."""
@@ -1596,6 +1648,8 @@ class ClanRadar:
         if hosted and not any(isinstance(msg, dict) for msg in clear):
             return web.json_response([], status=403)
         msgs = clear
+        if any(isinstance(msg, dict) for msg in msgs):
+            self._contact[mid] = time.time()
         ua = request.headers.get("User-Agent", "")
         if not m.get("platform"):
             m["platform"] = "ios" if ("iOS" in ua or "Darwin" in ua or "CFNetwork" in ua) else ("android" if "ndroid" in ua else None)
@@ -1724,6 +1778,8 @@ class ClanRadar:
                 self._ot_seen[mid] = p
             if mid in self._app_active:
                 self._app_stop(mid)   # OwnTracks is back: the app can rest again
+        if p["batt"] is not None:
+            self._batt_at[mid] = max(p["tst"], self._batt_at.get(mid, 0))
         prev = self.last.get(mid)
         if prev is None or p["tst"] >= prev["tst"]:
             self.last[mid] = p
@@ -1738,7 +1794,7 @@ class ClanRadar:
             recent.append(p)
             # Crash check needs OwnTracks' frequent reports; other trackers report too seldom for it.
             if self.safety and self.crash_check and self.is_owntracks(self.members[mid]):
-                self.safety.on_point(mid, prev, p)
+                self.safety.on_point(mid, prev, p, [*self._held_spots.get(mid, ()), *recent])
             self._auto_mode(mid, p)
             self._check_driving(mid, p)
         elif p["acc"] is not None and p["acc"] <= GOOD_ACC_M and (p["vel"] or 0) * KMH_TO_MPH < STILL_MPH:
@@ -1776,9 +1832,11 @@ class ClanRadar:
             elif e["end"] <= done:
                 continue
             last[e["kind"]] = e["end"]
+            # Whole mph for a family that uses mph; for km/h, precise enough to turn into the right whole km/h.
+            speeds = {} if self.metric else {k: round(e[k]) for k in ("mph", "peak_mph", "to_mph") if k in e}
             self.hass.bus.async_fire(EVENT_DRIVING, {
-                "member": mid, "name": m["name"], "person": m.get("person"), **e,
-                "threshold_mph": round(self.speeding_mph),
+                "member": mid, "name": m["name"], "person": m.get("person"), **e, **speeds,
+                "threshold_mph": driving.tidy(self.speeding_mph),
             })
             _LOGGER.info("Driving event for %s: %s", mid, e)
 
@@ -1827,7 +1885,7 @@ class ClanRadar:
             for d in w["drives"]:
                 d["from_place"] = self._place(d["from"])
                 d["to_place"] = self._place(d["to"])
-        return {"member": mid, "speeding_mph": round(self.speeding_mph), "weeks": rep, "now": int(now)}
+        return {"member": mid, "speeding_mph": self.speeding_mph, "weeks": rep, "now": int(now)}
 
     async def _maybe_week_stats(self, now: float) -> None:
         for mid in list(self._stats_dirty):
@@ -2125,6 +2183,8 @@ class ClanRadar:
         if p:
             info["last"] = {k: p.get(k) for k in ("tst", "lat", "lon", "acc", "vel", "batt", "bs", "conn", "backfilled")}
             info["spot"] = self.spot(mid)
+            info["silent_hours"] = self.silent_hours(mid)
+            info["no_battery"] = self.no_battery(mid)
         return info
 
     def person_gone(self, m: dict[str, Any]) -> bool:

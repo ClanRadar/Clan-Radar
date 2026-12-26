@@ -380,6 +380,9 @@ class ClanRadarOptions(OptionsFlow):
             fl = self.hass.data.get(DOMAIN)
             selected = user_input.get("web_view_members", [])
             user_input["web_view_members"] = [mid for mid in selected if fl and mid in fl.members]
+            speed = previous.get(CONF_SPEEDING_MPH)
+            if speed is not None and user_input.get(CONF_SPEEDING_MPH) == round(speed):
+                user_input[CONF_SPEEDING_MPH] = speed  # left alone: picked in km/h in the card, so not a whole mph
             if not errors:
                 return self.async_create_entry(data={**previous, **user_input})  # retain private mode and relay settings
         o = {**self.config_entry.data, **self.config_entry.options}
@@ -398,7 +401,7 @@ class ClanRadarOptions(OptionsFlow):
                 vol.Required(CONF_MOVE_SPEED_MPH, default=o.get(CONF_MOVE_SPEED_MPH, DEFAULT_MOVE_SPEED_MPH)):
                     vol.All(vol.Coerce(int), vol.Range(min=3, max=60)),
                 vol.Required(CONF_CRASH_CHECK, default=o.get(CONF_CRASH_CHECK, DEFAULT_CRASH_CHECK)): bool,
-                vol.Required(CONF_SPEEDING_MPH, default=o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH)):
+                vol.Required(CONF_SPEEDING_MPH, default=round(o.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH))):
                     vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
                 vol.Optional(CONF_PUBLIC_URL, description={"suggested_value": o.get(CONF_PUBLIC_URL, self.config_entry.data.get(CONF_PUBLIC_URL, ""))}): str,
                 vol.Optional(CONF_GEOCODER_URL, description={"suggested_value": (user_input or o).get(CONF_GEOCODER_URL, "")}): str,
