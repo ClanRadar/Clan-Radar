@@ -183,7 +183,7 @@ from **Hidden from the map** at the bottom of the People list.
 tap the person as an admin and choose **Color**. Pick one of the colors shown or any color you like, then **Save**.
 It changes on every screen in the family. **Go back to the automatic color** undoes it.
 
-**Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. To show a tracker that isn't a person, like a car, list it under `trackers:`. Clan Radar's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a Clan Radar link.
+**Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. They can be on the map before you add them here; the card then shows where their location comes from, like **Source: Life360**. To show a tracker that isn't a person, like a car, list it under `trackers:`. Clan Radar's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a Clan Radar link.
 
 ## Add your family
 
@@ -299,7 +299,7 @@ Tap someone on the map, then **Driving report** (or the steering-wheel button ne
 ### How speeding works
 
 - **Where the speed comes from:** each phone measures its own speed with GPS and sends it with every location. Nothing is needed in the car.
-- **One speeding speed for the whole family**, default **80 mph**. An admin changes it in the card: **⋮ → Settings → Speeding starts at** (or Settings → Devices & services → Clan Radar → Configure). Pick what suits your family: 70 mph flags going well over a 55 or 65 mph highway, 80 mph only very fast driving.
+- **One speeding speed for the whole family**, default **80 mph**. An admin changes it in the card: **⋮ → Settings → Speeding starts at** (or Settings → Devices & services → Clan Radar → Configure). It's kept exactly as you type it, in mph or km/h. Pick what suits your family: 70 mph flags going well over a 55 or 65 mph highway, 80 mph only very fast driving.
 - **What counts:** driving at that speed or faster for **10 seconds or more**. Dropping under it for less than 30 seconds is still the same stretch, so one fast stretch is one event.
 - **Road speed limits aren't used.** It's one speed for every road.
 - **Only while driving**, so a GPS glitch at home can't count. A very short burst between two location reports can be missed.
