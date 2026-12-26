@@ -120,6 +120,8 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Det ser ut som att du stannade tvärt från {speed}. Om du inte svarar inom {left} larmas din familj.",
  "It needs OwnTracks' frequent reports.": "Den behöver OwnTracks täta rapporter.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Den larmar bara om de faktiskt är på platsen vid den tiden, så veckor då de är någon annanstans hoppas över automatiskt.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "Den larmar om de inte är på platsen vid den tiden, även om de var där tidigare eller inte skulle dit den dagen. Välj bara de dagar då du väntar dig att de är där.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "Larmet för att någon inte har kommit fram till en plats vid en viss tid visade fel hjälptext. Nu står det när det faktiskt larmar.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "Det är en gratis, privat platsapp. Installera den, öppna den en gång och kom sedan tillbaka till den här sidan.",
  "Join Clan Radar": "Gå med i Clan Radar",
  "Keep OwnTracks": "Behåll OwnTracks",

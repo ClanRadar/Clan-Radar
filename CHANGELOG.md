@@ -40,6 +40,10 @@
 - Someone can be on the map before you add them, because another app already locates their Home Assistant person. The People
   list now shows that source too, and tapping them says why they're there.
 - People from another home in your clans never get these notes or a source here: their own home sees to their phones.
+- **Fixed: the alert for "Hasn't arrived at a place by a certain time" showed the wrong help text.** It said weeks they're
+  somewhere else are skipped, but that's only true for "Hasn't left". It now says what it does: it alerts if they're not at
+  that place at that time, even if they weren't going that day. Pick only the days you expect them there. The alert itself
+  works as before.
 
 ## 0.9.9b21
 > [!NOTE]
