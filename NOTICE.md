@@ -1,6 +1,6 @@
 # Who owns what
 
-Clan Radar is copyright © 2026 hurrell87 and the people who contributed to it.
+Clan Radar is copyright © 2026 Clan Radar Holdings, LLC and contributors.
 
 Clan Radar is licensed under the [GNU Affero General Public License, version 3](LICENSE) only (AGPL-3.0-only). In plain words:
 
