@@ -17,19 +17,11 @@
 - **Fixed: the battery level and charging status of an Android phone lying still could be hours old.** OwnTracks on Android
   sends them about every 15 minutes, but Clan Radar skipped them because the location hadn't changed. This works for every
   Android phone with OwnTracks, with the new setting on or off, and uses no extra battery.
-
-## 0.9.8.15
-> [!CAUTION]
-> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
-
 - **Fixed: a phone taken off its charger at home could still count as charging for hours.** The charging status
   (`charging` on the person's tracker and phone battery sensor) only came from OwnTracks, which stays quiet while a phone
-  is parked. It now also uses the Home Assistant app on that phone, and goes with whichever of the two reported last.
-- This uses no extra battery: Clan Radar only reads what the Home Assistant app already sends. Android sends it when the
-  charger is plugged in or pulled out. An iPhone sends it the next time its app reports.
-- It needs the **Home Assistant app** on that phone, signed in as that person, with its **Battery State** sensor on.
-  A phone with only OwnTracks works as before: its charging status changes with its next OwnTracks report.
+  is parked. It now also uses the Home Assistant app on that phone, and goes with whichever of the two reported last. For
+  this the phone needs the **Home Assistant app**, signed in as that person, with its **Battery State** sensor on. It uses
+  no extra battery.
 
 ## 0.9.8.14
 > [!CAUTION]
