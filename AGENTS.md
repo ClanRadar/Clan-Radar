@@ -129,6 +129,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   0.9.9b1, on main until 0.9.8.18).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
   with every way someone can be set up, and when something new widens what "all" means (clans: other homes), logins that
   already had "all" don't get it by themselves.
+- **Find My set an iPhone's battery to 0% between real readings (0.9.8.19 and older, found by a user).** When Apple doesn't know
+  the level it sends `batteryLevel` 0 with `batteryStatus` "Unknown", and `locate` took that 0 as a reading, which set off
+  low battery alerts. *Check:* a value a source can leave unknown is tested with what that source sends for "unknown", not
+  only with missing. `test_find_my_unknown_battery_isnt_zero` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -229,6 +233,10 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-26 (Claude, for contributor lewisfab): Find My's battery is kept only when Apple says Charging, NotCharging or
+  Charged and the level is above 0 (`locate` in findmy.py); otherwise `batt` is None, so `battery()` falls back to the Home
+  Assistant app or OwnTracks. Branch `lewisfab:findmy-unknown-battery`. Version, CHANGELOG and `FIXED` left for Jonathan.
 
 - 2026-12-26: 0.9.8.19, from main: the beta's `has_phone` rule (0.9.9b2), so a login linked only in Clan Radar isn't a
   family screen, and made-up names in a few comments and tests. Nothing else from the beta. BETA-RELEASE already has the
