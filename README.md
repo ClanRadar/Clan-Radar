@@ -413,7 +413,9 @@ The map library (MapLibre) ships with the integration. The map uses free public 
 
 ## License
 
-[MIT](LICENSE). Free to use, change and share.
+Free to use, change and share under the [AGPL-3.0](LICENSE). If you share a changed version, or run one as a service for other
+people, you have to share its source code too. Earlier versions stay under the MIT license they came with. Details:
+[NOTICE.md](NOTICE.md).
 
 ---
 
