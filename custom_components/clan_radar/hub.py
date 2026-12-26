@@ -1764,9 +1764,9 @@ class ClanRadar:
         last = self.last.get(mid)
         if last is None or mid in self._removing or p["batt"] is None:
             return False
-        at = _stamp(msg.get("created_at")) if p["trig"] == "p" else p["tst"]
-        at = min(at or now, now)  # held back on the phone for a while? Then it's as old as that
-        if at <= (last.get("batt_at") or last["tst"]):
+        at = _stamp(msg.get("created_at")) or (now if p["trig"] == "p" else p["tst"])
+        at = min(at, now)  # held back on the phone for a while? Then it's as old as that
+        if at < (last.get("batt_at") or last["tst"]):
             return False
         new = {**last, "batt": p["batt"], "bs": p["bs"], "batt_at": at}
         self.last[mid] = new
