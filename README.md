@@ -425,6 +425,8 @@ Free to use, change and share under the [AGPL-3.0](LICENSE). If you share a chan
 people, you have to share its source code too. Earlier versions stay under the MIT license they came with. Details:
 [NOTICE.md](NOTICE.md).
 
+Want to contribute? What you send comes in under the MIT license: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ---
 
 ## Support this project
