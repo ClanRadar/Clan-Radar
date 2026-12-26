@@ -296,7 +296,8 @@ class WeekStat(_MemberSensor):
         s = self._fl.week_stats.get(self._mid) or {}
         if self._key != "drives":
             return {}
-        return {k: s.get(k) for k in ("miles", "minutes", "top_mph", "speeding", "hard_brake", "rapid_accel")}
+        out = {k: s.get(k) for k in ("miles", "minutes", "top_mph", "speeding", "hard_brake", "rapid_accel")}
+        return {**out, "top_mph": round(out["top_mph"])} if out["top_mph"] is not None else out
 
 
 class WeekDistance(WeekStat):
