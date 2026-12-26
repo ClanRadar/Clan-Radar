@@ -260,6 +260,7 @@ of the buttons as they appear in the card.
 - 2026-12-26: 0.9.9b24 on branch beta-takes-0.9.8.17: main's 0.9.8.17 (four tester reports) merged into BETA-RELEASE.
   `silent_hours`, `no_battery` and the source name stay in this home: a clan's snapshot (`clans._snap`) doesn't carry them, and
   a person from another home isn't a `person.` entity, so the card names no source. Tested in `tests/test_roles.py`.
+  0.9.9b23 was merged but never released either, so its notes are in the 0.9.9b24 changelog section.
 - 2026-12-26: 0.9.8.17 on branch claude/tester-reports-vdchgn, from main: four tester reports. `safety.drove()` wants the phone
   to have come from somewhere else before a stop counts as a crash (`hub._held_spots` and `_recent` say where it was);
   the same wrong speed can still start live mode or show Driving for a few minutes. `speeding_mph` is kept to 4 decimals
@@ -267,6 +268,8 @@ of the buttons as they appear in the card.
   list and Troubleshooting only, never a status; `_contact` counts any message from OwnTracks, as a check-in can repeat the
   old position. `source_names()` gives the card the name of the integration behind each tracker. Tests:
   `test_crash_real_drive.py`, `test_speeding_exact.py`, `test_quiet_phones.py`. It goes to BETA-RELEASE right after.
+  0.9.8.16 was merged but never released (Jonathan wants every fix in one release), so its notes are in the 0.9.8.17
+  changelog section.
 
 - 2026-12-26: 0.9.9b23 on branch beta-takes-0.9.8.16: main's 0.9.8.16 (More updates at home) merged into BETA-RELEASE.
   Here "admins only" goes by the role (`require_cr_admin`, `access.is_admin`), and people from other homes in a clan can't be

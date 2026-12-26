@@ -4,31 +4,10 @@
 > [!NOTE]
 > **Test build, not released.**
 
-- **Everything from 0.9.8.17 is in this test build too:** four fixes from tester reports.
-- **Fixed: the crash check could ask "Are you OK?" at home.** One wrong GPS speed, even with the phone lying indoors, looked
-  like a crash. It now needs a real drive first: the phone must have come from somewhere else in the half minute before
-  the stop. Crashes on short drives, and with a phone that reports seldom, still count.
-- **Fixed: a speeding speed of 110 km/h turned into 109.** It was saved in whole miles per hour. It's now kept exactly as you
-  type it, in km/h or mph. If yours shows one less than you picked, type it once more in **⋮ → Settings → Speeding starts at**.
-- **New: the Phones list says when a phone has gone quiet**, like **No report for 4 hr**. Android phones with OwnTracks check
-  in about every 15 minutes, so they get the note after 3 hours. An iPhone can be quiet all night while it's parked, so
-  iPhones, Find My, Google Maps and the Home Assistant app get it after 12 hours. Nobody gets a notification, and the map
-  stays as it was.
-- **New: No battery data** in the Phones list, when a phone reports for 3 hours without its battery level. On Android, setting
-  OwnTracks to **Unrestricted** battery use usually helps both. **⋮ → Troubleshooting** shows the steps.
-- **New: a tracker goes by its real name**, like **Source: Life360**, instead of "Other tracker".
-- Someone can be on the map before you add them, because another app already locates their Home Assistant person. The People
-  list now shows that source too, and tapping them says why they're there.
-- People from another home in your clans never get these notes or a source here: their own home sees to their phones.
-
-## 0.9.9b23
-> [!NOTE]
-> **Test build, not released.**
-
-- **Everything from 0.9.8.16 is in this test build too. New: More updates at home (optional, off for everyone).** An admin
-  can have Clan Radar ask Android phones lying at home for a new location, battery level and charging status every 15 or 30
-  minutes: **⋮ → Settings → More updates at home**. It first shows what it does and that it uses more battery. After
-  **OK**, pick the people it's for.
+- **Everything from 0.9.8.17 is in this test build too.**
+- **New: More updates at home (optional, off for everyone).** An admin can have Clan Radar ask Android phones lying at home
+  for a new location, battery level and charging status every 15 or 30 minutes: **⋮ → Settings → More updates at home**.
+  It first shows what it does and that it uses more battery. After **OK**, pick the people it's for.
 - Only the phones you pick use more battery, and only while that person is at home. Turn it off or untick someone and their
   phone is no longer asked. No settings on any phone are changed.
 - Only people whose role is **Admin** can turn it on or off, or change who has it. Only people whose phone was added to this
@@ -46,6 +25,21 @@
   this the phone needs the **Home Assistant app**, signed in as that person, with its **Battery State** sensor on. It uses
   no extra battery.
   Other homes in your clans get the corrected charging status too.
+- **Fixed: the crash check could ask "Are you OK?" at home.** One wrong GPS speed, even with the phone lying indoors, looked
+  like a crash. It now needs a real drive first: the phone must have come from somewhere else in the half minute before
+  the stop. Crashes on short drives, and with a phone that reports seldom, still count.
+- **Fixed: a speeding speed of 110 km/h turned into 109.** It was saved in whole miles per hour. It's now kept exactly as you
+  type it, in km/h or mph. If yours shows one less than you picked, type it once more in **⋮ → Settings → Speeding starts at**.
+- **New: the Phones list says when a phone has gone quiet**, like **No report for 4 hr**. Android phones with OwnTracks check
+  in about every 15 minutes, so they get the note after 3 hours. An iPhone can be quiet all night while it's parked, so
+  iPhones, Find My, Google Maps and the Home Assistant app get it after 12 hours. Nobody gets a notification, and the map
+  stays as it was.
+- **New: No battery data** in the Phones list, when a phone reports for 3 hours without its battery level. On Android, setting
+  OwnTracks to **Unrestricted** battery use usually helps both. **⋮ → Troubleshooting** shows the steps.
+- **New: a tracker goes by its real name**, like **Source: Life360**, instead of "Other tracker".
+- Someone can be on the map before you add them, because another app already locates their Home Assistant person. The People
+  list now shows that source too, and tapping them says why they're there.
+- People from another home in your clans never get these notes or a source here: their own home sees to their phones.
 
 ## 0.9.9b21
 > [!NOTE]
