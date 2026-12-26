@@ -116,7 +116,7 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **Deleting a clan failed with a `KeyError` when a sync dropped the same person mid-delete (0.9.9b1 to b3, found by a tester).**
   *Check:* code that awaits inside a loop over stored ids uses `pop(key, None)`, and a test runs another change during the await.
 - **A login whose phone was linked only in Clan Radar passed for a wall display and got everyone's trips (found testing
-  0.9.9b1, also in 0.9.8.5 and older).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
+  0.9.9b1, on main until 0.9.8.18).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
   with every way someone can be set up, and when something new widens what "all" means (clans: other homes), logins that
   already had "all" don't get it by themselves.
 - **…and check-ins still went by the newest reading (0.9.8.7 and older).** The Check in box suggested the house next door,
@@ -287,6 +287,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-26: 0.9.9b26: main's 0.9.8.19 merged into BETA-RELEASE. The beta has had its `has_phone` rule since 0.9.9b2, so only
+  the made-up names (also in `tests/test_clans.py`) and the license note are new here.
+
 - 2026-12-26: 0.9.9b25 on branch claude/project-thread-rzr5lj: main's 0.9.8.18 (Walks and bike rides on iPhone, and the
   "Hasn't arrived" help line) merged into BETA-RELEASE. Who may change it goes by the role here (`require_cr_admin`), and only
   people of this home can be picked. A clan's snapshot doesn't say who has it on. Tested in `tests/test_roles.py`.
@@ -296,6 +299,10 @@ of the buttons as they appear in the card.
   `silent_hours`, `no_battery` and the source name stay in this home: a clan's snapshot (`clans._snap`) doesn't carry them, and
   a person from another home isn't a `person.` entity, so the card names no source. Tested in `tests/test_roles.py`.
   0.9.9b23 was merged but never released either, so its notes are in the 0.9.9b24 changelog section.
+
+- 2026-12-26: 0.9.8.19, from main: the beta's `has_phone` rule (0.9.9b2), so a login linked only in Clan Radar isn't a
+  family screen, and made-up names in a few comments and tests. Nothing else from the beta. BETA-RELEASE already has the
+  rule; it gets the same made-up names, also in `tests/test_clans.py`. First release under the AGPL-3.0, so its notes say so.
 
 - 2026-12-26: 0.9.8.18 on branch claude/project-thread-rzr5lj, on top of 0.9.8.16 and 0.9.8.17: Walks and bike rides on iPhone
   (`walks.py`, #194), off by default, admins only (`clan_radar/walks/set`). Saved as `walks` in the store, only there while it's on.

@@ -207,7 +207,7 @@ async def test_a_broken_file_doesnt_break_anything(tmp_path, bad):
 
 
 def test_tidy():
-    for a, b in (("KENYON Avenue", "Kenyon Avenue"), ("3823 7Th Street", "3823 7th Street"), ("W STATE ST", "W State St"), ("Á Stongum", "Á Stongum"), ("葵一丁目", "葵一丁目")):
+    for a, b in (("MAPLE Avenue", "Maple Avenue"), ("3823 7Th Street", "3823 7th Street"), ("W STATE ST", "W State St"), ("Á Stongum", "Á Stongum"), ("葵一丁目", "葵一丁目")):
         assert ad._tidy(a) == b
     assert ad._town({"address_levels": json.dumps([{"value": "FO"}, {"value": "Sørvágur"}])}) == "Sørvágur"
     assert ad.tile_id(0, 0, 0) == 0 and [ad.tile_id(1, *p) for p in ((0, 0), (0, 1), (1, 1), (1, 0))] == [1, 2, 3, 4]

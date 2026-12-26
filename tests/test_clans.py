@@ -66,7 +66,7 @@ def test_nothing_from_another_home_is_taken_as_it_comes():
     assert (odd["batt"], odd["conn"], odd["trig"], odd["acc"], odd["vel"]) == (None, None, None, None, None)
     assert clan_wire.clean_person({"rid": "clan_" + "1" * 12, "name": "  Ann\u0000\n ", "kid": "yes"}) == {
         "rid": "clan_" + "1" * 12, "name": "Ann", "kid": False}
-    assert clan_wire.clean_person({"rid": "ryleigh", "name": "Ann"}) is None
+    assert clan_wire.clean_person({"rid": "mia", "name": "Ann"}) is None
     assert clan_wire.clean_person({"rid": "clan_" + "1" * 12, "name": "   "}) is None
     assert len(clan_wire.clean_person({"rid": "clan_" + "1" * 12, "name": "x" * 99})["name"]) == 60
     snap = clan_wire.clean_snap({"status": "hacked", "place": "<script>" + "x" * 99, "pin": {"lat": 1, "lon": 2, "acc": "a"}})
