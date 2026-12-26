@@ -1,17 +1,29 @@
 name: Validate
+run-name: ${{ inputs.unfinished && 'Validate unfinished work (read each job)' || '' }}
 
 on:
+  # Work that isn't finished doesn't run by itself: no runs for pushes to other branches or for draft pull
+  # requests. See "Checks on GitHub" in AGENTS.md.
   push:
+    branches: [main, BETA-RELEASE]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   schedule:
     - cron: "0 0 * * 1"
   workflow_dispatch:
+    inputs:
+      unfinished:
+        description: "Unfinished work: a failed check doesn't fail the run (look at each job's own result)"
+        type: boolean
+        default: false
 
 permissions: {}
 
 jobs:
   hassfest:
     name: Hassfest
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    continue-on-error: ${{ inputs.unfinished == true }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -19,8 +31,33 @@ jobs:
 
   hacs:
     name: HACS
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    continue-on-error: ${{ inputs.unfinished == true }}
     runs-on: ubuntu-latest
     steps:
-      - uses: hacs/action@main
+      # The HACS check downloads hacs.json once and calls the file invalid when that download fails, so a failure
+      # is tried again after a wait. Only the third try can fail the job; a real mistake fails all three.
+      - name: HACS check
+        id: first
+        continue-on-error: true
+        uses: hacs/action@main
+        with:
+          category: integration
+      - name: Wait before the second try
+        if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - name: HACS check, second try
+        id: second
+        if: steps.first.outcome == 'failure'
+        continue-on-error: true
+        uses: hacs/action@main
+        with:
+          category: integration
+      - name: Wait before the third try
+        if: steps.second.outcome == 'failure'
+        run: sleep 90
+      - name: HACS check, third try
+        if: steps.second.outcome == 'failure'
+        uses: hacs/action@main
         with:
           category: integration

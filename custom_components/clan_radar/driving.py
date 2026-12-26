@@ -32,6 +32,10 @@ MIN_DRIVE_TOP_MPH = 15       # below this all the way it was a walk or a ride, n
 ON_FOOT_MPH = 8              # averaging more than this in a straight line isn't walking
 
 DEFAULT_SPEEDING_MPH = 80
+# The family's speeding speed can be 30-120 mph, or any whole km/h from 48 to 193: kept as exact mph, not whole
+# mph, or 110 km/h would come back as 109.
+SPEEDING_LOW_MPH, SPEEDING_HIGH_MPH = 48 / 1.609344 - 0.001, 120
+SAME_SPEED_MPH = 0.001       # phones say km/h, so exactly 110 km/h may work out a hair under it in mph
 SPEEDING_MIN_S = 10          # over the threshold at least this long
 SPEEDING_JOIN_S = 30         # dips under the threshold shorter than this don't end an episode
 
@@ -64,6 +68,20 @@ def mph(p: dict[str, Any]) -> float | None:
     if v < 0:
         return None  # OwnTracks sends -1 for "unknown": missing, not 0 mph (a false hard brake, #68)
     return v * KMH_TO_MPH
+
+
+def tidy(value: float, digits: int = 1) -> float | int:
+    """Rounded, and a plain 70 rather than 70.0. One digit of mph still gives back every whole km/h."""
+    v = round(float(value), digits)
+    return int(v) if v == int(v) else v
+
+
+def speeding_speed(value: Any) -> float | int:
+    """A speeding speed someone picked, in mph. ValueError when it isn't one."""
+    v = float(value) if isinstance(value, (int, float, str)) else math.nan
+    if not SPEEDING_LOW_MPH <= v <= SPEEDING_HIGH_MPH:
+        raise ValueError("Pick a speed between 30 and 120 mph")
+    return tidy(v, 4)
 
 
 def _good(p: dict[str, Any]) -> bool:
@@ -121,7 +139,7 @@ def detect_drives(pts: list[dict[str, Any]], now: float) -> list[dict[str, Any]]
             return
         drives.append({
             "t0": int(t0), "t1": int(t1), "miles": round(dist, 2), "minutes": round(dur / 60, 1),
-            "top_mph": round(top), "avg_mph": round(dist / (dur / 3600), 1), "live": live,
+            "top_mph": tidy(top), "avg_mph": round(dist / (dur / 3600), 1), "live": live,
             "from": {"lat": seg[0]["lat"], "lon": seg[0]["lon"]},
             "to": {"lat": seg[-1]["lat"], "lon": seg[-1]["lon"]},
         })
@@ -157,7 +175,7 @@ def detect_events(pts: list[dict[str, Any]], speeding_mph: float = DEFAULT_SPEED
             events.append({
                 "kind": "speeding", "tst": int(ep[0]["tst"]), "end": int(ep[-1]["tst"]),
                 "seconds": int(ep[-1]["tst"] - ep[0]["tst"]),
-                "mph": round(mph(ep[0]) or 0), "peak_mph": round(mph(peak) or 0),
+                "mph": tidy(mph(ep[0]) or 0), "peak_mph": tidy(mph(peak) or 0),
                 "lat": peak["lat"], "lon": peak["lon"],
             })
 
@@ -166,7 +184,7 @@ def detect_events(pts: list[dict[str, Any]], speeding_mph: float = DEFAULT_SPEED
         v = mph(p)
         if v is None or not _good(p):
             continue  # unknown speed or a poor fix: neither over nor under
-        if v < speeding_mph:
+        if v < speeding_mph - SAME_SPEED_MPH:
             prev_fast = False
             continue
         if ep and p["tst"] - ep[-1]["tst"] > SPEEDING_JOIN_S:
@@ -198,7 +216,7 @@ def detect_events(pts: list[dict[str, Any]], speeding_mph: float = DEFAULT_SPEED
         last_at[kind] = p["tst"]
         events.append({
             "kind": kind, "tst": int(prev["tst"]), "end": int(p["tst"]), "seconds": int(dt),
-            "mph": round(v0), "peak_mph": round(max(v0, v1)), "to_mph": round(v1),
+            "mph": tidy(v0), "peak_mph": tidy(max(v0, v1)), "to_mph": tidy(v1),
             "g": round(abs(g), 2), "lat": p["lat"], "lon": p["lon"],
         })
 

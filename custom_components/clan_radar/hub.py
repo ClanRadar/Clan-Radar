@@ -35,9 +35,10 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
+from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 from homeassistant.util import dt as dt_util, slugify
 
-from . import access, driving, home_updates, import_otr, movement, valhalla
+from . import access, driving, home_updates, import_otr, movement, valhalla, walks
 from .access import async_grandfather
 from .const import (
     APP_MOVED_M,
@@ -88,6 +89,8 @@ from .const import (
     SOURCE_FINDMY,
     SOURCE_OWNTRACKS,
     ANSWER_SECONDS,
+    QUIET_NOTE_ANDROID,
+    QUIET_NOTE_OTHERS,
     RECHECK_SECONDS,
     STOP_MINUTES,
     STORAGE_KEY,
@@ -136,6 +139,9 @@ MOVE_CFG = {
 # iPhone, live, and more than BACKFILL_SECONDS behind: record a lot less until it has caught up. It still sends one
 # point a second, so the pile shrinks quickly; MOVE_CFG comes back by itself when it's nearly live again.
 CATCH_UP_CFG = {**MOVE_CFG, "locatorInterval": 15, "locatorDisplacement": 500}
+# iPhone, live on foot (walks.py): in live mode it reports after this many seconds or meters, whichever comes first.
+# GPS runs just the same in between, so this only saves sending; from 15 mph it's MOVE_CFG as for everyone.
+WALK_CFG = {**MOVE_CFG, "moveModeLocatorInterval": 30, "locatorInterval": 30, "locatorDisplacement": 50}
 # Battery state in the Home Assistant app: Android's words and the iPhone's ("Not Charging"). Anything else
 # ("unknown") says nothing about the charger.
 APP_CHARGING = {"charging": True, "full": True, "discharging": False, "not_charging": False}
@@ -153,9 +159,9 @@ class ClanRadar:
     # Every member-keyed cache must be cleared before an id can be reused.
     PER_MEMBER = (
         "last", "_recent", "_pending", "_behind", "_cfg_at", "watch_until", "_rechecked",
-        "_unreachable", "drive", "_driving_q",
+        "_unreachable", "_contact", "_batt_at", "drive", "_driving_q",
         "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
-        "_stays", "_stays_dirty", "_zone_sync", "checkin_last", "_held_spots", "_home_asked",
+        "_stays", "_stays_dirty", "_zone_sync", "checkin_last", "_held_spots", "_home_asked", "_phone_mode",
     )
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -175,6 +181,8 @@ class ClanRadar:
         self.watch_until: dict[str, float] = {}
         self._zone_sync: dict[str, ZoneSync] = {}  # HA zones -> OwnTracks regions
         self._rechecked: dict[str, float] = {}   # when we last woke the phone's Home Assistant app
+        self._contact: dict[str, float] = {}  # OwnTracks on the phone last sent anything at all, a position or not
+        self._batt_at: dict[str, float] = {}  # newest point that said how full the battery was
         self._unreachable: dict[str, float] = {}  # phone didn't answer a check since this time
         self.drive: dict[str, dict[str, Any]] = {}  # drive home by road, per member
         self._driving_q: set[str] = set()
@@ -184,6 +192,7 @@ class ClanRadar:
         self._tell_try: dict[str, float] = {}  # last try at telling them
         self._point_locks: dict[str, asyncio.Lock] = {}
         self._home_asked: dict[str, float] = {}  # when a phone at home was last asked for a new reading (home_updates.py)
+        self._phone_mode: dict[str, tuple[int, int]] = {}  # the mode an iPhone last said it's in, and when (walks.py)
         self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
@@ -222,7 +231,8 @@ class ClanRadar:
 
     @property
     def speeding_mph(self) -> float:
-        return float(self.entry.options.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH))
+        """The family's speeding speed. Not always a whole number: someone may have picked it in km/h."""
+        return driving.tidy(self.entry.options.get(CONF_SPEEDING_MPH, DEFAULT_SPEEDING_MPH), 4)
 
     @property
     def geocoder_url(self) -> str:
@@ -352,6 +362,7 @@ class ClanRadar:
             # map: Tile, AirTag, a car (#15, #25). card_page: the dashboard page the card is on, for notifications.
             # places: a saved place's own address (#65). fm_links: Find My setup links.
             # home_updates: whose phones are asked for more updates at home (home_updates.py); only there while it's on.
+            # walks: whose walks and rides on an iPhone get more points (walks.py); the same.
             # colors: the color an admin picked for a person (#80). address_fixes: addresses an admin corrected.
             self.data = {**self.data, "things": [], "card_page": None, **stored}
             if "access" not in stored:
@@ -362,6 +373,8 @@ class ClanRadar:
             latest = await self.hass.async_add_executor_job(self.db.latest, mid)
             if latest:
                 self.last[mid] = latest
+                self._batt_at[mid] = await self.hass.async_add_executor_job(
+                    self.db.last_battery, mid, latest["tst"] - QUIET_NOTE_ANDROID) or 0
             pts = await self.hass.async_add_executor_job(self.db.recent, mid, 900)
             self._recent[mid] = deque(pts, maxlen=RECENT_MAX)
             ot = [q for q in pts if q.get("trig") not in ("findmy", "tracker")]
@@ -475,7 +488,8 @@ class ClanRadar:
             if until <= now:
                 self.watch_until.pop(mid)
                 if not self._is_moving(mid):
-                    self._set_mode(mid, MODE_SIGNIFICANT)
+                    walking = self._still_walking(mid)
+                    self._set_mode(mid, MODE_MOVE if walking else MODE_SIGNIFICANT, walking)
         await self._refresh_stays()
         if self.safety:
             self.safety.tick(now)
@@ -507,7 +521,7 @@ class ClanRadar:
             return  # also while it's still catching up: a late point from a red light isn't the end of the drive
         if self._mph(p) >= self.move_mph:
             return  # last heard at speed: really lost on the road, so keep showing "No signal"
-        if self.in_jam(mid, now):
+        if not m.get("on_foot") and self.in_jam(mid, now):
             return  # sitting in traffic: keep live tracking for when the queue moves (movement.py ends it)
         self._set_mode(mid, MODE_SIGNIFICANT)
 
@@ -941,6 +955,50 @@ class ClanRadar:
         if plat == "mobile_app":
             return "app"
         return "other"
+
+    def source_names(self) -> dict[str, str]:
+        """What the integrations behind the family's own trackers are called, {"life360": "Life360"}, so the card can
+        say that instead of "Other tracker". Only integrations with a tracker on someone's Home Assistant person."""
+        reg = er.async_get(self.hass)
+        trackers = {self.source_of(m) for m in self.members.values()}
+        for st in self.hass.states.async_all("person"):
+            trackers.update(st.attributes.get("device_trackers") or [])
+        names: dict[str, str] = {}
+        for trk in trackers:
+            e = reg.async_get(trk)
+            if e is None or e.platform == DOMAIN or e.platform in names:
+                continue
+            try:
+                names[e.platform] = async_get_loaded_integration(self.hass, e.platform).name[:40]
+            except IntegrationNotLoaded:
+                continue  # its integration is gone or still starting
+        return names
+
+    def silent_hours(self, mid: str) -> int | None:
+        """Whole hours without a word from this phone, once that's longer than its normal quiet (QUIET_NOTE_*).
+
+        Only a note in the Phones list: the status, the map and alerts don't go by it. None for a tracker of another
+        integration, which can be quiet just because nothing changed.
+        """
+        m, p, now = self.members[mid], self.last.get(mid), time.time()
+        kind = m.get("source_kind") or "owntracks"
+        if not p or kind == "other":
+            return None
+        heard = max(self._checked_at(mid) or 0, self._heard_at(m, p))
+        if self.is_owntracks(m):
+            heard = max(heard, self._contact.get(mid, 0))
+            if now < self._started + 3600 and mid not in self._contact:
+                return None  # just started: messages without a new position aren't kept, so let it check in first
+        limit = QUIET_NOTE_ANDROID if self.is_owntracks(m) and m.get("platform") == "android" else QUIET_NOTE_OTHERS
+        return int((now - heard) // 3600) if now - heard >= limit else None
+
+    def no_battery(self, mid: str) -> bool:
+        """The phone reports, but not how full its battery is. One message without it (OwnTracks leaves it out when it
+        reports an arrival) isn't enough. Other integrations' trackers often have no battery to tell of."""
+        m, p = self.members[mid], self.last.get(mid)
+        if not p or (m.get("source_kind") or "owntracks") not in ("owntracks", "app", "google"):
+            return False
+        return self.battery(mid)[0] is None and p["tst"] - self._batt_at.get(mid, 0) >= QUIET_NOTE_ANDROID
 
     def source_candidates(self, mid: str) -> list[dict[str, Any]]:
         """What could locate this person: their OwnTracks phone, and the GPS trackers on their Home Assistant person."""
@@ -1380,6 +1438,8 @@ class ClanRadar:
                 perms["see"] = [x for x in perms["see"] if x not in gone]
         if (more := self.home_updates) and mid in more["members"]:
             self.data[home_updates.KEY] = {**more, "members": [x for x in more["members"] if x != mid]}
+        if (more := self.walks) and mid in more["members"]:
+            self.data[walks.KEY] = {"members": [x for x in more["members"] if x != mid]}
         self._revoke_web_member(mid)
         picture = m.pop("picture", None)
         webhook.async_unregister(self.hass, m["webhook_id"])
@@ -1733,6 +1793,8 @@ class ClanRadar:
         if hosted and not any(isinstance(msg, dict) for msg in clear):
             return web.json_response([], status=403)
         msgs = clear
+        if any(isinstance(msg, dict) for msg in msgs):
+            self._contact[mid] = time.time()
         ua = request.headers.get("User-Agent", "")
         if not m.get("platform"):
             m["platform"] = "ios" if ("iOS" in ua or "Darwin" in ua or "CFNetwork" in ua) else ("android" if "ndroid" in ua else None)
@@ -1751,14 +1813,20 @@ class ClanRadar:
             if t in ("location", "transition") and "lat" in msg and "lon" in msg:
                 if not self.is_owntracks(m):
                     continue  # someone switched this person to another tracker; the OwnTracks phone is ignored
+                before = self.last.get(mid)
                 if await self._add_point(mid, msg):
                     changed = True
                 if not active():
                     return web.json_response([])
-                if t == "transition" and msg.get("event") == "leave" and int(time.time()) - int(msg.get("tst") or 0) < BACKFILL_SECONDS:
+                if t == "transition" and msg.get("event") == "leave" and int(time.time()) - self._told_at(mid, msg) < BACKFILL_SECONDS:
                     # Leaving a place usually means a trip is starting: go live right away.
                     # The command rides back on this same reply, so iPhones switch instantly.
-                    self._set_mode(mid, MODE_MOVE)
+                    if not self._walks_on(mid):
+                        self._set_mode(mid, MODE_MOVE)
+                    elif m.get("mode") != MODE_MOVE:
+                        self._set_mode(mid, MODE_MOVE, on_foot=True)  # by car it gets the full pace at 15 mph
+                elif t == "location" and self._walks_on(mid):
+                    self._maybe_walk(mid, msg, before)
             elif t == "waypoints" and self._sync_zones(m) and mid in self._zone_sync:
                 ledger = dict(m.get("zone_ledger") or {})
                 planner = android_zone_plan if m.get("platform") == "android" else zone_plan
@@ -1864,6 +1932,8 @@ class ClanRadar:
                 self._ot_seen[mid] = p
             if mid in self._app_active:
                 self._app_stop(mid)   # OwnTracks is back: the app can rest again
+        if p["batt"] is not None:
+            self._batt_at[mid] = max(p["tst"], self._batt_at.get(mid, 0))
         prev = self.last.get(mid)
         if prev is None or p["tst"] >= prev["tst"]:
             self.last[mid] = p
@@ -1878,7 +1948,7 @@ class ClanRadar:
             recent.append(p)
             # Crash check needs OwnTracks' frequent reports; other trackers report too seldom for it.
             if self.safety and self.crash_check and self.is_owntracks(self.members[mid]):
-                self.safety.on_point(mid, prev, p)
+                self.safety.on_point(mid, prev, p, [*self._held_spots.get(mid, ()), *recent])
             self._auto_mode(mid, p)
             self._check_driving(mid, p)
         elif p["acc"] is not None and p["acc"] <= GOOD_ACC_M and (p["vel"] or 0) * KMH_TO_MPH < STILL_MPH:
@@ -1979,6 +2049,87 @@ class ClanRadar:
         self.hass.async_create_task(self._save())
         return True
 
+    # ---------- walks and bike rides on an iPhone (walks.py) ----------
+    @property
+    def walks(self) -> dict[str, Any] | None:
+        """Whose walks and rides get more points, or None while it's off."""
+        return walks.clean(self.data.get(walks.KEY))
+
+    def walks_info(self) -> dict[str, Any]:
+        """For an admin's Settings: everyone who could be picked, and why the others can't."""
+        on = self.walks
+        picked = set(on["members"]) if on else set()
+        people = [
+            {"id": mid, "name": m["name"], "picked": mid in picked, "why_not": walks.why_not(m, self.is_owntracks(m)),
+             "source_kind": m.get("source_kind") or "owntracks"}
+            for mid, m in self.members.items() if mid not in self._removing
+        ]
+        return {"on": on is not None, "people": sorted(people, key=lambda x: x["name"].lower())}
+
+    async def async_set_walks(self, on: bool, members: list[str] | None = None) -> None:
+        """Someone taken off the list while out walking goes back to battery saver with their phone's next report."""
+        if not on:
+            self.data.pop(walks.KEY, None)
+        else:
+            self.data[walks.KEY] = walks.clean({"members": members if members is not None else (self.walks or {}).get("members")})
+        for mid, m in self.members.items():
+            if m.get("on_foot") and not self._walks_on(mid):
+                self._set_mode(mid, MODE_SIGNIFICANT)
+        await self._save()
+
+    def _walks_on(self, mid: str) -> bool:
+        on, m = self.walks, self.members.get(mid)
+        return bool(on) and m is not None and mid in on["members"] and walks.why_not(m, self.is_owntracks(m)) is None
+
+    def _told_at(self, mid: str, msg: dict[str, Any]) -> int:
+        """When the phone reported this. An iPhone woken because it left a place can put its last stored position on that
+        report, old time and all, so for someone picked for walks it's also as new as when the report was made."""
+        tst = _int(_num(msg.get("tst"))) or 0
+        return max(tst, _stamp(msg.get("created_at")) or 0) if self._walks_on(mid) else tst
+
+    def _at_place(self, p: dict[str, Any], edge: float = 0) -> bool:
+        """At one of the family's saved places. Not a very big one: that's somewhere to walk in."""
+        return any(z.radius <= walks.PLACE_MAX_M and _meters(p, {"lat": z.lat, "lon": z.lon}) <= z.radius + edge
+                   for z in self._zones())
+
+    def _maybe_walk(self, mid: str, msg: dict[str, Any], before: dict[str, Any] | None) -> None:
+        """This picked iPhone just sent a location. Go live on foot when it shows that they're on their way."""
+        m, p, now = self.members[mid], self.last.get(mid), int(time.time())
+        told = self._told_at(mid, msg)
+        mode = walks.phone_mode(msg)
+        if mode and told >= self._phone_mode.get(mid, (0, 0))[1]:
+            self._phone_mode[mid] = (mode, told)
+        if m.get("mode") == MODE_MOVE or p is before or p is None or before is None or now - told >= BACKFILL_SECONDS:
+            return
+        # Last seen at a saved place? Then one report outside isn't enough: it has to say that it left, or say it twice.
+        if self._at_place(before, walks.EDGE_M) or self._at_place(p, walks.EDGE_M):
+            return
+        # Still live by its own account (it had no signal for a while) and on their way: let it go on.
+        if walks.setting_off(before, p, _meters) or (mode == MODE_MOVE and self._still_walking(mid)):
+            self._set_mode(mid, MODE_MOVE, on_foot=True)
+
+    def _walk_over(self, mid: str, p: dict[str, Any]) -> bool:
+        """Live on foot, and they've stopped: for a few minutes, or for a minute at a saved place."""
+        pts = [q for q in self._recent.get(mid, ()) if p["tst"] - STOP_MINUTES * 60 <= q["tst"] <= p["tst"]]
+        lately = [q for q in pts if q["tst"] >= p["tst"] - walks.SETTLED_LOOK_S]
+        return walks.stopped(pts, _meters, (STOP_MINUTES - 1) * 60) or walks.settled(lately, self._at_place, _meters)
+
+    def _still_walking(self, mid: str) -> bool:
+        """Picked for walks and on their way, going by the last few minutes."""
+        p = self.last.get(mid)
+        if not p or not self._walks_on(mid) or self._at_place(p, walks.EDGE_M) or time.time() - p["tst"] > STOP_MINUTES * 60:
+            return False
+        pts = [q for q in self._recent.get(mid, ()) if q["tst"] >= p["tst"] - STOP_MINUTES * 60]
+        return any(walks.apart(q, p, _meters) >= walks.STILL_M for q in pts)
+
+    def _wrong_mode(self, mid: str) -> bool:
+        """This picked iPhone says it's still in the other mode: the reply with its settings never got there. Live, that
+        would cost a walk; back home, it would cost battery. A report from before the change says nothing."""
+        mode, told = self._phone_mode.get(mid, (0, 0))
+        now, sent = time.time(), self._cfg_at.get(mid, 0)
+        return (mode in (MODE_SIGNIFICANT, MODE_MOVE) and mode != self.members[mid].get("mode") and self._walks_on(mid)
+                and now - told < BACKFILL_SECONDS and told > sent + walks.TAKES_S and now - sent > walks.AGAIN_S)
+
     # ---------- driving: live events, sensors, weekly report ----------
     def _check_driving(self, mid: str, p: dict[str, Any]) -> None:
         """Fire clan_radar_driving_event for new speeding / hard braking / rapid acceleration.
@@ -2005,9 +2156,11 @@ class ClanRadar:
             elif e["end"] <= done:
                 continue
             last[e["kind"]] = e["end"]
+            # Whole mph for a family that uses mph; for km/h, precise enough to turn into the right whole km/h.
+            speeds = {} if self.metric else {k: round(e[k]) for k in ("mph", "peak_mph", "to_mph") if k in e}
             self.hass.bus.async_fire(EVENT_DRIVING, {
-                "member": mid, "name": m["name"], "person": m.get("person"), **e,
-                "threshold_mph": round(self.speeding_mph),
+                "member": mid, "name": m["name"], "person": m.get("person"), **e, **speeds,
+                "threshold_mph": driving.tidy(self.speeding_mph),
             })
             _LOGGER.info("Driving event for %s: %s", mid, e)
 
@@ -2056,7 +2209,7 @@ class ClanRadar:
             for d in w["drives"]:
                 d["from_place"] = self._place(d["from"])
                 d["to_place"] = self._place(d["to"])
-        return {"member": mid, "speeding_mph": round(self.speeding_mph), "weeks": rep, "now": int(now)}
+        return {"member": mid, "speeding_mph": self.speeding_mph, "weeks": rep, "now": int(now)}
 
     async def _maybe_week_stats(self, now: float) -> None:
         for mid in list(self._stats_dirty):
@@ -2093,6 +2246,10 @@ class ClanRadar:
         if self._mph(p) >= self.move_mph:
             self._set_mode(mid, MODE_MOVE)
             return
+        if m.get("on_foot"):
+            if self._walk_over(mid, p):
+                self._set_mode(mid, MODE_SIGNIFICANT)
+            return
         if m.get("mode") == MODE_MOVE and self.watch_until.get(mid, 0) < time.time() and not self.in_jam(mid, p["tst"]):
             pts = [q for q in self._recent.get(mid, ()) if q["tst"] >= p["tst"] - STOP_MINUTES * 60]
             # Stopped = barely moved for a few minutes (walking still counts as moving).
@@ -2101,14 +2258,19 @@ class ClanRadar:
             ) < 75 and all(self._mph(q) < 3 for q in pts):
                 self._set_mode(mid, MODE_SIGNIFICANT)
 
-    def _set_mode(self, mid: str, mode: int) -> None:
+    def _set_mode(self, mid: str, mode: int, on_foot: bool = False) -> None:
+        """on_foot: live, at the easier pace for walks and rides (walks.py)."""
         m = self.members.get(mid)
-        if m is None or m.get("mode") == mode:
+        if m is None or (m.get("mode") == mode and bool(m.get("on_foot")) == on_foot):
             return
         if not self.is_owntracks(m) and mode == MODE_MOVE:
             return  # live mode is an OwnTracks setting; other trackers report at their own pace
         m["mode"] = mode
-        self._queue_settings(mid, MOVE_CFG if mode == MODE_MOVE else SIGNIFICANT_CFG)
+        if on_foot:
+            m["on_foot"] = True
+        else:
+            m.pop("on_foot", None)
+        self._queue_settings(mid, (WALK_CFG if on_foot else MOVE_CFG) if mode == MODE_MOVE else SIGNIFICANT_CFG)
         self.hass.async_create_task(self._save())
 
     def _queue_settings(self, mid: str, cfg: dict[str, Any]) -> None:
@@ -2141,9 +2303,9 @@ class ClanRadar:
         late, live_points, _tst = self._behind.get(mid, (False, False, 0))
         late = late and m.get("platform") == "ios"
         live = m.get("mode") == MODE_MOVE
-        cfg = (CATCH_UP_CFG if late else MOVE_CFG) if live else SIGNIFICANT_CFG
+        cfg = (WALK_CFG if m.get("on_foot") else CATCH_UP_CFG if late else MOVE_CFG) if live else SIGNIFICANT_CFG
         ignored = late and live_points and time.time() - self._cfg_at.get(mid, 0) > CFG_AGAIN_SECONDS
-        if m.get("cfg_sent") != self._cfg_sig(cfg) or ignored:
+        if m.get("cfg_sent") != self._cfg_sig(cfg) or ignored or self._wrong_mode(mid):
             self._queue_settings(mid, cfg)
 
     def watch(self, mid: str, minutes: int = WATCH_DEFAULT_MINUTES) -> None:
@@ -2355,6 +2517,8 @@ class ClanRadar:
         if p:
             info["last"] = {k: p.get(k) for k in ("tst", "lat", "lon", "acc", "vel", "batt", "bs", "conn", "backfilled")}
             info["spot"] = self.spot(mid)
+            info["silent_hours"] = self.silent_hours(mid)
+            info["no_battery"] = self.no_battery(mid)
         return info
 
     def person_gone(self, m: dict[str, Any]) -> bool:

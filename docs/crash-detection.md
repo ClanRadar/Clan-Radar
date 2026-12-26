@@ -9,7 +9,8 @@ While someone is driving, their phone sends a GPS fix every few seconds. Clan Ra
 1. The car was going **25 mph or faster**.
 2. Within **about 6 seconds** it's down to **5 mph or less**, which means a slowdown of at least **0.9 g**. Normal hard braking is usually 0.3–0.6 g.
 3. The GPS reading was good (within 40 m).
-4. **A minute later the phone is still stopped and within 100 m.** People who brake hard and drive on are never asked.
+4. **The phone had really been driving:** it's now somewhere it wasn't half a minute earlier (or, on a phone that reports seldom, somewhere other than its last report). A short drive counts too, right from leaving home or pulling away from a light.
+5. **A minute later the phone is still stopped and within 100 m.** People who brake hard and drive on are never asked.
 
 Only then does it ask.
 
@@ -18,6 +19,7 @@ What doesn't set it off:
 - **Hard braking:** too gentle, and the car keeps moving afterward.
 - **Dropping the phone:** GPS speed doesn't change when a phone falls.
 - **GPS jumps:** inaccurate readings are ignored.
+- **A wrong GPS speed:** now and then a phone lying still at home reports a high speed for a moment, even with a good accuracy. If it's still where it was before, nobody is asked.
 
 ## What happens
 

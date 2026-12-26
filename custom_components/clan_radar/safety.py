@@ -4,6 +4,8 @@ A crash stops a car almost instantly. Brakes can't: even a panic stop sheds at m
 about 1 g (~22 mph every second), and traffic slows people down over 10-60 seconds.
 So a possible crash is a GPS reading at highway speed followed, a second or two
 later, by one near zero, at a rate no brakes can produce, and then staying stopped.
+One wrong GPS speed looks the same, even indoors, so the phone must also have really
+been driving: it ends up somewhere it wasn't a moment before (drove()).
 Only then is the person asked "Are you OK?", and only if they don't answer (or say
 they need help) are the other parents alerted.
 """
@@ -13,6 +15,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import Event, HomeAssistant, callback
@@ -37,6 +40,14 @@ ANSWER_S = 60         # time to answer "Are you OK?" before parents are alerted
 NUDGE_S = 30          # no answer yet: ring and speak again at this point
 MAX_ACC_M = 40        # ignore poor GPS fixes
 
+# Was the phone really driving? Told by where it was before, never by the speed alone.
+RUN_UP_S = 30         # look back this far for the drive
+AWAY_M = 25           # ...in which it got at least this far
+PACE_MS = 3.0         # ...faster than walking or indoor GPS drift
+QUIET_S = 15          # a silence this long can hide a whole drive (no signal, or a phone that reports seldom)
+QUIET_AWAY_M = 50     # ...if it was at least this far away before the silence
+POOR_ACC_M = 100      # a reading this vague doesn't say where the phone was
+
 ACTION_OK = "CLAN_RADAR_OK_"
 ACTION_HELP = "CLAN_RADAR_HELP_"
 ACTION_ACK = "CLAN_RADAR_ACK_"
@@ -47,6 +58,45 @@ def _meters(a: dict[str, Any], b: dict[str, Any]) -> float:
     lat1, lon1, lat2, lon2 = map(math.radians, (a["lat"], a["lon"], b["lat"], b["lon"]))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
     return 12_742_000 * math.asin(math.sqrt(h))
+
+
+def _travelled(earlier: list[dict[str, Any]], stop: dict[str, Any]) -> bool:
+    """Whether the phone came to `stop` from somewhere else, going by the readings before it (oldest first)."""
+    came, after = False, stop["tst"]
+    for q in reversed(earlier):
+        if (q.get("acc") or 0) > POOR_ACC_M:
+            continue
+        age, away = stop["tst"] - q["tst"], _meters(q, stop)
+        accs = q.get("acc") or 0, stop.get("acc") or 0
+        if after - q["tst"] > QUIET_S:
+            # It was silent from here on, so whether they drove off shows in how far away this was.
+            return away >= max(QUIET_AWAY_M, math.hypot(*accs))
+        if age > RUN_UP_S:
+            return came
+        if age > 0 and away >= max(AWAY_M, *accs) and away / age >= PACE_MS:
+            came = True
+        after = q["tst"]
+    return came or after == stop["tst"]   # no reading before it at all: nothing says it was parked
+
+
+def drove(before: list[dict[str, Any]], stop: dict[str, Any]) -> bool:
+    """Whether the phone was really driving when it stopped at `stop`. `before` holds its readings up to and
+    including the fast one, oldest first.
+
+    After a crash the phone lies somewhere it wasn't half a minute earlier. After a false speed at home it's
+    where it was all along. A speed that came out of nowhere, quicker than any car can pull away, is false too:
+    then only what came before it counts, as its position may have jumped along with it.
+    """
+    for i in range(len(before) - 1, 0, -1):
+        a, b = before[i - 1], before[i]
+        dt = b["tst"] - a["tst"]
+        if stop["tst"] - a["tst"] > RUN_UP_S or dt > MAX_GAP_S:
+            break
+        # An iPhone lying still often says -1, "speed unknown"; that counts as standing still here.
+        gain = max(b.get("vel") or 0, 0) - max(a.get("vel") or 0, 0)
+        if dt > 0 and gain / 3.6 / dt / G >= MIN_G:
+            return i > 1 and _travelled(before[:i - 1], a)
+    return _travelled(before[:-1], stop)
 
 
 class CrashWatch:
@@ -63,7 +113,8 @@ class CrashWatch:
 
     # ----- detection -----
     @callback
-    def on_point(self, mid: str, prev: dict[str, Any] | None, p: dict[str, Any]) -> None:
+    def on_point(self, mid: str, prev: dict[str, Any] | None, p: dict[str, Any], seen: Iterable[dict[str, Any]] = ()) -> None:
+        """`seen` holds every reading known of where they've been lately, in any order."""
         case = self.cases.get(mid)
         if case and case["stage"] == "watch":
             # Moving again, or clearly somewhere else: it was a stop, not a crash.
@@ -81,6 +132,10 @@ class CrashWatch:
             return
         g = (v0 - v1) * MPH_TO_MS / dt / G
         if g < MIN_G:
+            return
+        before = sorted((q for q in seen if q["tst"] < prev["tst"]), key=lambda q: q["tst"])
+        if not drove([*before, prev], p):
+            _LOGGER.info("No crash for %s: %.0f -> %.0f mph in %ss, but the phone hadn't been driving", mid, v0, v1, dt)
             return
         _LOGGER.warning("Possible crash for %s: %.0f -> %.0f mph in %ss (%.1f g)", mid, v0, v1, dt, g)
         self.cases[mid] = {

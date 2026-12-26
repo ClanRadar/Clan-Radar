@@ -248,3 +248,51 @@ async def test_more_updates_at_home_is_for_this_home_only(hass, hass_ws_client, 
     assert await fl._add_point("mom", {**old, "t": "p", "batt": 55, "bs": 2, "created_at": now})
     me = next(p for p in fl.clans._my_doc(cid, fl.clans.clans[cid])["people"] if p["name"] == "Mom")
     assert (me["last"]["batt"], me["last"]["tst"], me["snap"]["charging"]) == (55, now - 7200, True)
+
+
+async def test_walks_and_rides_go_by_the_role(hass, hass_ws_client, hass_client_no_auth, home):
+    """0.9.9b25: walks and bike rides on iPhone. The role decides who may change it, and only this home's people can be picked."""
+    fl, mom, dad, kid, _sent = home
+    cid = await fl.clans.async_create(mom, "Cousins", None)
+    client, _lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, mom)
+    now = int(time.time())
+    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 10, "lat": 41.0, "lon": -82.0}]}]) == 200
+    ann = _pid(path, ANN)
+    mws, dws, kws = [await _ws(hass, hass_ws_client, u) for u in (mom, dad, kid)]
+
+    async def seen(ws):
+        return (await _call(ws, type="clan_radar/members"))["result"]["walks"]
+
+    for ws in (dws, kws):
+        assert (await _call(ws, type="clan_radar/walks/set", on=True))["error"]["code"] == "unauthorized"
+        assert await seen(ws) is None
+    assert fl.walks is None and (await seen(mws))["on"] is False
+    r = await _call(mws, type="clan_radar/walks/set", on=True)
+    assert {p["id"] for p in r["result"]["people"]} == {"mom", "dad", "kid", "grandpa"}
+    r = await _call(mws, type="clan_radar/walks/set", members=[ann])
+    assert r["error"]["code"] == "not_found" and fl.walks["members"] == []
+    # Whoever loses the Admin role can't change it any more, a Home Assistant admin included.
+    assert (await _role(mws, "dad", "admin"))["success"]
+    assert (await _role(dws, "mom", "adult"))["success"]
+    assert (await _call(mws, type="clan_radar/walks/set", on=False))["error"]["code"] == "unauthorized"
+    assert await seen(mws) is None and fl.walks is not None
+    assert (await _call(dws, type="clan_radar/walks/set", on=False))["result"]["on"] is False
+    assert fl.walks is None
+
+
+async def test_notes_about_a_quiet_phone_stay_in_this_home(hass, hass_ws_client, hass_client_no_auth, home):
+    """0.9.9b24: someone from another home gets no "No report" or source here, and theirs never hears about ours."""
+    fl, mom, dad, kid, _sent = home
+    cid = await fl.clans.async_create(mom, "Cousins", None)
+    client, _lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, mom)
+    now = int(time.time())
+    # Their phone has been quiet for a day: that's for their own home to see to.
+    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 86400, "lat": 41.0, "lon": -82.0}]}]) == 200
+    ann = _pid(path, ANN)
+    mws = await _ws(hass, hass_ws_client, mom)
+    r = (await _call(mws, type="clan_radar/members"))["result"]
+    assert ann not in {m["id"] for m in r["members"]}
+    state = next(s for s in r["clan_states"] if s["attributes"]["member_id"] == ann)
+    assert not ann.startswith("person.") and not {"silent_hours", "no_battery", "source"} & set(state["attributes"])
+    ours = str(fl.clans._my_doc(cid, fl.clans.clans[cid]))
+    assert "silent_hours" not in ours and "no_battery" not in ours

@@ -388,6 +388,7 @@ class Card {
   constructor() { this.admin = true; this._homeUpd = { on: false, minutes: 30, people: PEOPLE }; this._hass = { callWS: async (m) => { calls.push(m); if (this.fail) throw new Error('no'); return { on: m.on !== false, minutes: 30, people: PEOPLE }; } }; }
   _isAdmin() { return this.admin; }
   _update() { this.drawn = (this.drawn || 0) + 1; }
+  _srcName(_t, kind) { return SRC[kind] || SRC.other; }
 """ + code + """
 }
 const PEOPLE = [{ id: 'pop', name: 'Pop', picked: false, why_not: null, source_kind: 'owntracks' },

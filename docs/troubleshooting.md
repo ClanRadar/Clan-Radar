@@ -93,6 +93,15 @@ trips so far are kept.
 - **iPhone with Find My set up as a backup:** they stay on the map through Find My, and get a reminder to reopen
   OwnTracks. See [iPhone Find My](#iphone-find-my).
 
+### The Phones list says "No report for 4 hr" or "No battery data"
+- **No report for … hr:** nothing has come from that phone for that long, not even a check-in while it's parked. Android
+  phones with OwnTracks check in about every 15 minutes, so the note comes after 3 hours. An iPhone can be quiet all
+  night, so iPhones and other sources get it after 12 hours.
+- **No battery data:** locations come in, but without a battery level, for 3 hours or more.
+- **What to do on Android:** set OwnTracks battery use to **Unrestricted** (Settings → Apps → OwnTracks → Battery), then
+  open OwnTracks once.
+- It's only a note: no notification is sent, and the map still shows where they were last.
+
 ### Someone shows "Phone off or battery dead"
 Their last report said the battery was at 5% or less, and nothing has come since. It clears by itself when the
 phone is charged and back on.
@@ -172,6 +181,11 @@ shows up under **Send to**.
 ### A "hasn't left by" alert fired on a day they weren't there
 It only fires if they're actually at that place at that time, so a week at the other parent's house is skipped on
 its own. If it still fired, the place may be too large and include a neighbour's house; make it smaller.
+
+### A "hasn't arrived by" alert fired on a day they weren't going
+It looks once, at that time, and alerts if they're not at that place. It can't tell that they weren't going that day, or
+that they were there earlier and left again. Pick only the days you expect them there, and tap **Pause** on the alert for
+a week they're somewhere else.
 
 ### How do I test the crash check without crashing?
 Run this from **Developer tools → Actions**:

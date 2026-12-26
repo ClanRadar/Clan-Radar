@@ -114,6 +114,14 @@ class PointDB:
             ).fetchone()
         return dict(zip(FIELDS, row)) if row else None
 
+    def last_battery(self, member: str, since: int) -> int | None:
+        """When a point since then last said how full the battery was."""
+        with self._lock:
+            row = self._db().execute(
+                "SELECT MAX(tst) FROM points WHERE member=? AND tst>=? AND batt IS NOT NULL", (member, since)
+            ).fetchone()
+        return row[0]
+
     def recent(self, member: str, seconds: int) -> list[dict[str, Any]]:
         since = int(time.time()) - seconds
         with self._lock:

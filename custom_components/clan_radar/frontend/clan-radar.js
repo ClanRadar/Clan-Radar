@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.22  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.24  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.22';
+  const CARD_VER = '2.30.24';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,8 +25,11 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b23';
+  const NEW_VERSION = '0.9.9b25';
   const NEW_IN = [
+    "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.",
+    'The Phones list now says when a phone has gone quiet, like \u201cNo report for 4 hr\u201d, and when no battery level comes in.',
+    'A tracker now goes by its real name, like \u201cSource: Life360\u201d, also for someone who came onto the map by themselves.',
     "More updates at home: ask Android phones lying at home for a new location and battery level every 15 or 30 minutes. It's off until an admin turns it on in Settings and picks the people.",
     'Roles: admins set each person as Admin, Adult (no admin) or Kid. Tap the person, then pick under Role. It decides what they can do in Clan Radar, also in clans.',
     'The name you typed in Clan Radar is now the one everyone sees, on the map, in check-ins and in OwnTracks. Change it in Phones \u2192 Rename.',
@@ -100,8 +103,10 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
-    ['0.9.8.16', ['The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.',
-      'A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.']],
+    ['0.9.8.18', ['One wrong GPS speed could set off the crash check, even indoors. It now needs a real drive first.', 'The speeding speed is kept exactly as you type it: 110 km/h no longer turns into 109. If yours shows one less, type it once more.',
+      'The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.',
+      'A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.',
+      'The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.']],
     ['0.9.8.14', ['Coming home could mark someone as left for a moment when their phone also has the Home Assistant app.', 'One broken location from a phone could stop Clan Radar from starting.', 'Playing a trip could start hours before it. It now starts when they left.']],
     ['0.9.8.13', ['Tapping someone\u2019s live trip showed all their trips when Show all movement was on. It now shows only the drive they\u2019re on.', 'Dotted lines from older drives no longer show with a live trip.']],
     ['0.9.8.12', ['Adding a tag or tracker now says what to do first: add it to Home Assistant with its own integration, then pick it here.']],
@@ -542,6 +547,9 @@
   const sinceTime = (t) => (new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString(LOC(), { weekday: 'short' }) + ' ') + fmtTime(t);
   // A phone that's quiet while its owner stays somewhere is normal. Only worth a look after half a day.
   const quietLong = (m) => !!m.quiet && Date.now() / 1000 - (m.checked || (m.last && m.last.tst) || 0) > 12 * 3600;
+  // What the Phones list adds about a phone that's gone quiet or doesn't tell its battery (silent_hours, no_battery in hub.py).
+  const silentNote = (m) => (m.silent_hours ? tr('No report for {time}', { time: tr('{n} hr', { n: m.silent_hours }) }) : '');
+  const batteryNote = (m) => (m.no_battery ? tr('No battery data') : '');
   const dayLabel = (t) => {
     const d = new Date(t), n = new Date();
     const sd = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
@@ -1972,7 +1980,7 @@
     _openPanel(p) {
       if (this._isFull()) this._setFull(false);  // it opens in the list beside the map
       this._form = null;
-      this._speedMsg = null; this._speedDraft = null; this._ciMsg = null; this._picMsg = null; this._homeUpdMsg = null;
+      this._speedMsg = null; this._speedDraft = null; this._ciMsg = null; this._picMsg = null; this._homeUpdMsg = null; this._walksMsg = null;
       this._panel = p;
       this._person = null;
       this._trip = null;
@@ -2114,6 +2122,7 @@
         <div class="row" style="margin-top:14px"><button class="btn small ghost" data-act="pref-reset">${tr('Reset to defaults')}</button></div>
         ${this._privateHtml()}
         ${this._homeUpdHtml()}
+        ${this._walksHtml()}
         ${this._ciSettingsHtml()}
         ${this._photoHtml()}
         ${this._speedingHtml()}
@@ -2265,25 +2274,66 @@
       if (WEB_PORTAL || !hu || !this._isAdmin()) return '';
       const dis = this._homeUpdPending ? 'disabled' : '';
       const why = (p) => p.why_not === 'iphone' ? tr("iPhone: Apple decides when a parked phone may send something, so this can't work.")
-        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on Android.', { source: esc(SRC[p.source_kind] || SRC.other) })
+        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on Android.', { source: esc(this._whereFrom(p)) })
         : p.why_not ? tr('Not connected yet') : '';
-      const person = (p) => `<div class="pref"><label>${esc(p.name)}${p.why_not ? `<span class="d">${why(p)}</span>` : ''}</label><input type="checkbox" data-homeupd="who" data-id="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.picked ? 'checked' : ''} ${p.why_not && !p.picked ? 'disabled' : dis}></div>`;
       const picker = !hu.on ? '' : `
         <div class="pref"><label>${tr('How often')}<span class="d">${tr('Every 15 minutes uses more battery.')}</span></label><select data-homeupd="minutes" aria-label="${esc(tr('How often'))}" ${dis}>${[15, 30].map((n) => `<option value="${n}" ${hu.minutes === n ? 'selected' : ''}>${esc(n === 15 ? tr('Every 15 minutes') : tr('Every 30 minutes'))}</option>`).join('')}</select></div>
-        <div class="sec" style="margin-top:14px">${tr('Whose phone')}</div>
-        ${hu.people.some((p) => p.picked) ? '' : `<div class="hint">${tr('Nobody is picked yet, so nothing has changed. Tick the people you want it for.')}</div>`}
-        ${hu.people.map(person).join('')}
-        <div class="hint">${tr('Someone missing? Only people whose phone was added under Phones can be picked.')}</div>`;
+        ${this._pickPeople(hu.people, 'homeupd', why, dis)}`;
       return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('More updates at home')}</div></div>
         <div class="pref"><label>${tr('More updates at home')}<span class="d">${tr('Get a new location and battery level every 15 or 30 minutes from phones lying at home. Uses more battery on the phones you pick.')}</span></label><input type="checkbox" data-homeupd="on" aria-label="${esc(tr('More updates at home'))}" ${hu.on ? 'checked' : ''} ${dis}></div>${picker}
         ${this._homeUpdMsg ? `<div class="msg">${esc(this._homeUpdMsg)}</div>` : ''}`;
     }
 
+    // Walks and bike rides on an iPhone (walks.py): works the same way, for the people an admin picks.
+    _walksHtml() {
+      const w = this._walks;
+      if (WEB_PORTAL || !w || !this._isAdmin()) return '';
+      const dis = this._walksPending ? 'disabled' : '';
+      const why = (p) => p.why_not === 'android' ? tr('Android: not needed. It already reports about every 2 minutes on the way.')
+        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on iPhone.', { source: esc(this._whereFrom(p)) })
+        : p.why_not ? tr('Not connected yet') : '';
+      return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Walks and bike rides on iPhone')}</div></div>
+        <div class="pref"><label>${tr('Walks and bike rides on iPhone')}<span class="d">${tr("Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.")}</span></label><input type="checkbox" data-walks="on" aria-label="${esc(tr('Walks and bike rides on iPhone'))}" ${w.on ? 'checked' : ''} ${dis}></div>${w.on ? this._pickPeople(w.people, 'walks', why, dis) : ''}
+        ${this._walksMsg ? `<div class="msg">${esc(this._walksMsg)}</div>` : ''}`;
+    }
+
+    // Someone in a picker who doesn't use OwnTracks: what locates them, by its own name.
+    _whereFrom(p) { return this._srcName(((this._fl || []).find((m) => m.id === p.id) || {}).source, p.source_kind); }
+
+    // The people under such a setting. attr: the data attribute its switches use. Someone who can't be picked says why.
+    _pickPeople(people, attr, why, dis) {
+      return `<div class="sec" style="margin-top:14px">${tr('Whose phone')}</div>
+        ${people.some((p) => p.picked) ? '' : `<div class="hint">${tr('Nobody is picked yet, so nothing has changed. Tick the people you want it for.')}</div>`}
+        ${people.map((p) => `<div class="pref"><label>${esc(p.name)}${p.why_not ? `<span class="d">${why(p)}</span>` : ''}</label><input type="checkbox" data-${attr}="who" data-id="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.picked ? 'checked' : ''} ${p.why_not && !p.picked ? 'disabled' : dis}></div>`).join('')}
+        <div class="hint">${tr('Someone missing? Only people whose phone was added under Phones can be picked.')}</div>`;
+    }
+
     // What it does and what it costs, before it's turned on. OK turns it on, for nobody yet; anything else leaves it off.
     _homeUpdAsk() {
-      if (this._homeUpdHost) return;
-      const host = this._homeUpdHost = document.createElement('div');
-      host.className = 'cr-home-updates-ask';
+      this._askFirst('_homeUpdHost', `
+        <h2 id="t">🔋 ${tr('Turn on more updates at home?')}</h2>
+        <div>${tr("A phone lying still says little, to save battery. With this on, Clan Radar asks the phones you pick for a new location, battery level and charging status every 15 or 30 minutes while that person is at home.")}</div>
+        <ul><li><b>${tr('It uses more battery on the phones you pick.')}</b> ${tr("The others stay as they are, and nothing changes away from home.")}</li>
+        <li>${tr("It only works with OwnTracks on Android. Apple decides when a parked iPhone may send something, so iPhones can't be picked.")}</li>
+        <li>${tr('Updates can still come late while a phone is asleep. On each phone you pick, set:')} ${tr('Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.')}</li></ul>
+        <div>${tr('After OK, pick the people you want it for. You can change it or turn it off here any time.')}</div>`, () => this._homeUpdSet({ on: true }));
+    }
+
+    _walksAsk() {
+      this._askFirst('_walksHost', `
+        <h2 id="t">🚶 ${tr('Turn on walks and bike rides on iPhone?')}</h2>
+        <div>${tr("To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.")}</div>
+        <ul><li><b>${tr("It uses more battery while they're out moving.")}</b> ${tr("GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.")}</li>
+        <li>${tr("The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.")}</li>
+        <li>${tr("It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.")}</li></ul>
+        <div>${tr('After OK, pick the people you want it for. You can change it or turn it off here any time.')}</div>`, () => this._walksSet({ on: true }));
+    }
+
+    // slot: where the open dialog is kept, so it can't be opened twice. html: its heading (id="t") and text.
+    _askFirst(slot, html, ok) {
+      if (this[slot]) return;
+      const host = this[slot] = document.createElement('div');
+      host.className = 'cr-ask-first';
       const sr = host.attachShadow({ mode: 'open' });
       sr.innerHTML = `<style>
         .bg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -2294,19 +2344,13 @@
         button{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:#4fd1ff;color:#03121e;font:700 16px system-ui,sans-serif;cursor:pointer}
         button.no{margin-top:8px;background:transparent;color:#9fd8ff}
       </style>
-      <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
-        <h2 id="t">🔋 ${tr('Turn on more updates at home?')}</h2>
-        <div>${tr("A phone lying still says little, to save battery. With this on, Clan Radar asks the phones you pick for a new location, battery level and charging status every 15 or 30 minutes while that person is at home.")}</div>
-        <ul><li><b>${tr('It uses more battery on the phones you pick.')}</b> ${tr("The others stay as they are, and nothing changes away from home.")}</li>
-        <li>${tr("It only works with OwnTracks on Android. Apple decides when a parked iPhone may send something, so iPhones can't be picked.")}</li>
-        <li>${tr('Updates can still come late while a phone is asleep. On each phone you pick, set:')} ${tr('Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.')}</li></ul>
-        <div>${tr('After OK, pick the people you want it for. You can change it or turn it off here any time.')}</div>
+      <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">${html}
         <button type="button" class="ok">${tr('OK')}</button><button type="button" class="no">${tr('Cancel')}</button></div></div>`;
-      const done = (ok) => {
+      const done = (yes) => {
         document.removeEventListener('keydown', key);
         host.remove();
-        this._homeUpdHost = null;
-        if (ok) this._homeUpdSet({ on: true });
+        this[slot] = null;
+        if (yes) ok();
         else { this._sig = ''; this._update(); }
       };
       const key = (e) => { if (e.key === 'Escape') done(false); };
@@ -2327,26 +2371,45 @@
         return this._homeUpdAsk();
       }
       if (what === 'minutes') return this._homeUpdSet({ minutes: +t.value });
-      const picked = new Set(hu.people.filter((p) => p.picked).map((p) => p.id));
-      if (t.checked) picked.add(t.dataset.id); else picked.delete(t.dataset.id);
-      return this._homeUpdSet({ members: [...picked] });
+      return this._homeUpdSet({ members: this._pickedNow(hu.people, t) });
     }
 
+    _walksChange(t) {
+      const w = this._walks;
+      if (!w || this._walksPending) return;
+      if (t.dataset.walks === 'on') {
+        if (!t.checked) return this._walksSet({ on: false });
+        t.checked = false; // it stays off until they tap OK
+        return this._walksAsk();
+      }
+      return this._walksSet({ members: this._pickedNow(w.people, t) });
+    }
+
+    // Everyone picked, once this person's box is ticked or unticked.
+    _pickedNow(people, t) {
+      const picked = new Set(people.filter((p) => p.picked).map((p) => p.id));
+      if (t.checked) picked.add(t.dataset.id); else picked.delete(t.dataset.id);
+      return [...picked];
+    }
+
+    _homeUpdSet(want) { return this._saveOption('_homeUpd', 'clan_radar/home_updates/set', want); }
+    _walksSet(want) { return this._saveOption('_walks', 'clan_radar/walks/set', want); }
+
     // One save at a time (the switches wait for it), and a family list asked for before it says nothing about it.
-    async _homeUpdSet(want) {
-      if (WEB_PORTAL || !this._isAdmin() || this._homeUpdPending) return;
-      this._homeUpdPending = true;
-      this._homeUpdMsg = null;
+    async _saveOption(name, type, want) {
+      if (WEB_PORTAL || !this._isAdmin() || this[name + 'Pending']) return;
+      this[name + 'Pending'] = true;
+      this[name + 'Msg'] = null;
       this._flRevision = (this._flRevision || 0) + 1;
       this._userRender = true;
       this._sig = '';
       this._update();
       try {
-        this._homeUpd = await this._hass.callWS({ type: 'clan_radar/home_updates/set', ...want });
+        this[name] = await this._hass.callWS({ type, ...want });
       } catch (e) {
-        this._homeUpdMsg = tr("Couldn't save: {err}", { err: errText(e) });
+        this[name + 'Msg'] = tr("Couldn't save: {err}", { err: errText(e) });
       }
-      this._homeUpdPending = false;
+      this[name + 'Pending'] = false;
       this._flRevision = (this._flRevision || 0) + 1;
       this._flAt = 0;
       this._userRender = true;
@@ -2387,6 +2450,8 @@
         else if (m.status === 'no_signal' || (m.quiet === 'no_signal' && quietLong(m))) out.push(['bad', tr('No signal from {name}', { name: first }), (m.platform === 'ios' ? tr("On their iPhone: don't swipe OwnTracks closed, keep Background App Refresh on, and Location set to Always with Precise on.") : tr('On their Android: Settings → Apps → OwnTracks → Battery → Unrestricted.')) + goPh]);
         else if (m.status === 'phone_dead' || m.quiet === 'phone_dead') out.push(['info', tr("{name}'s phone is off or the battery died", { name: first }), tr('It clears by itself once the phone is charged and on again.')]);
         else if (m.status === 'location_off') out.push(['bad', tr('{name} turned location off', { name: first }), tr('Ask them to turn Location back on for OwnTracks.')]);
+        else if (m.silent_hours || (m.no_battery && m.platform === 'android')) out.push([m.silent_hours ? 'bad' : 'info', `${first}: ${esc([silentNote(m), batteryNote(m)].filter(Boolean).join(' · '))}`,
+          ((m.source_kind || 'owntracks') !== 'owntracks' ? '' : m.platform === 'ios' ? tr("On their iPhone: don't swipe OwnTracks closed, keep Background App Refresh on, and Location set to Always with Precise on.") : tr('On their Android: Settings → Apps → OwnTracks → Battery → Unrestricted.')) + goPh]);
         if (m.connected && m.platform === 'ios' && (m.source_kind || 'owntracks') === 'owntracks' && !(m.cfg_ver >= 2)) out.push(['info', tr("{name}'s iPhone can follow drives more closely", { name: first }), tr('Version 0.7.0 makes iPhones report about every 35 seconds while driving. Send them a new setup link once: Phones → {name} → New phone.', { name: first }) + goPh]);
         if (m.connected && m.encrypted === false && (m.source_kind || 'owntracks') === 'owntracks') out.push(['info', tr("{name}'s locations aren't end-to-end encrypted yet", { name: first }), tr('Send them a new setup link (Phones → {name} → New phone) to turn encryption on.', { name: first }) + goPh]);
         if (m.findmy && m.findmy.state === 'reauth') out.push(['bad', tr('Find My needs {name} to sign in again', { name: first }), tr('Phones → {name} → Reconnect Find My, then send them the link.', { name: first }) + goPh]);
@@ -3028,7 +3093,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._amAdmin = !!r.admin; this._myRole = r.role || null; if (r.admin && !WEB_PORTAL) this._loadRoles(); this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._homeUpd = r.home_updates || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._amAdmin = !!r.admin; this._myRole = r.role || null; if (r.admin && !WEB_PORTAL) this._loadRoles(); this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._srcNames = r.source_names || {}; this._homeUpd = r.home_updates || null; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -4227,7 +4292,7 @@
         // Read the event's data defensively: a manual test run (Run actions) has no event (#46).
         const EVD = "(trigger.get('event').data if trigger.get('event') else {})";
         conditions.push({ condition: 'template', value_template: '{{ ' + EVD + ".get('person') in " + JSON.stringify(people) + ' }}' });
-        const sp = (k) => U.metric ? `{{ ((${EVD}.get('${k}') or 0) * 1.609344) | round(0) | int }} km/h` : `{{ ${EVD}.get('${k}') or '?' }} mph`;
+        const sp = (k) => U.metric ? `{{ ((${EVD}.get('${k}') or 0) * 1.609344) | round(0) | int }} km/h` : `{{ ((${EVD}.get('${k}') or 0) | round(0) | int) or '?' }} mph`;
         const evWho = one ? who : "{{ ((" + EVD + ".get('name') or '').split(' ')[0]) or " + JSON.stringify(fallbackWho) + ' }}';
         msg = tr('{who} is speeding: {speed} (speeding is {limit} or faster)', { who: evWho, speed: sp('peak_mph'), limit: sp('threshold_mph') });
         sender = evWho;
@@ -4351,7 +4416,7 @@
         ${timed ? `<label class="f">${tr('By this time')}</label><input class="in" type="time" name="time" value="${esc(f.time)}">` : ''}
         <label class="f">${tr('On these days')}</label>
         <div class="days">${DAYS.map((d) => `<button class="day ${f.days.includes(d) ? 'on' : ''}" data-act="day" data-day="${d}">${DAY_NAME[d]}</button>`).join('')}</div>
-        ${timed ? `<div class="hint">${tr("It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.")}</div>` : ''}
+        ${timed ? `<div class="hint">${f.type === 'not_left' ? tr("It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.") : tr("It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.")}</div>` : ''}
         <label class="f">${tr('Send to')}</label>
         ${phones.map((p) => box(p, p.name)).join('')}
         ${family.length ? `<div class="hint">${tr("Other people's phones. They get the alert too, and only an admin can change that.")}</div>${family.map((p) => box(p, String(p.who || '').split(' ')[0] + ' · ' + p.name)).join('')}` : ''}
@@ -4438,6 +4503,10 @@
         if (!t.checked) { this._privateSet(false); return; }
         t.checked = false; // it stays off until they tap OK
         this._privateAsk();
+        return;
+      }
+      if (t.dataset && t.dataset.walks) {
+        if (e.type === 'change') this._walksChange(t);
         return;
       }
       if (t.dataset && t.dataset.homeupd) {
@@ -4583,9 +4652,10 @@
       }
       if (act === 'speed-save') {
         const inp = this._root.querySelector('.side [name=speedmph]');
-        const raw = inp ? +inp.value : NaN;
-        const mph = Math.round(U.metric ? raw / KM : raw);
-        if (!(mph >= 30 && mph <= 120)) { this._speedMsg = tr('Pick a speed between {lo} and {hi}.', { lo: spd(30) + ' ' + spdU(), hi: spd(120) + ' ' + spdU() }); this._sig = ''; return this._update(); }
+        // Whole numbers in the units shown. km/h is kept as exact mph: whole mph turned 110 km/h into 109.
+        const pick = inp ? Math.round(+inp.value) : NaN;
+        const mph = U.metric ? +(pick / KM).toFixed(4) : pick;
+        if (!(pick >= spd(30) && pick <= spd(120))) { this._speedMsg = tr('Pick a speed between {lo} and {hi}.', { lo: spd(30) + ' ' + spdU(), hi: spd(120) + ' ' + spdU() }); this._sig = ''; return this._update(); }
         try {
           const r = await h.callWS({ type: 'clan_radar/settings/set', speeding_mph: mph });
           this._settings = { ...(this._settings || {}), speeding_mph: r.speeding_mph };
@@ -4780,10 +4850,10 @@
           } else if (f.mode === 'add') {
             const r = await h.callWS({ type: 'clan_radar/add', name: f.name, kid: f.kid2, person: f.person, source: f.src });
             const note = await this._flAttach(f.person, r.member.id);
-            this._flash = tr('{name} is on the map, located by {source}.', { name: f.name.split(' ')[0], source: SRC[f.kind2] || SRC.other }) + (note ? ' ' + note : '');
+            this._flash = tr('{name} is on the map, located by {source}.', { name: f.name.split(' ')[0], source: this._srcName(f.src, f.kind2) }) + (note ? ' ' + note : '');
           } else {
             await h.callWS({ type: 'clan_radar/set_source', member: f.mid, source: f.src });
-            this._flash = tr('{name} is now located by {source}.', { name: f.name.split(' ')[0], source: SRC[f.kind2] || SRC.other });
+            this._flash = tr('{name} is now located by {source}.', { name: f.name.split(' ')[0], source: this._srcName(f.src, f.kind2) });
           }
           this._form = null;
         } catch (e) { f.saving = false; f.err = tr("That didn't work: {err}", { err: ((e && e.message) || e) }); }
@@ -5489,6 +5559,8 @@
           chips.push(`<span class="chip ${b <= 20 ? 'low' : ''}"><ha-icon icon="${ic}"></ha-icon>${b}%</span>`);
         }
         if (has) chips.push(`<span class="chip dim"><ha-icon icon="mdi:update"></ha-icon>${fls || (tState && tState.attributes.quiet) ? tr('last seen {ago}', { ago: ago(seenAt(ts)) }) : ago(seenAt(ts))}</span>`);
+        const auto = this._autoSource(id);
+        if (auto) chips.push(`<span class="chip dim"><ha-icon icon="mdi:crosshairs-gps"></ha-icon>${esc(tr('Source: {source}', { source: auto }))}</span>`);
         const rec = this._hist[id];
         if (rec && rec.ok && this._canHist(id)) chips.push(`<span class="chip go"><ha-icon icon="mdi:routes"></ha-icon>${tn(rec.trips.length, '{n} trip', '{n} trips')} ›</span>`);
         // The Home Assistant app's own address, from whichever of the person's trackers has one (#20)
@@ -5594,7 +5666,7 @@
 
     _phonesHtml() {
       const lbl = { live: tr('Live'), online: tr('Online'), stationary: tr('Online'), no_signal: tr('No signal'), phone_dead: tr('Phone off'), location_off: tr('Location off'), waiting_for_phone: tr('Not connected yet') };
-      const ok = (m) => ['live', 'online', 'stationary'].includes(m.status) && !quietLong(m);
+      const ok = (m) => ['live', 'online', 'stationary'].includes(m.status) && !quietLong(m) && !m.silent_hours;
       const list = this._fl || [];
       const open = !!this._phonesOpen;
       // Collapsed: one line with a summary. Tap to open the list.
@@ -5604,10 +5676,12 @@
       if (!open) return html;
       const rows = list.map((m) => {
         const plat = m.platform === 'ios' ? 'iPhone' : m.platform === 'android' ? 'Android' : '';
-        const seen = m.last ? ago(m.last.tst * 1000) : '';
+        const seen = silentNote(m) || (m.last ? ago(m.last.tst * 1000) : '');
         const kind = m.source_kind || 'owntracks', ot = kind === 'owntracks';
         const fmi = m.findmy || null;
-        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : (lbl[m.quiet || m.status] || m.status))
+        // "Online · No report for 4 hr" would contradict itself, and "No signal" says the same thing twice: a phone
+        // that's gone quiet gets only the note, which also fits a narrow phone in the longer languages.
+        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && ['online', 'stationary', 'no_signal'].includes(m.quiet || m.status) ? '' : (lbl[m.quiet || m.status] || m.status))
           + (ot && m.invite_pending && !m.connected ? ' · ' + tr('link sent') : '')
           + (fmi && fmi.backup_active ? ' · ' + tr('via Find My') : '')
           + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '')
@@ -5617,8 +5691,8 @@
         // A row opens by itself while one of its buttons is waiting for "Tap again".
         const ro = this._phoneOpen === m.id || again || del;
         return `<div class="ph ${ro ? 'open' : ''}">
-          <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, seen].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
-          ${ro ? `<div class="phx">${m.person_gone ? `<div class="pw"><ha-icon icon="mdi:account-alert-outline" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(tr('Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn\u2019t used.'))}</div>` : ''}${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([SRC[kind] || SRC.other, ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
+          <button class="phr" data-act="fl-row" data-id="${esc(m.id)}"><span class="dot ${ok(m) ? 'ok' : 'bad'}"></span><span class="pn">${esc(m.name)}</span><span class="pw">${esc([st, batteryNote(m), seen].filter(Boolean).join(' · '))}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>
+          ${ro ? `<div class="phx">${m.person_gone ? `<div class="pw"><ha-icon icon="mdi:account-alert-outline" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(tr('Their Home Assistant person was deleted, but they stay in Clan Radar until you tap Remove here. If they have a second entry, remove the one that isn\u2019t used.'))}</div>` : ''}${this._fmLine(m)}${m.app_backup ? `<div class="pw"><ha-icon icon="mdi:lifebuoy" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc(m.app_backup_active ? tr('Home Assistant app is filling in: OwnTracks has gone quiet') : tr('Backup: Home Assistant app'))}</div>` : ''}<div class="pw"><ha-icon icon="${SRC_ICON[kind] || SRC_ICON.other}" style="--mdc-icon-size:15px;vertical-align:-2px"></ha-icon> ${esc([tr('Source: {source}', { source: this._srcName(m.source, kind) }), ot ? plat : '', ot ? (m.encrypted ? '🔒 ' + tr('encrypted') : tr('not encrypted yet')) : tr('not encrypted')].filter(Boolean).join(' · '))}</div><div class="row">
             ${ot ? `<button class="btn small ghost" data-act="fl-link" data-id="${esc(m.id)}">${again ? tr('Tap again') : m.connected ? tr('New phone') : tr('Send link')}</button>` : ''}
             ${m.connected ? `<button class="btn small ghost" data-act="drv-open" data-id="${esc(m.id)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving')}</button>` : ''}
             <button class="btn small ghost" data-act="fl-rename" data-id="${esc(m.id)}">${tr('Rename')}</button>
@@ -5779,13 +5853,27 @@
       return 'other';
     }
 
+    // What a source is called: for another integration's tracker, that integration's own name ("Life360").
+    _srcName(t, kind) {
+      if (kind !== 'other') return SRC[kind] || SRC.other;
+      const e = this._hass.entities && this._hass.entities[t];
+      return (e && e.platform && (this._srcNames || {})[e.platform]) || SRC.other;
+    }
+
+    // On the map without anyone adding them in Clan Radar: a tracker that was already on their Home Assistant person.
+    _autoSource(pid) {
+      if (WEB_PORTAL || !pid.startsWith('person.') || this._flMemberOf(pid) || (this._fl || []).some((m) => m.person === pid)) return null;
+      const trk = this._trk(pid), st = trk && this._hass.states[trk];
+      return st && this._hass.states[pid].attributes.latitude != null ? this._srcName(trk, this._trackerKind(trk)) : null;
+    }
+
     _srcPickerHtml(f) {
       const trk = f.person ? this._personTrackers(f.person) : [];
       const first = esc(String(f.name || '').trim().split(' ')[0] || tr('them'));
       const src = f.src || 'owntracks';
       const opts = [['owntracks', tr('OwnTracks app with a setup link (most private and accurate)')],
         ['findmy', tr('iPhone Find My: they sign in to Apple on their link (nothing to install)')],
-        ...trk.map((t) => [t.id, `${SRC[t.kind]}: ${t.name}`])];
+        ...trk.map((t) => [t.id, `${this._srcName(t.id, t.kind)}: ${t.name}`])];
       return `<label class="f">${tr('How to find {name}', { name: first })}</label>
         <select class="in" name="src">${opts.map(([v, l]) => `<option value="${esc(v)}" ${src === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
         ${src === 'owntracks' ? `<label class="chk"><input type="checkbox" name="fmbackup" ${f.fmbackup ? 'checked' : ''}>${tr('Also use Find My as a backup (iPhone)')}</label>
@@ -5845,7 +5933,7 @@
           const note = cur ? tr('In use now') : c.in_use_by ? tr('Already locates someone else') : !c.ready ? (c.kind === 'owntracks' || c.kind === 'findmy' ? tr('Needs a setup link') : tr('No location yet')) : c.last ? tr('Last report {ago}', { ago: ago(c.last * 1000) }) : '';
           const off = !cur && (c.in_use_by || (!c.ready && c.kind !== 'owntracks' && c.kind !== 'findmy'));
           return `<button class="phr srcopt ${cur ? 'cur' : ''} ${off ? 'off' : ''}" data-act="${off || cur ? 'noop' : 'src-pick'}" data-id="${esc(c.id)}">
-            <ha-icon icon="${SRC_ICON[c.kind] || SRC_ICON.other}"></ha-icon><span class="pn">${esc(c.kind === 'owntracks' ? 'OwnTracks' : SRC[c.kind] || SRC.other)}<br><span class="dim" style="font-weight:400;font-size:12px">${esc(c.kind === 'owntracks' ? (c.encrypted ? tr('Encrypted · crash check') : '') : c.name)}</span></span>
+            <ha-icon icon="${SRC_ICON[c.kind] || SRC_ICON.other}"></ha-icon><span class="pn">${esc(this._srcName(c.id, c.kind))}<br><span class="dim" style="font-weight:400;font-size:12px">${esc(c.kind === 'owntracks' ? (c.encrypted ? tr('Encrypted · crash check') : '') : c.name)}</span></span>
             <span class="pw">${esc(note)}</span>${cur ? '<ha-icon icon="mdi:check"></ha-icon>' : ''}</button>`;
         }).join('');
         if (!f.list.some((c) => c.kind === 'google')) rows += `<div class="hint">${tr('No Google Maps tracker for {name} yet.', { name: first })} <a href="${GMAPS_GUIDE}" target="_blank" rel="noopener">${tr('How to set one up')}</a>.</div>`;
@@ -5897,12 +5985,12 @@
         item('mdi:car-emergency', amber, 'No crash check.', 'It needs OwnTracks\' frequent reports.'),
       ];
       return `<div class="form warn">
-        <div class="fh"><ha-icon icon="mdi:alert-outline" style="color:${amber}"></ha-icon> ${tr(f.mode === 'add' ? 'Add {name} with {source}?' : 'Switch {name} to {source}?', { name: first, source: esc(SRC[kind] || SRC.other) })}</div>
-        <div class="sub">${tr("{name}'s location will come from {source} instead of OwnTracks. Here's what changes:", { name: first, source: esc(SRC[kind] || SRC.other) })}</div>
+        <div class="fh"><ha-icon icon="mdi:alert-outline" style="color:${amber}"></ha-icon> ${tr(f.mode === 'add' ? 'Add {name} with {source}?' : 'Switch {name} to {source}?', { name: first, source: esc(this._srcName(f.src, kind)) })}</div>
+        <div class="sub">${tr("{name}'s location will come from {source} instead of OwnTracks. Here's what changes:", { name: first, source: esc(this._srcName(f.src, kind)) })}</div>
         ${items.join('')}
         <div class="sub">${f.mode === 'add' ? '' : tr('Trips so far are kept.') + ' '}${tr('You can switch to OwnTracks anytime.')}</div>
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
-        <div class="row"><button class="btn" data-act="cancel">${f.mode === 'add' ? tr('Use OwnTracks') : tr('Keep OwnTracks')}</button><button class="btn ghost" data-act="src-confirm">${f.saving ? tr('Saving…') : tr(f.mode === 'add' ? 'Add with {source}' : 'Switch to {source}', { source: esc(SRC[kind] || SRC.other) })}</button></div>
+        <div class="row"><button class="btn" data-act="cancel">${f.mode === 'add' ? tr('Use OwnTracks') : tr('Keep OwnTracks')}</button><button class="btn ghost" data-act="src-confirm">${f.saving ? tr('Saving…') : tr(f.mode === 'add' ? 'Add with {source}' : 'Switch to {source}', { source: esc(this._srcName(f.src, kind)) })}</button></div>
       </div>`;
     }
 
@@ -5995,6 +6083,8 @@
         + this._homeBoxHtml(pid)
         + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${this._flMemberOf(pid) ? `<button class="btn small ghost" data-act="photo-open" data-id="${esc(this._flMemberOf(pid))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${tr('Photo')}</button>` : ''}${this._flMemberOf(pid) && ((this._fl || []).find((x) => x.id === this._flMemberOf(pid)) || {}).picture ? `<button class="btn small ghost" data-act="photo-del" data-id="${esc(this._flMemberOf(pid))}">${tr('Clear photo')}</button>` : ''}${this._flMemberOf(pid) ? this._roleHtml(this._flMemberOf(pid)) : !this._isOwn(pid) && pid.startsWith('person.') ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
+      const auto = this._autoSource(pid);
+      if (auto) html += `<div class="hint">${tr("{name} was put on the map automatically, because {source} already locates them in Home Assistant.", { name: esc(first), source: esc(auto) })}</div>`;
       if (a.fl_thing) html += `<div class="hint">${tr('Tags only update when a phone with their app passes nearby, so they can be minutes or hours behind. Great for “where did I leave it”, not for following live.')}</div>`;
       if (!this._canHist(pid)) return html + `<div class="empty">${tr('Trip history for {name} is turned off for your login. An admin can change this under Permissions.', { name: esc(first) })}</div>`;
       if (this._trk(pid)) {
