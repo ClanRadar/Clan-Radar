@@ -260,7 +260,7 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-26: 0.9.9b25 on branch claude/project-thread-rzr5lj-beta: main's 0.9.8.18 (Walks and bike rides on iPhone, and the
+- 2026-12-26: 0.9.9b25 on branch claude/project-thread-rzr5lj: main's 0.9.8.18 (Walks and bike rides on iPhone, and the
   "Hasn't arrived" help line) merged into BETA-RELEASE. Who may change it goes by the role here (`require_cr_admin`), and only
   people of this home can be picked. A clan's snapshot doesn't say who has it on. Tested in `tests/test_roles.py`.
   0.9.9b24 was merged but never released either, so its notes are in the 0.9.9b25 changelog section.
