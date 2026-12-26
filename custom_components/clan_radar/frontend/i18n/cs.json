@@ -120,6 +120,8 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Vypadá to, že došlo k náhlému zastavení z rychlosti {speed}. Pokud neodpovíš do {left}, tvoje rodina dostane upozornění.",
  "It needs OwnTracks' frequent reports.": "Potřebuje častá hlášení z OwnTracks.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Upozorní jen tehdy, když je osoba v tu dobu opravdu na tom místě, takže týdny, kdy je jinde, se přeskočí samy.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "Upozorní, když osoba v tu dobu na tom místě není, i když tam byla dřív nebo se tam ten den nechystala. Vyber jen dny, kdy ji tam čekáš.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "Upozornění na to, že někdo nedorazil na místo do určitého času, mělo špatnou nápovědu. Teď říká, kdy opravdu upozorní.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "Je to bezplatná soukromá aplikace pro sdílení polohy. Nainstaluj ji, jednou otevři a pak se vrať na tuto stránku.",
  "Join Clan Radar": "Přidat se k Clan Radar",
  "Keep OwnTracks": "Ponechat OwnTracks",

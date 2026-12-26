@@ -120,6 +120,8 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Näyttää siltä, että pysähdyit äkillisesti nopeudesta {speed}. Jos et vastaa {left} kuluessa, perheellesi lähetetään hälytys.",
  "It needs OwnTracks' frequent reports.": "Se tarvitsee OwnTracksin tiheitä raportteja.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Se hälyttää vain, jos he ovat oikeasti siinä paikassa siihen aikaan, joten viikot, joina he ovat muualla, ohitetaan itsestään.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "Se hälyttää, jos he eivät ole siinä paikassa siihen aikaan, vaikka he olisivat olleet siellä aiemmin tai eivät olisi menossa sinne sinä päivänä. Valitse vain ne päivät, joina odotat heidän olevan siellä.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "Hälytyksessä, joka kertoo, ettei joku ole saapunut paikkaan tiettyyn aikaan mennessä, oli väärä ohjeteksti. Nyt se kertoo, milloin hälytys oikeasti tulee.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "Se on ilmainen ja yksityinen sijaintisovellus. Asenna se, avaa se kerran ja palaa sitten tälle sivulle.",
  "Join Clan Radar": "Liity Clan Radariin",
  "Keep OwnTracks": "Pidä OwnTracks",
