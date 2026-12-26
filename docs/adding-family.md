@@ -50,6 +50,7 @@ Back on the map, the Phones list shows them as **Live** or **Online**, with **�
 If the person also has the **Home Assistant app** signed in on the same phone:
 - They can receive alerts and the crash check.
 - When their phone has been quiet for a while, Clan Radar can quietly ask that app whether the phone is still on. That's how it tells **"No signal"** from **"Phone dead"** and shows a near-live battery level.
+- It also tells Clan Radar when the phone is put on or taken off its charger, even while OwnTracks is quiet. This needs the app's **Battery State** sensor (on by default on Android).
 
 To avoid two location sources fighting, turn **off** the Home Assistant app's own location sensors on that phone (App settings → Manage sensors → Background location, Location zone, Single accurate location).
 
