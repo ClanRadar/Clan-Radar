@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import Unauthorized
 from homeassistant.setup import async_setup_component
 
+from custom_components.clan_radar import access
 from custom_components.clan_radar.const import DOMAIN, STORAGE_KEY
 
 CLIENT_ID = "https://example.com/app"
@@ -269,3 +270,22 @@ async def test_setup_config_has_a_follow_region(hass, family):
     assert follow[0]["lat"] == hass.config.latitude and follow[0]["lon"] == hass.config.longitude
     tsts = [w["tst"] for w in cfg["waypoints"]]
     assert len(tsts) == len(set(tsts))      # OwnTracks keys waypoints by tst
+
+
+async def test_login_linked_only_in_clan_radar_is_a_person_not_a_family_screen(hass, hass_ws_client, family):
+    """Found testing clans: the phone was linked to the person in Clan Radar, but never added to the person's trackers
+    (it can't be, for a person set up in Home Assistant's files). Their login then got everyone's trips."""
+    fl, _kid = family
+    ben = await hass.auth.async_create_user("Ben", group_ids=["system-users"])
+    hass.states.async_set("person.ben", "home", {"user_id": ben.id, "friendly_name": "Ben", "device_trackers": []})
+    assert access.perms_for(fl, ben)["history"] == "all"   # no phone yet: a family screen
+    await fl.async_add_member("Ben", person="person.ben")
+    ws = await _client(hass, hass_ws_client, ben)
+    assert (await _call(ws, type="clan_radar/members"))["result"]["me"] == access.NEW_LOGIN
+    assert (await _call(ws, type="clan_radar/track", member="ben", start=0))["success"]
+    for kind, extra in (("track", {"start": 0}), ("watch", {}), ("driving_report", {})):
+        r = await _call(ws, type=f"clan_radar/{kind}", member="mom", **extra)
+        assert not r["success"] and r["error"]["code"] == "unauthorized", kind
+    # Someone else's link doesn't make a wall display a person.
+    wall = await hass.auth.async_create_user("Wall", group_ids=["system-users"])
+    assert access.perms_for(fl, wall) == access.DISPLAY
