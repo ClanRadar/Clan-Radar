@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from . import access, checkin, home_updates, spots, geocoder, valhalla
+from . import access, checkin, driving, geocoder, home_updates, spots, valhalla
 from .addresses import NotReachable
 from .const import (
     CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
@@ -111,10 +111,11 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "me": perms,
         "hidden": sorted(fl.data.get("hidden", [])),
         "things": fl.data.get("things", []),
+        "source_names": fl.source_names(),
         "colors": _colors_for(fl, user, see),
         "places": fl.data.get("places", {}),
         "address_fixes": _fixes_for(fl, user, see),
-        "settings": {"speeding_mph": round(fl.speeding_mph)},
+        "settings": {"speeding_mph": fl.speeding_mph},
         "private_mode": fl.private_mode,
         "home_updates": fl.home_updates_info() if access.is_admin(fl, user) else None,
         "own_roads": bool(fl.valhalla_urls),
@@ -852,7 +853,7 @@ async def ws_findmy_stop(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 
 @websocket_api.websocket_command({
     vol.Required("type"): "clan_radar/settings/set",
-    vol.Optional("speeding_mph"): vol.All(vol.Coerce(int), vol.Range(min=30, max=120)),
+    vol.Optional("speeding_mph"): driving.speeding_speed,
     vol.Optional("private_mode"): bool,
 })
 @require_cr_admin
@@ -873,7 +874,7 @@ async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) 
         fl.drive.clear()  # the drive home came from a public service: don't keep showing an old one
         for mid in gone:
             async_dispatcher_send(hass, SIGNAL_MEMBER_UPDATED.format(mid))
-    connection.send_result(msg["id"], {"speeding_mph": round(fl.speeding_mph), "private_mode": fl.private_mode})
+    connection.send_result(msg["id"], {"speeding_mph": fl.speeding_mph, "private_mode": fl.private_mode})
 
 
 @websocket_api.websocket_command({
