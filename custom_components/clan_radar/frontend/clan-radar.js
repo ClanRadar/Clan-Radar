@@ -100,7 +100,8 @@
   const FIXED = [
     ['0.9.8.17', ['One wrong GPS speed could set off the crash check, even indoors. It now needs a real drive first.', 'The speeding speed is kept exactly as you type it: 110 km/h no longer turns into 109. If yours shows one less, type it once more.',
       'The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.',
-      'A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.']],
+      'A phone taken off its charger at home could still count as charging for hours. If it also has the Home Assistant app, the charging status now follows that app too.',
+      'The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.']],
     ['0.9.8.14', ['Coming home could mark someone as left for a moment when their phone also has the Home Assistant app.', 'One broken location from a phone could stop Clan Radar from starting.', 'Playing a trip could start hours before it. It now starts when they left.']],
     ['0.9.8.13', ['Tapping someone\u2019s live trip showed all their trips when Show all movement was on. It now shows only the drive they\u2019re on.', 'Dotted lines from older drives no longer show with a live trip.']],
     ['0.9.8.12', ['Adding a tag or tracker now says what to do first: add it to Home Assistant with its own integration, then pick it here.']],
@@ -4145,7 +4146,7 @@
         ${timed ? `<label class="f">${tr('By this time')}</label><input class="in" type="time" name="time" value="${esc(f.time)}">` : ''}
         <label class="f">${tr('On these days')}</label>
         <div class="days">${DAYS.map((d) => `<button class="day ${f.days.includes(d) ? 'on' : ''}" data-act="day" data-day="${d}">${DAY_NAME[d]}</button>`).join('')}</div>
-        ${timed ? `<div class="hint">${tr("It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.")}</div>` : ''}
+        ${timed ? `<div class="hint">${f.type === 'not_left' ? tr("It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.") : tr("It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.")}</div>` : ''}
         <label class="f">${tr('Send to')}</label>
         ${phones.map((p) => box(p, p.name)).join('')}
         ${family.length ? `<div class="hint">${tr("Other people's phones. They get the alert too, and only an admin can change that.")}</div>${family.map((p) => box(p, String(p.who || '').split(' ')[0] + ' · ' + p.name)).join('')}` : ''}

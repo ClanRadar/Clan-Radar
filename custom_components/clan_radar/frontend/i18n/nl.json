@@ -120,6 +120,8 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Het lijkt erop dat je plotseling stopte vanaf {speed}. Als je niet binnen {left} reageert, wordt je gezin gewaarschuwd.",
  "It needs OwnTracks' frequent reports.": "Daarvoor zijn de frequente meldingen van OwnTracks nodig.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Er komt alleen een melding als diegene op dat moment echt op die plek is, dus weken dat ze ergens anders zijn, worden vanzelf overgeslagen.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "Er komt een melding als diegene op dat moment niet op die plek is, ook als diegene er eerder wel was of er die dag niet heen zou gaan. Kies alleen de dagen waarop je diegene daar verwacht.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "Bij de melding voor iemand die op een bepaalde tijd nog niet op een plek is aangekomen stond de verkeerde uitleg. Nu staat er wanneer je echt een melding krijgt.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "Een gratis, privé locatie-app. Installeer hem, open hem één keer en kom dan terug naar deze pagina.",
  "Join Clan Radar": "Doe mee met Clan Radar",
  "Keep OwnTracks": "OwnTracks houden",
