@@ -120,6 +120,8 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Näyttää siltä, että pysähdyit äkillisesti nopeudesta {speed}. Jos et vastaa {left} kuluessa, perheellesi lähetetään hälytys.",
  "It needs OwnTracks' frequent reports.": "Se tarvitsee OwnTracksin tiheitä raportteja.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Se hälyttää vain, jos he ovat oikeasti siinä paikassa siihen aikaan, joten viikot, joina he ovat muualla, ohitetaan itsestään.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "Se hälyttää, jos he eivät ole siinä paikassa siihen aikaan, vaikka he olisivat olleet siellä aiemmin tai eivät olisi menossa sinne sinä päivänä. Valitse vain ne päivät, joina odotat heidän olevan siellä.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "Hälytyksessä, joka kertoo, ettei joku ole saapunut paikkaan tiettyyn aikaan mennessä, oli väärä ohjeteksti. Nyt se kertoo, milloin hälytys oikeasti tulee.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "Se on ilmainen ja yksityinen sijaintisovellus. Asenna se, avaa se kerran ja palaa sitten tälle sivulle.",
  "Join Clan Radar": "Liity Clan Radariin",
  "Keep OwnTracks": "Pidä OwnTracks",
@@ -683,5 +685,16 @@
  "Every 15 minutes": "15 minuutin välein",
  "Every 15 minutes uses more battery.": "15 minuutin välein kuluttaa enemmän akkua.",
  "The Phones list now says when a phone has gone quiet, like “No report for 4 hr”, and when no battery level comes in.": "Puhelimet-luettelo kertoo nyt, kun puhelin on hiljentynyt, esimerkiksi ”Ei raporttia: 4 t”, ja kun akun varausta ei tule.",
- "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "Seurantalaite näkyy nyt oikealla nimellään, esimerkiksi ”Lähde: Life360”, myös henkilöllä, joka tuli kartalle itsestään."
+ "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "Seurantalaite näkyy nyt oikealla nimellään, esimerkiksi ”Lähde: Life360”, myös henkilöllä, joka tuli kartalle itsestään.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Kävely- ja pyörälenkit iPhonella: piste noin 30 sekunnin välein muutaman minuutin sijaan niille, jotka ylläpitäjä valitsee Asetuksissa. Siihen asti tämä on pois käytöstä. Kuluttaa enemmän akkua, kun he ovat liikkeellä.",
+ "Walks and bike rides on iPhone": "Kävely- ja pyörälenkit iPhonella",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Saat pisteen noin 30 sekunnin välein kävely- tai pyörälenkillä muutaman minuutin sijaan. Kuluttaa enemmän akkua valitsemissasi iPhoneissa, kun henkilöt ovat liikkeellä.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: ei tarvita. Se ilmoittaa sijaintinsa matkalla jo noin 2 minuutin välein.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Sijaintilähde: {source}. Tämä toimii vain iPhonen OwnTracksilla.",
+ "Turn on walks and bike rides on iPhone?": "Otetaanko kävely- ja pyörälenkit iPhonella käyttöön?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "Akun säästämiseksi iPhone lähettää kävely- tai pyörälenkillä pisteen vain muutaman minuutin välein. Kun tämä on käytössä, valitsemasi iPhonet siirtyvät live-tilaan, kun henkilö on matkalla, ja lopettavat muutaman minuutin kuluttua pysähtymisestä.",
+ "It uses more battery while they're out moving.": "Se kuluttaa enemmän akkua, kun he ovat liikkeellä.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS pysyy päällä kuten ajomatkalla. Kotona puhelin säästää edelleen akkua.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "Ensimmäiset 3–8 minuuttia voivat puuttua: iPhonen on ensin huomattava, että henkilö on lähtenyt.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Se toimii vain iPhonen OwnTracksilla. Android-puhelimet eivät tarvitse sitä: ne ilmoittavat sijaintinsa matkalla jo noin 2 minuutin välein."
 }

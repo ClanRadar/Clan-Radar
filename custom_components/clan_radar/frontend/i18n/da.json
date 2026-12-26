@@ -120,6 +120,8 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Det ser ud til, at du stoppede pludseligt fra {speed}. Hvis du ikke svarer inden for {left}, får din familie besked.",
  "It needs OwnTracks' frequent reports.": "Det kræver OwnTracks' hyppige rapporter.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Den advarer kun, hvis personen faktisk er på stedet på det tidspunkt, så uger, hvor de er et andet sted, springes automatisk over.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "Den advarer, hvis personen ikke er på stedet på det tidspunkt, også hvis de var der tidligere eller ikke skulle derhen den dag. Vælg kun de dage, hvor du forventer, at de er der.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "Advarslen om, at nogen ikke er ankommet til et sted på et bestemt tidspunkt, viste den forkerte hjælpetekst. Nu står der, hvornår den faktisk advarer.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "Det er en gratis, privat placeringsapp. Installer den, åbn den én gang, og kom så tilbage til denne side.",
  "Join Clan Radar": "Kom med i Clan Radar",
  "Keep OwnTracks": "Behold OwnTracks",
@@ -683,5 +685,16 @@
  "Every 15 minutes": "Hvert 15. minut",
  "Every 15 minutes uses more battery.": "Hvert 15. minut bruger mere batteri.",
  "The Phones list now says when a phone has gone quiet, like “No report for 4 hr”, and when no battery level comes in.": "Listen Telefoner viser nu, når en telefon er blevet stille, f.eks. “Ingen rapport i 4 t”, og når der ikke kommer noget batteriniveau.",
- "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "En tracker vises nu med sit rigtige navn, f.eks. “Kilde: Life360”, også for en, der kom på kortet af sig selv."
+ "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "En tracker vises nu med sit rigtige navn, f.eks. “Kilde: Life360”, også for en, der kom på kortet af sig selv.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Gå- og cykelture på iPhone: et punkt cirka hvert 30. sekund i stedet for med flere minutters mellemrum, for de personer, en administrator vælger i Indstillinger. Det er slået fra indtil da. Det bruger mere batteri, mens de er på vej.",
+ "Walks and bike rides on iPhone": "Gå- og cykelture på iPhone",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Få et punkt cirka hvert 30. sekund på en gå- eller cykeltur i stedet for med flere minutters mellemrum. Bruger mere batteri på de iPhones, du vælger, mens de er på vej.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android: ikke nødvendigt. Den melder sig allerede cirka hvert 2. minut undervejs.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Findes via {source}. Dette virker kun med OwnTracks på iPhone.",
+ "Turn on walks and bike rides on iPhone?": "Slå gå- og cykelture på iPhone til?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "For at spare batteri sender en iPhone kun et punkt med flere minutters mellemrum på en gå- eller cykeltur. Når dette er slået til, går de iPhones, du vælger, live, når personen er på vej, og stopper nogle minutter efter, at personen er stoppet.",
+ "It uses more battery while they're out moving.": "Det bruger mere batteri, mens de er på vej.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS bliver ved med at være tændt, som på en køretur. Hjemme sparer telefonen stadig på batteriet.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "De første 3 til 8 minutter kan mangle: iPhonen skal først opdage, at personen er taget af sted.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Det virker kun med OwnTracks på iPhone. Android-telefoner har ikke brug for det: de melder sig allerede cirka hvert 2. minut undervejs."
 }

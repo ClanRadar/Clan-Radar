@@ -120,6 +120,8 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Il semble que vous vous soyez arrêté brusquement depuis {speed}. Si vous ne répondez pas d'ici {left}, votre famille sera alertée.",
  "It needs OwnTracks' frequent reports.": "Elle nécessite les mises à jour fréquentes d'OwnTracks.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "L'alerte ne se déclenche que si la personne se trouve réellement dans ce lieu à ce moment-là : les semaines où elle est ailleurs sont ignorées automatiquement.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "L'alerte se déclenche si la personne n'est pas dans ce lieu à ce moment-là, même si elle y était plus tôt ou ne devait pas y aller ce jour-là. Choisissez uniquement les jours où vous l'y attendez.",
+ "The alert for not arriving at a place by a certain time showed the wrong help text. It now says when it really alerts.": "L'alerte pour une personne qui n'est pas arrivée dans un lieu à une certaine heure affichait le mauvais texte d'aide. Il dit maintenant quand elle se déclenche vraiment.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "C'est une application de localisation gratuite et privée. Installez-la, ouvrez-la une fois, puis revenez sur cette page.",
  "Join Clan Radar": "Rejoindre Clan Radar",
  "Keep OwnTracks": "Garder OwnTracks",
@@ -683,5 +685,16 @@
  "Every 15 minutes": "Toutes les 15 minutes",
  "Every 15 minutes uses more battery.": "Toutes les 15 minutes consomme plus de batterie.",
  "The Phones list now says when a phone has gone quiet, like “No report for 4 hr”, and when no battery level comes in.": "La liste Téléphones indique maintenant quand un téléphone ne dit plus rien, par exemple « Aucune mise à jour depuis 4 h », et quand le niveau de batterie n’arrive pas.",
- "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "Un traceur porte maintenant son vrai nom, par exemple « Source : Life360 », même pour une personne apparue toute seule sur la carte."
+ "A tracker now goes by its real name, like “Source: Life360”, also for someone who came onto the map by themselves.": "Un traceur porte maintenant son vrai nom, par exemple « Source : Life360 », même pour une personne apparue toute seule sur la carte.",
+ "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.": "Marches et sorties à vélo sur iPhone : un point environ toutes les 30 secondes au lieu de toutes les quelques minutes, pour les personnes qu'un administrateur choisit dans les Réglages. Désactivé jusque-là. Consomme plus de batterie pendant leurs déplacements.",
+ "Walks and bike rides on iPhone": "Marches et sorties à vélo sur iPhone",
+ "Get a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery on the iPhones you pick while they're out moving.": "Recevez un point environ toutes les 30 secondes pendant une marche ou une sortie à vélo, au lieu de toutes les quelques minutes. Consomme plus de batterie sur les iPhone choisis pendant leurs déplacements.",
+ "Android: not needed. It already reports about every 2 minutes on the way.": "Android : inutile. Il envoie déjà sa position environ toutes les 2 minutes en chemin.",
+ "Located by {source}. This only works with OwnTracks on iPhone.": "Localisation via {source}. Cela ne fonctionne qu'avec OwnTracks sur iPhone.",
+ "Turn on walks and bike rides on iPhone?": "Activer les marches et sorties à vélo sur iPhone ?",
+ "To save battery, an iPhone only sends a point every few minutes on a walk or bike ride. With this on, the iPhones you pick go live once that person is on their way, and stop a few minutes after they do.": "Pour économiser la batterie, un iPhone n'envoie un point que toutes les quelques minutes pendant une marche ou une sortie à vélo. Avec cette option, les iPhone choisis passent en direct dès que la personne est en chemin, et s'arrêtent quelques minutes après elle.",
+ "It uses more battery while they're out moving.": "Cela consomme plus de batterie pendant leurs déplacements.",
+ "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "Le GPS reste allumé, comme pendant un trajet en voiture. À la maison, le téléphone continue d'économiser la batterie.",
+ "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "Les 3 à 8 premières minutes peuvent manquer : l'iPhone doit d'abord remarquer que la personne est partie.",
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Cela ne fonctionne qu'avec OwnTracks sur iPhone. Les téléphones Android n'en ont pas besoin : ils envoient déjà leur position environ toutes les 2 minutes en chemin."
 }

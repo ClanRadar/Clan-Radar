@@ -51,6 +51,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🆘 **Crash check** | After a sudden stop from driving speed, the phone sounds an alarm and asks "Are you OK?". If nobody answers in 60 seconds, the family is alerted with the location. |
 | 🏡 **Everyone's own Home** | Grandparents, grown-up kids and split households each pick their own Home, and travel mode makes a cabin or dorm Home for a few days. [Guide](docs/own-home.md) |
 | 🔋 **More updates at home** | Optional: ask Android phones lying at home for a new location and battery level every 15 or 30 minutes. Uses more battery, so an admin turns it on and picks who it's for. [Guide](docs/more-updates-at-home.md) |
+| 🚶 **Walks and bike rides on iPhone** | Optional: a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery while they're out moving, so an admin turns it on and picks who it's for. [Guide](docs/walks-and-rides.md) |
 | 👶 **Kid accounts** | Kids are tracked but can't change Clan Radar's settings or receive the parents' safety alerts. Their Home Assistant login isn't changed. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
