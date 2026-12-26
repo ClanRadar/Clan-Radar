@@ -89,7 +89,7 @@ async def home(hass, monkeypatch, freezer):
         await p.at()
         return p
 
-    fl.add_phone, fl.clock = add, clock
+    fl.add_phone, fl.now = add, clock
     return fl
 
 
@@ -136,20 +136,20 @@ async def test_a_parked_phones_battery_level_is_kept(home):
     """Its hello repeats the old location with the old time, so it was dropped, new battery level and all."""
     pop = await home.add_phone("Pop")
     tst = pop.last["tst"]
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello(batt=64, bs=2) is False
     assert home.battery("pop") == (64, True)
     assert pop.last["tst"] == tst and await _count(home, "pop") == 1  # still the same reading: "last seen" stays honest
-    home.clock.later(15)
+    home.now.later(15)
     await pop.hello(batt=66, bs=1)
     assert home.battery("pop") == (66, False)
 
 
 async def test_an_old_hello_doesnt_win(home):
     pop = await home.add_phone("Pop")
-    home.clock.later(60)
+    home.now.later(60)
     await pop.hello(batt=50)
-    await pop.hello(batt=90, created_at=int(home.clock.now) - 30 * MIN)  # held back on the phone
+    await pop.hello(batt=90, created_at=int(home.now.now) - 30 * MIN)  # held back on the phone
     assert home.battery("pop")[0] == 50
     for odd in ("soon", -5, 1e15, True, None):
         await pop.hello(batt=50, created_at=odd)
@@ -162,7 +162,7 @@ async def test_off_means_nobody_is_asked(home):
     pop = await home.add_phone("Pop")
     assert home.home_updates is None
     for _ in range(8):
-        home.clock.later(15)
+        home.now.later(15)
         assert await pop.hello() is False
 
 
@@ -172,7 +172,7 @@ async def test_only_the_picked_phone_is_asked(home, minutes, asked):
     await home.async_set_home_updates(True, minutes, ["pop"])
     got = []
     for _ in range(4):
-        home.clock.later(15)
+        home.now.later(15)
         assert await nana.hello() is False
         got.append(await pop.hello())
         if got[-1]:
@@ -184,30 +184,30 @@ async def test_only_the_picked_phone_is_asked(home, minutes, asked):
 async def test_off_or_unticked_works_at_once(home):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is True
     await home.async_set_home_updates(True, None, [])
     assert home.home_updates == {"minutes": 15, "members": []}
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is False
     await home.async_set_home_updates(True, None, ["pop"])
     assert await pop.hello() is True
     await home.async_set_home_updates(False)
     assert "home_updates" not in home.data and home.home_updates is None
-    home.clock.later(60)
+    home.now.later(60)
     assert await pop.hello() is False
 
 
 async def test_away_from_home_and_back(home):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
-    home.clock.later(20)
+    home.now.later(20)
     assert "reportLocation" not in await pop.at(5000)
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is False  # parked at work
-    home.clock.later(60)
+    home.now.later(60)
     await pop.at(0)
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is True
 
 
@@ -215,7 +215,7 @@ async def test_someone_being_watched_live_isnt_asked(home):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
     home.members["pop"]["mode"] = MODE_MOVE
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is False
 
 
@@ -224,13 +224,13 @@ async def test_their_own_home_counts(home, hass):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
     home.home_of = lambda _mid: "zone.cabin"
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is False  # the family's Home isn't theirs
     await pop.at(0.2 / NORTH)
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is True
     hass.states.async_remove("zone.cabin")  # the place was deleted: no error, no question
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is False
 
 
@@ -238,7 +238,7 @@ async def test_an_iphone_or_another_tracker_is_never_asked(home):
     pop, jo = await home.add_phone("Pop"), await home.add_phone("Jo", IPHONE)
     await home.async_set_home_updates(True, 15, ["pop", "jo"])  # picked before they changed phones, say
     home.is_owntracks = lambda m: m["id"] != "pop"
-    home.clock.later(60)
+    home.now.later(60)
     assert await jo.hello() is False and await pop.hello() is False
 
 
@@ -250,7 +250,7 @@ async def test_a_false_speed_indoors_is_no_drive(home, monkeypatch):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
     seen.clear()
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello()
     await pop.at(8, "r", vel=105, batt=71)
     assert seen == [0.0] and pop.last["vel"] == 0 and home.battery("pop")[0] == 71
@@ -261,13 +261,13 @@ async def test_a_rough_answer_moves_nobody(home):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
     before = dict(pop.last)
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello()
-    await pop.at(700, "r", acc=900, vel=60, batt=70, bs=2)
+    await pop.at(700, "r", acc=900, vel=60, batt=70, bs=2)  # answered within the same second
     assert (pop.last["lat"], pop.last["tst"]) == (before["lat"], before["tst"]) and await _count(home, "pop") == 1
     assert home.battery("pop") == (70, True)
     home._home_asked.clear()  # Home Assistant restarted
-    home.clock.later(1)
+    home.now.later(1)
     await pop.hello(acc=900, batt=69)  # the phone now repeats that rough answer
     assert pop.last["lat"] == before["lat"] and await _count(home, "pop") == 1
     assert home.battery("pop")[0] == 69
@@ -276,20 +276,20 @@ async def test_a_rough_answer_moves_nobody(home):
 async def test_a_sure_answer_elsewhere_counts(home):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello()
     await pop.at(700, "r", acc=10)
     assert abs(pop.last["lat"] - (41 + 700 * NORTH)) < 1e-9
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is False
 
 
 async def test_other_readings_keep_their_speed(home):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello()
-    home.clock.later(1)
+    home.now.later(1)
     await pop.at(300, "u", vel=50)  # they're driving off
     assert pop.last["vel"] == 50
 
@@ -310,7 +310,7 @@ async def test_it_survives_a_restart(home, hass):
     fl = hass.data["clan_radar"]
     assert fl is not home and fl.home_updates == {"minutes": 15, "members": ["pop"]}
     pop.fl = fl
-    home.clock.later(15)
+    home.now.later(15)
     assert await pop.hello() is True
 
 
