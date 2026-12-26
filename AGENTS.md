@@ -210,6 +210,7 @@ of the buttons as they appear in the card.
   (trigger `r`) loses its speed, and one too rough to tell home from away only updates the battery (`_rough_at_home`). `_hello`
   keeps the battery level of every ping, with `batt_at` as its time, for everyone. iPhones can't be asked on a schedule. Tests:
   `tests/test_home_updates.py`. Not tried on a real phone. It goes to BETA-RELEASE right after this is merged.
+  0.9.8.15 was merged but never released (Jonathan skipped it), so its charging fix is in the 0.9.8.16 changelog section.
 
 - 2026-12-26: 0.9.8.15 on branch claude/charging-status-45cm84, from main: `battery()` takes charging from the newer of OwnTracks
   (`bs`) and the Home Assistant app's battery state sensor (`_app_charging`). The last real app reading is kept in the member
