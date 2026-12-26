@@ -5,26 +5,6 @@
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
 > Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
-- **Fixed: the crash check could ask "Are you OK?" at home.** One wrong GPS speed, even with the phone lying indoors, looked
-  like a crash. It now needs a real drive first: the phone must have come from somewhere else in the half minute before
-  the stop. Crashes on short drives, and with a phone that reports seldom, still count.
-- **Fixed: a speeding speed of 110 km/h turned into 109.** It was saved in whole miles per hour. It's now kept exactly as you
-  type it, in km/h or mph. If yours shows one less than you picked, type it once more in **⋮ → Settings → Speeding starts at**.
-- **New: the Phones list says when a phone has gone quiet**, like **No report for 4 hr**. Android phones with OwnTracks check
-  in about every 15 minutes, so they get the note after 3 hours. An iPhone can be quiet all night while it's parked, so
-  iPhones, Find My, Google Maps and the Home Assistant app get it after 12 hours. Nobody gets a notification, and the map
-  stays as it was.
-- **New: No battery data** in the Phones list, when a phone reports for 3 hours without its battery level. On Android, setting
-  OwnTracks to **Unrestricted** battery use usually helps both. **⋮ → Troubleshooting** shows the steps.
-- **New: a tracker goes by its real name**, like **Source: Life360**, instead of "Other tracker".
-- Someone can be on the map before you add them, because another app already locates their Home Assistant person. The People
-  list now shows that source too, and tapping them says why they're there.
-
-## 0.9.8.16
-> [!CAUTION]
-> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
-
 - **New: More updates at home (optional, off for everyone).** An admin can have Clan Radar ask Android phones lying at home
   for a new location, battery level and charging status every 15 or 30 minutes: **⋮ → Settings → More updates at home**.
   It first shows what it does and that it uses more battery. After **OK**, pick the people it's for.
@@ -42,6 +22,20 @@
   is parked. It now also uses the Home Assistant app on that phone, and goes with whichever of the two reported last. For
   this the phone needs the **Home Assistant app**, signed in as that person, with its **Battery State** sensor on. It uses
   no extra battery.
+- **Fixed: the crash check could ask "Are you OK?" at home.** One wrong GPS speed, even with the phone lying indoors, looked
+  like a crash. It now needs a real drive first: the phone must have come from somewhere else in the half minute before
+  the stop. Crashes on short drives, and with a phone that reports seldom, still count.
+- **Fixed: a speeding speed of 110 km/h turned into 109.** It was saved in whole miles per hour. It's now kept exactly as you
+  type it, in km/h or mph. If yours shows one less than you picked, type it once more in **⋮ → Settings → Speeding starts at**.
+- **New: the Phones list says when a phone has gone quiet**, like **No report for 4 hr**. Android phones with OwnTracks check
+  in about every 15 minutes, so they get the note after 3 hours. An iPhone can be quiet all night while it's parked, so
+  iPhones, Find My, Google Maps and the Home Assistant app get it after 12 hours. Nobody gets a notification, and the map
+  stays as it was.
+- **New: No battery data** in the Phones list, when a phone reports for 3 hours without its battery level. On Android, setting
+  OwnTracks to **Unrestricted** battery use usually helps both. **⋮ → Troubleshooting** shows the steps.
+- **New: a tracker goes by its real name**, like **Source: Life360**, instead of "Other tracker".
+- Someone can be on the map before you add them, because another app already locates their Home Assistant person. The People
+  list now shows that source too, and tapping them says why they're there.
 
 ## 0.9.8.14
 > [!CAUTION]

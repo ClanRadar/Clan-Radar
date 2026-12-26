@@ -203,6 +203,8 @@ of the buttons as they appear in the card.
   list and Troubleshooting only, never a status; `_contact` counts any message from OwnTracks, as a check-in can repeat the
   old position. `source_names()` gives the card the name of the integration behind each tracker. Tests:
   `test_crash_real_drive.py`, `test_speeding_exact.py`, `test_quiet_phones.py`. It goes to BETA-RELEASE right after.
+  0.9.8.16 was merged but never released (Jonathan wants every fix in one release), so its notes are in the 0.9.8.17
+  changelog section.
 
 - 2026-12-26: 0.9.8.16 on branch claude/home-check-ins-d5g28r, from main: More updates at home (`home_updates.py`), off by default,
   admins only (`clan_radar/home_updates/set`). Saved as `home_updates` in the store, only there while it's on. It never changes a
