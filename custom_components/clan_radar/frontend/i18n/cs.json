@@ -600,5 +600,9 @@
  "After OK, pick the people you want it for. You can change it or turn it off here any time.": "Po OK vyber, pro koho to chceš. Kdykoli to tu můžeš změnit nebo vypnout.",
  "More updates at home: ask Android phones lying at home for a new location and battery level every 15 or 30 minutes. It's off until an admin turns it on in Settings and picks the people.": "Více aktualizací doma: telefonů s Androidem, které leží doma, se každých 15 nebo 30 minut zeptá na novou polohu a stav baterie. Je to vypnuté, dokud to správce nezapne v Nastavení a nevybere lidi.",
  "Every 15 minutes": "Každých 15 minut",
- "Every 15 minutes uses more battery.": "Každých 15 minut spotřebuje více baterie."
+ "Every 15 minutes uses more battery.": "Každých 15 minut spotřebuje více baterie.",
+ "Source: {source}": "Zdroj: {source}",
+ "No report for {time}": "Bez hlášení už {time}",
+ "No battery data": "Žádné údaje o baterii",
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} je na mapě automaticky, protože polohu v Home Assistantu už zjišťuje {source}."
 }

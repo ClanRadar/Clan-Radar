@@ -600,5 +600,9 @@
  "After OK, pick the people you want it for. You can change it or turn it off here any time.": "Kies na OK voor wie je het wilt. Je kunt het hier altijd veranderen of uitzetten.",
  "More updates at home: ask Android phones lying at home for a new location and battery level every 15 or 30 minutes. It's off until an admin turns it on in Settings and picks the people.": "Meer updates thuis: vraag Android-telefoons die thuis liggen elke 15 of 30 minuten om een nieuwe locatie en batterijstand. Het staat uit tot een beheerder het bij Instellingen aanzet en de mensen kiest.",
  "Every 15 minutes": "Elke 15 minuten",
- "Every 15 minutes uses more battery.": "Elke 15 minuten kost meer batterij."
+ "Every 15 minutes uses more battery.": "Elke 15 minuten kost meer batterij.",
+ "Source: {source}": "Bron: {source}",
+ "No report for {time}": "Al {time} geen melding",
+ "No battery data": "Geen batterijgegevens",
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} staat automatisch op de kaart, omdat {source} deze persoon al lokaliseert in Home Assistant."
 }

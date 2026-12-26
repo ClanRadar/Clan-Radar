@@ -600,5 +600,9 @@
  "After OK, pick the people you want it for. You can change it or turn it off here any time.": "Dopo OK, scegli le persone per cui lo vuoi. Puoi cambiarlo o disattivarlo qui in qualsiasi momento.",
  "More updates at home: ask Android phones lying at home for a new location and battery level every 15 or 30 minutes. It's off until an admin turns it on in Settings and picks the people.": "Più aggiornamenti a casa: chiedi ai telefoni Android fermi a casa una nuova posizione e il livello della batteria ogni 15 o 30 minuti. Resta disattivato finché un amministratore non lo attiva nelle Impostazioni e sceglie le persone.",
  "Every 15 minutes": "Ogni 15 minuti",
- "Every 15 minutes uses more battery.": "Ogni 15 minuti consuma più batteria."
+ "Every 15 minutes uses more battery.": "Ogni 15 minuti consuma più batteria.",
+ "Source: {source}": "Fonte: {source}",
+ "No report for {time}": "Nessun aggiornamento da {time}",
+ "No battery data": "Nessun dato sulla batteria",
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} è sulla mappa automaticamente, perché {source} localizza già questa persona in Home Assistant."
 }

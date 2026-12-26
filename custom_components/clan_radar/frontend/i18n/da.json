@@ -600,5 +600,9 @@
  "After OK, pick the people you want it for. You can change it or turn it off here any time.": "Vælg efter OK de personer, du vil have det for. Du kan ændre det eller slå det fra her når som helst.",
  "More updates at home: ask Android phones lying at home for a new location and battery level every 15 or 30 minutes. It's off until an admin turns it on in Settings and picks the people.": "Flere opdateringer hjemme: bed Android-telefoner, der ligger hjemme, om en ny placering og batteristand hvert 15. eller 30. minut. Det er slået fra, indtil en administrator slår det til i Indstillinger og vælger personerne.",
  "Every 15 minutes": "Hvert 15. minut",
- "Every 15 minutes uses more battery.": "Hvert 15. minut bruger mere batteri."
+ "Every 15 minutes uses more battery.": "Hvert 15. minut bruger mere batteri.",
+ "Source: {source}": "Kilde: {source}",
+ "No report for {time}": "Ingen rapport i {time}",
+ "No battery data": "Ingen batteridata",
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} kom automatisk på kortet, fordi {source} allerede finder personen i Home Assistant."
 }

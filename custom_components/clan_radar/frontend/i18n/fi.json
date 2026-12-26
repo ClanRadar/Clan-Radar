@@ -600,5 +600,9 @@
  "After OK, pick the people you want it for. You can change it or turn it off here any time.": "Valitse OK:n jälkeen henkilöt, joille haluat tämän. Voit muuttaa sitä tai poistaa sen käytöstä täällä milloin tahansa.",
  "More updates at home: ask Android phones lying at home for a new location and battery level every 15 or 30 minutes. It's off until an admin turns it on in Settings and picks the people.": "Enemmän päivityksiä kotona: pyydä kotona paikallaan olevilta Android-puhelimilta uusi sijainti ja akun varaus 15 tai 30 minuutin välein. Tämä on pois käytöstä, kunnes ylläpitäjä ottaa sen käyttöön Asetuksissa ja valitsee henkilöt.",
  "Every 15 minutes": "15 minuutin välein",
- "Every 15 minutes uses more battery.": "15 minuutin välein kuluttaa enemmän akkua."
+ "Every 15 minutes uses more battery.": "15 minuutin välein kuluttaa enemmän akkua.",
+ "Source: {source}": "Lähde: {source}",
+ "No report for {time}": "Ei raporttia: {time}",
+ "No battery data": "Ei akkutietoja",
+ "{name} was put on the map automatically, because {source} already locates them in Home Assistant.": "{name} tuli kartalle automaattisesti, koska {source} paikantaa hänet jo Home Assistantissa."
 }

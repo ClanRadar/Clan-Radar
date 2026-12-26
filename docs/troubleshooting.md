@@ -93,6 +93,15 @@ trips so far are kept.
 - **iPhone with Find My set up as a backup:** they stay on the map through Find My, and get a reminder to reopen
   OwnTracks. See [iPhone Find My](#iphone-find-my).
 
+### The Phones list says "No report for 4 hr" or "No battery data"
+- **No report for … hr:** nothing has come from that phone for that long, not even a check-in while it's parked. Android
+  phones with OwnTracks check in about every 15 minutes, so the note comes after 3 hours. An iPhone can be quiet all
+  night, so iPhones and other sources get it after 12 hours.
+- **No battery data:** locations come in, but without a battery level, for 3 hours or more.
+- **What to do on Android:** set OwnTracks battery use to **Unrestricted** (Settings → Apps → OwnTracks → Battery), then
+  open OwnTracks once.
+- It's only a note: no notification is sent, and the map still shows where they were last.
+
 ### Someone shows "Phone off or battery dead"
 Their last report said the battery was at 5% or less, and nothing has come since. It clears by itself when the
 phone is charged and back on.
