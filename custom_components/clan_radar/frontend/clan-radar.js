@@ -4145,7 +4145,7 @@
         ${timed ? `<label class="f">${tr('By this time')}</label><input class="in" type="time" name="time" value="${esc(f.time)}">` : ''}
         <label class="f">${tr('On these days')}</label>
         <div class="days">${DAYS.map((d) => `<button class="day ${f.days.includes(d) ? 'on' : ''}" data-act="day" data-day="${d}">${DAY_NAME[d]}</button>`).join('')}</div>
-        ${timed ? `<div class="hint">${tr("It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.")}</div>` : ''}
+        ${timed ? `<div class="hint">${f.type === 'not_left' ? tr("It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.") : tr("It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.")}</div>` : ''}
         <label class="f">${tr('Send to')}</label>
         ${phones.map((p) => box(p, p.name)).join('')}
         ${family.length ? `<div class="hint">${tr("Other people's phones. They get the alert too, and only an admin can change that.")}</div>${family.map((p) => box(p, String(p.who || '').split(' ')[0] + ' · ' + p.name)).join('')}` : ''}

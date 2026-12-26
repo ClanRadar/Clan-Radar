@@ -120,6 +120,7 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Il semble que vous vous soyez arrêté brusquement depuis {speed}. Si vous ne répondez pas d'ici {left}, votre famille sera alertée.",
  "It needs OwnTracks' frequent reports.": "Elle nécessite les mises à jour fréquentes d'OwnTracks.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "L'alerte ne se déclenche que si la personne se trouve réellement dans ce lieu à ce moment-là : les semaines où elle est ailleurs sont ignorées automatiquement.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "L'alerte se déclenche si la personne n'est pas dans ce lieu à ce moment-là, même si elle y était plus tôt ou ne devait pas y aller ce jour-là. Choisissez uniquement les jours où vous l'y attendez.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "C'est une application de localisation gratuite et privée. Installez-la, ouvrez-la une fois, puis revenez sur cette page.",
  "Join Clan Radar": "Rejoindre Clan Radar",
  "Keep OwnTracks": "Garder OwnTracks",

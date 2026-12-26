@@ -120,6 +120,7 @@
  "It looks like you stopped suddenly from {speed}. If you don't answer in {left}, your family will be alerted.": "Det ser ud til, at du stoppede pludseligt fra {speed}. Hvis du ikke svarer inden for {left}, får din familie besked.",
  "It needs OwnTracks' frequent reports.": "Det kræver OwnTracks' hyppige rapporter.",
  "It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.": "Den advarer kun, hvis personen faktisk er på stedet på det tidspunkt, så uger, hvor de er et andet sted, springes automatisk over.",
+ "It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.": "Den advarer, hvis personen ikke er på stedet på det tidspunkt, også hvis de var der tidligere eller ikke skulle derhen den dag. Vælg kun de dage, hvor du forventer, at de er der.",
  "It's a free, private location app. Install it, open it once, then come back to this page.": "Det er en gratis, privat placeringsapp. Installer den, åbn den én gang, og kom så tilbage til denne side.",
  "Join Clan Radar": "Kom med i Clan Radar",
  "Keep OwnTracks": "Behold OwnTracks",
