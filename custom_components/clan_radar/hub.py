@@ -37,7 +37,7 @@ from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util, slugify
 
-from . import access, driving, import_otr, movement, valhalla
+from . import access, driving, home_updates, import_otr, movement, valhalla
 from .access import async_grandfather
 from .const import (
     APP_MOVED_M,
@@ -155,7 +155,7 @@ class ClanRadar:
         "last", "_recent", "_pending", "_behind", "_cfg_at", "watch_until", "_rechecked",
         "_unreachable", "drive", "_driving_q",
         "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
-        "_stays", "_stays_dirty", "_zone_sync", "checkin_last", "_held_spots",
+        "_stays", "_stays_dirty", "_zone_sync", "checkin_last", "_held_spots", "_home_asked",
     )
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -183,6 +183,7 @@ class ClanRadar:
         self._told: set[str] = set()  # ...and admins' phones were told about it
         self._tell_try: dict[str, float] = {}  # last try at telling them
         self._point_locks: dict[str, asyncio.Lock] = {}
+        self._home_asked: dict[str, float] = {}  # when a phone at home was last asked for a new reading (home_updates.py)
         self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
@@ -350,6 +351,7 @@ class ClanRadar:
             # hidden: people an admin hid from the map (e.g. an mqtt login). things: tags and trackers shown on the
             # map: Tile, AirTag, a car (#15, #25). card_page: the dashboard page the card is on, for notifications.
             # places: a saved place's own address (#65). fm_links: Find My setup links.
+            # home_updates: whose phones are asked for more updates at home (home_updates.py); only there while it's on.
             # colors: the color an admin picked for a person (#80). address_fixes: addresses an admin corrected.
             self.data = {**self.data, "things": [], "card_page": None, **stored}
             if "access" not in stored:
@@ -680,10 +682,11 @@ class ClanRadar:
         _svc, _alive, cb, cbt = self._companion(m)
         bs = p.get("bs")  # 1 not charging, 2 charging, 3 full; 0 or nothing means the phone didn't know
         charging = bs in (2, 3)
+        said = p.get("batt_at") or p.get("tst", 0)  # a parked phone's hello brings a newer battery level (_hello)
         app = self._app_charging(m)
-        if app and (bs not in (1, 2, 3) or app[1] > p.get("tst", 0)):
+        if app and (bs not in (1, 2, 3) or app[1] > said):
             charging = app[0]
-        if cb is not None and (p.get("batt") is None or (cbt or 0) > p.get("tst", 0)):
+        if cb is not None and (p.get("batt") is None or (cbt or 0) > said):
             return cb, charging
         return p.get("batt"), charging
 
@@ -1375,6 +1378,8 @@ class ClanRadar:
         for perms in self.data.get("access", {}).values():
             if isinstance(perms.get("see"), list):
                 perms["see"] = [x for x in perms["see"] if x not in gone]
+        if (more := self.home_updates) and mid in more["members"]:
+            self.data[home_updates.KEY] = {**more, "members": [x for x in more["members"] if x != mid]}
         self._revoke_web_member(mid)
         picture = m.pop("picture", None)
         webhook.async_unregister(self.hass, m["webhook_id"])
@@ -1786,6 +1791,7 @@ class ClanRadar:
             return web.json_response([])
         self._note_behind(mid, msgs)
         self._keep_settings(mid)
+        self._maybe_ask_home(mid)
         out = self._reply(mid)
         sent = next((c["configuration"] for c in out if c.get("action") == "setConfiguration"), None)
         if sent:
@@ -1845,8 +1851,10 @@ class ClanRadar:
         # float() takes "Infinity", and one saved kept Clan Radar from starting (#190). NaN fails both tests too.
         if not (-90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180):
             return False
+        if self._rough_at_home(mid, p, now):
+            return self._hello(mid, p, msg, now)
         if not await self.hass.async_add_executor_job(self.db.add, mid, p):
-            return False
+            return p["trig"] == "p" and self._hello(mid, p, msg, now)
         if mid in self._removing:
             return False
         if p["trig"] not in ("findmy", "tracker"):
@@ -1880,6 +1888,95 @@ class ClanRadar:
             held.sort(key=lambda q: q["tst"])
             del held[:-HELD_MAX]
         self._stats_dirty.add(mid)
+        return True
+
+    def _hello(self, mid: str, p: dict[str, Any], msg: dict[str, Any], now: int) -> bool:
+        """A parked Android phone repeats its last location every 15 minutes, old time and all, but the battery level
+        and charging status in it are new. Keep those with the location we already have. True when they changed."""
+        last = self.last.get(mid)
+        if last is None or mid in self._removing or p["batt"] is None:
+            return False
+        at = _stamp(msg.get("created_at")) if p["trig"] == "p" else p["tst"]
+        at = min(at or now, now)  # held back on the phone for a while? Then it's as old as that
+        if at <= (last.get("batt_at") or last["tst"]):
+            return False
+        new = {**last, "batt": p["batt"], "bs": p["bs"], "batt_at": at}
+        self.last[mid] = new
+        return (last.get("batt"), last.get("bs")) != (new["batt"], new["bs"])
+
+    # ---------- more updates at home (home_updates.py) ----------
+    @property
+    def home_updates(self) -> dict[str, Any] | None:
+        """How often and whose phones, or None while it's off."""
+        return home_updates.clean(self.data.get(home_updates.KEY))
+
+    def home_updates_info(self) -> dict[str, Any]:
+        """For an admin's Settings: everyone who could be picked, and why the others can't."""
+        on = self.home_updates
+        picked = set(on["members"]) if on else set()
+        people = [
+            {"id": mid, "name": m["name"], "picked": mid in picked, "why_not": home_updates.why_not(m, self.is_owntracks(m)),
+             "source_kind": m.get("source_kind") or "owntracks"}
+            for mid, m in self.members.items() if mid not in self._removing
+        ]
+        return {"on": on is not None, "minutes": on["minutes"] if on else home_updates.DEFAULT_MINUTES,
+                "people": sorted(people, key=lambda x: x["name"].lower())}
+
+    async def async_set_home_updates(self, on: bool, minutes: int | None = None, members: list[str] | None = None) -> None:
+        """Nothing is sent to a phone here: each one is asked, or no longer asked, the next time it says hello."""
+        old = self.home_updates
+        if not on:
+            self.data.pop(home_updates.KEY, None)
+        else:
+            self.data[home_updates.KEY] = home_updates.clean({
+                "minutes": minutes if minutes is not None else (old or {}).get("minutes"),
+                "members": members if members is not None else (old or {}).get("members"),
+            })
+        await self._save()
+
+    def _from_home(self, mid: str, p: dict[str, Any]) -> tuple[float, float] | None:
+        """How far a position is from the middle of their Home, and Home's radius, in meters."""
+        home = self.hass.states.get(self.home_of(mid))
+        if home is None or home.attributes.get("latitude") is None or home.attributes.get("longitude") is None:
+            return None
+        at = {"lat": home.attributes["latitude"], "lon": home.attributes["longitude"]}
+        return _meters(p, at), float(home.attributes.get("radius", 100))
+
+    def _maybe_ask_home(self, mid: str) -> None:
+        """This phone just said something. Picked, lying at home and quiet for long enough? Ask where it is now."""
+        on = self.home_updates
+        m, last = self.members[mid], self.last.get(mid)
+        if not on or mid not in on["members"] or not last or m.get("mode") == MODE_MOVE:
+            return
+        if home_updates.why_not(m, self.is_owntracks(m)):
+            return
+        now = time.time()
+        if not home_updates.due(on["minutes"], now, last["tst"], self._home_asked.get(mid)):
+            return
+        far = self._from_home(mid, self.pin(mid) or last)
+        if far is None or far[0] > far[1] + home_updates.EDGE_M:
+            return
+        self._home_asked[mid] = now
+        q = self._pending.setdefault(mid, [])
+        if not any(c.get("action") == "reportLocation" for c in q):
+            q.append({"_type": "cmd", "action": "reportLocation"})
+
+    def _rough_at_home(self, mid: str, p: dict[str, Any], now: int) -> bool:
+        """An answer to _maybe_ask_home that can't tell whether they're still home (True): only its battery level
+        counts. The rest are kept, without the speed: a phone lying indoors can claim any speed, and one that was asked
+        for must never start a drive or a crash alert."""
+        m = self.members[mid]
+        if p["trig"] == "p":
+            return m.get("rough_answer") == p["tst"]  # the phone's next hellos repeat its answer
+        asked = self._home_asked.get(mid)
+        if p["trig"] != "r" or asked is None or now - asked > home_updates.ANSWER_WITHIN_S or m.get("mode") == MODE_MOVE:
+            return False
+        p["vel"], p["cog"] = 0.0, None
+        far = self._from_home(mid, p)
+        if far is None or home_updates.fits_home(p, *far) != "rough":
+            return False
+        m["rough_answer"] = p["tst"]  # saved: those hellos can come after a restart too
+        self.hass.async_create_task(self._save())
         return True
 
     # ---------- driving: live events, sensors, weekly report ----------
@@ -2351,6 +2448,11 @@ def _initials(name: str) -> str:
     if len(parts) == 1:
         return parts[0][:2].upper()
     return (parts[0][0] + parts[-1][0]).upper()
+
+
+def _stamp(value: Any) -> int | None:
+    """A time in seconds from a phone, or None when it isn't one."""
+    return int(value) if isinstance(value, (int, float)) and 0 < value < 1e11 else None
 
 
 def _meters(a: dict[str, Any], b: dict[str, Any]) -> float:

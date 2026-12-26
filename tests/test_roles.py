@@ -4,12 +4,14 @@ has no login."""
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from custom_components.clan_radar import access, clan_wire
 from custom_components.clan_radar.clans import Refused
 
-from .test_clans import KEY, Other, _call, _welcome, _ws, home  # noqa: F401 - home is the fixture
+from .test_clans import ANN, KEY, Other, _call, _link_other_home, _pid, _sync, _welcome, _ws, home  # noqa: F401 - home is the fixture
 
 pytestmark = pytest.mark.usefixtures("home")
 
@@ -203,3 +205,46 @@ async def test_a_refused_start_leaves_no_clan(hass, hass_ws_client, home):
         r = await _call(dws, type="clan_radar/clans", action="create", name="Dad's", member=member)
         assert not r["success"]
     assert fl.clans.clans == {}
+
+
+async def test_more_updates_at_home_goes_by_the_role(hass, hass_ws_client, home):
+    """0.9.9b23: only an Admin by role sees it or changes it, whatever Home Assistant says about the login."""
+    fl, mom, dad, kid, _sent = home
+    mws, dws, kws = [await _ws(hass, hass_ws_client, u) for u in (mom, dad, kid)]
+
+    async def seen(ws):
+        return (await _call(ws, type="clan_radar/members"))["result"]["home_updates"]
+
+    for ws in (dws, kws):
+        assert (await _call(ws, type="clan_radar/home_updates/set", on=True))["error"]["code"] == "unauthorized"
+        assert await seen(ws) is None
+    assert fl.home_updates is None and (await seen(mws))["on"] is False
+    assert (await _role(mws, "dad", "admin"))["success"]
+    assert (await _role(dws, "mom", "adult"))["success"]
+    assert (await _call(dws, type="clan_radar/home_updates/set", on=True))["result"]["on"] is True
+    assert (await _call(mws, type="clan_radar/home_updates/set", on=False))["error"]["code"] == "unauthorized"
+    assert await seen(mws) is None and fl.home_updates == {"minutes": 30, "members": []}
+
+
+async def test_more_updates_at_home_is_for_this_home_only(hass, hass_ws_client, hass_client_no_auth, home):
+    """Someone from another home in the clan isn't listed and can't be picked, and what they get of ours is newer."""
+    fl, mom, dad, kid, _sent = home
+    cid = await fl.clans.async_create(mom, "Cousins", None)
+    client, _lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, mom)
+    now = int(time.time())
+    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 10, "lat": 41.0, "lon": -82.0}]}]) == 200
+    ann = _pid(path, ANN)
+    assert ann in fl.clans.people
+    mws = await _ws(hass, hass_ws_client, mom)
+    r = await _call(mws, type="clan_radar/home_updates/set", on=True)
+    assert {p["id"] for p in r["result"]["people"]} == {"mom", "dad", "kid", "grandpa"}
+    r = await _call(mws, type="clan_radar/home_updates/set", members=[ann])
+    assert r["error"]["code"] == "not_found" and fl.home_updates["members"] == []
+    # The battery level a parked phone's hello brings goes to the clan's other homes too, though its place is as old as it was.
+    await hass.async_add_executor_job(fl.db.delete_member, "mom")  # the tests share one points file
+    fl.last.pop("mom", None)
+    old = {"_type": "location", "lat": 41.0, "lon": -82.0, "acc": 12, "tst": now - 7200, "batt": 90, "bs": 1}
+    assert await fl._add_point("mom", {**old, "t": "u"})
+    assert await fl._add_point("mom", {**old, "t": "p", "batt": 55, "bs": 2, "created_at": now})
+    me = next(p for p in fl.clans._my_doc(cid, fl.clans.clans[cid])["people"] if p["name"] == "Mom")
+    assert (me["last"]["batt"], me["last"]["tst"], me["snap"]["charging"]) == (55, now - 7200, True)
