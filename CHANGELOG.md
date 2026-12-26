@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.9.8.16
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+- **New: More updates at home (optional, off for everyone).** An admin can have Clan Radar ask Android phones lying at home
+  for a new location, battery level and charging status every 15 or 30 minutes: **⋮ → Settings → More updates at home**.
+  It first shows what it does and that it uses more battery. After **OK**, pick the people it's for.
+- Only the phones you pick use more battery, and only while that person is at home. Turn it off or untick someone and their
+  phone is no longer asked. No settings on any phone are changed.
+- Only admins can turn it on or off, or change who has it. Only people whose phone was added to this home can be picked.
+- It needs **OwnTracks on Android**. Apple decides when a parked iPhone may send something, so iPhones can't be picked.
+  Android phones can still be late while asleep: set OwnTracks to **Unrestricted** battery use.
+  [Guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/more-updates-at-home.md)
+- **Fixed: the battery level and charging status of an Android phone lying still could be hours old.** OwnTracks on Android
+  sends them about every 15 minutes, but Clan Radar skipped them because the location hadn't changed. This works for every
+  Android phone with OwnTracks, with the new setting on or off, and uses no extra battery.
+
 ## 0.9.8.15
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
