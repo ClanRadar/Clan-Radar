@@ -317,7 +317,7 @@ def locate(api: Any, device_id: str, fresh: bool) -> dict[str, Any] | None:
             "acc": loc.get("horizontalAccuracy"),
             "alt": loc.get("altitude"),
             "batt": round(batt * 100) if isinstance(batt, (int, float)) and 0 <= batt <= 1 else None,
-            "bs": 2 if d.get("batteryStatus") == "Charging" else None,
+            "bs": {"Charging": 2, "NotCharging": 1}.get(d.get("batteryStatus")),
             "old": bool(loc.get("isOld")),
         }
     return None
