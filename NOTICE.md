@@ -15,8 +15,8 @@ The license itself is what counts, not this summary.
 which license that version has. Parts of today's code come from those versions, including work people contributed under the
 MIT license. Their copyright and the MIT notice still apply to those parts.
 
-**New contributions** from other people also come in under the MIT license. See [CONTRIBUTING.md](CONTRIBUTING.md). Clan Radar as
-a whole is still shared under the AGPL-3.0.
+**New contributions** from outside the Clan Radar team also come in under the MIT license. See
+[CONTRIBUTING.md](CONTRIBUTING.md). Clan Radar as a whole is still shared under the AGPL-3.0.
 
 **MapLibre GL JS**, the map library that comes with Clan Radar, has
 [its own license](custom_components/clan_radar/frontend/maplibre-gl.LICENSE.txt).

@@ -3,4 +3,4 @@
 
 
 ---
-Contributions from other people come in under the MIT license. See [CONTRIBUTING.md](https://github.com/hurrell87/Clan-Radar/blob/main/CONTRIBUTING.md).
+Contributions from outside the Clan Radar team come in under the MIT license. See [CONTRIBUTING.md](https://github.com/hurrell87/Clan-Radar/blob/main/CONTRIBUTING.md).
