@@ -174,8 +174,8 @@ def test_a_crash_with_nothing_known_before_it():
 
 
 # ----- through the hub, as a phone sends them -----
-async def _send(fl, ago, m, kmh, acc=12):
-    await fl._add_point("dad", {"tst": int(time.time()) - ago, "lat": LAT + m * M, "lon": LON, "acc": acc, "vel": kmh, "t": "u"})
+async def _send(fl, ago, m, kmh, acc=12, who="dad"):
+    await fl._add_point(who, {"tst": int(time.time()) - ago, "lat": LAT + m * M, "lon": LON, "acc": acc, "vel": kmh, "t": "u"})
 
 
 async def test_hub_tells_a_wrong_speed_from_a_crash(hass):
@@ -187,12 +187,10 @@ async def test_hub_tells_a_wrong_speed_from_a_crash(hass):
     await _send(fl, 2, 4, 4)
     assert "dad" not in fl.safety.cases
 
-    fl._recent["dad"].clear()
-    fl._held_spots.pop("dad", None)
     for ago in range(40, 0, -4):   # the last one two seconds before the stop
-        await _send(fl, ago, 5000 - ago * 25, 90)
-    await _send(fl, 2, 4910, 0)
-    assert fl.safety.cases["dad"]["stage"] == "watch"
+        await _send(fl, ago, 5000 - ago * 25, 90, who="mom")
+    await _send(fl, 2, 4910, 0, who="mom")
+    assert fl.safety.cases["mom"]["stage"] == "watch"
 
 
 async def test_hub_uses_what_it_knew_before_a_restart(hass):

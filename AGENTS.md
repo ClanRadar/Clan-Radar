@@ -33,6 +33,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   whatever is typed in one unit and kept in another comes back the same, for every whole number in both units.
 - **A phone that had been silent for 4 hours still said "Online" in the Phones list (0.9.8.15 and older, found by a tester).**
   Only the 12 hour rule for the map said anything. *Check:* every list that shows a phone also says when it has gone quiet.
+- **A parked Android phone's battery level could be hours old (0.9.8.15 and older, found by a tester).** OwnTracks says hello every
+  15 minutes with its last location, old time and all, but a new battery level. Points are saved once per time, so the whole hello
+  was dropped as a double. *Check:* before dropping something as a double, test what else in it can be new.
 - **A phone off its charger kept saying "charging" for hours (0.9.8.14 and older, found by a tester).** The battery level came from
   OwnTracks or the Home Assistant app, whichever was newer, but charging only from OwnTracks, which is quiet while parked.
   *Check:* anything two apps can report is tested with each of them newer, with one missing, and across a restart.
@@ -200,6 +203,13 @@ of the buttons as they appear in the card.
   list and Troubleshooting only, never a status; `_contact` counts any message from OwnTracks, as a check-in can repeat the
   old position. `source_names()` gives the card the name of the integration behind each tracker. Tests:
   `test_crash_real_drive.py`, `test_speeding_exact.py`, `test_quiet_phones.py`. It goes to BETA-RELEASE right after.
+
+- 2026-12-26: 0.9.8.16 on branch claude/home-check-ins-d5g28r, from main: More updates at home (`home_updates.py`), off by default,
+  admins only (`clan_radar/home_updates/set`). Saved as `home_updates` in the store, only there while it's on. It never changes a
+  setting on a phone: a parked Android phone's 15 minute ping gets `reportLocation` back when its reading is old enough. Its answer
+  (trigger `r`) loses its speed, and one too rough to tell home from away only updates the battery (`_rough_at_home`). `_hello`
+  keeps the battery level of every ping, with `batt_at` as its time, for everyone. iPhones can't be asked on a schedule. Tests:
+  `tests/test_home_updates.py`. Not tried on a real phone. It goes to BETA-RELEASE right after this is merged.
 
 - 2026-12-26: 0.9.8.15 on branch claude/charging-status-45cm84, from main: `battery()` takes charging from the newer of OwnTracks
   (`bs`) and the Home Assistant app's battery state sensor (`_app_charging`). The last real app reading is kept in the member
