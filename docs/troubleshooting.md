@@ -254,6 +254,11 @@ hour, so a row that says expired can fix itself. A new sign-in is only needed wh
 Then tap **Reconnect Find My** and send them the new link. They sign in again themselves. Choosing **Trust** on
 the iPhone when Apple asks makes the sign-in last longest.
 
+### An iPhone on Find My showed 0% battery, or shows no battery level
+Apple sends 0 when it doesn't know the level. Up to 0.9.8.19 Clan Radar showed that as 0%. Now it's left out: you see the
+level from the Home Assistant app if it's on that phone, or none until the next real reading. Opening OwnTracks again
+brings it back.
+
 ### Find My locations are slow or rough
 That's how Find My works: it's checked about once a minute while they move and every few minutes otherwise, and
 it has no speed, so there's no crash check from it. Use OwnTracks with Find My as a backup for the best of both.

@@ -240,8 +240,9 @@ of the buttons as they appear in the card.
 - 2026-12-27: 0.9.8.20 on branch claude/project-thread-let2e0, from main: the People list's Source names the tracker when a person
   has more than one (`_autoSource(id, true)`, #215). Card only. Which tracker counts is Home Assistant's own choice (the newest
   `last_updated` of a person's GPS trackers), so the notes say how to take one off the person. The hint in the trips panel still
-  gives the brand only. Not tried with real Tiles. It goes to BETA-RELEASE right after this is merged; close #215 once 0.9.8.20 is
-  published.
+  gives the brand only. Not tried with real Tiles. It also has lewisfab's #214 (next entry), brought in with their own commit. When
+  Find My has no level and there's no Home Assistant app, `battery()` gives none until the next real reading: an earlier OwnTracks
+  level isn't brought back. Both go to BETA-RELEASE right after this is merged; close #215 once 0.9.8.20 is published.
 
 - 2026-12-26 (Claude, for contributor lewisfab): Find My's battery is kept only when Apple says Charging, NotCharging or
   Charged and the level is above 0 (`locate` in findmy.py); otherwise `batt` is None, so `battery()` falls back to the Home

@@ -23,7 +23,7 @@ def test_what_to_do_is_in_the_card_in_every_language():
     js = (FRONTEND / "clan-radar.js").read_text(encoding="utf-8")
     fixed = re.search(r"\['0\.9\.8\.20', \[(.*?)\]\],", js, re.S).group(1)
     texts = [json.loads(f'"{t}"') for t in re.findall(r"'([^']+)'", fixed)]
-    assert len(texts) == 2 and "Settings \u2192 People" in texts[1]
+    assert len(texts) == 3 and "Settings \u2192 People" in texts[1]
     for f in (FRONTEND / "i18n").glob("*.json"):
         words = json.loads(f.read_text(encoding="utf-8"))
         for t in texts:
