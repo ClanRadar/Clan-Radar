@@ -132,6 +132,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **Two trackers of the same brand both read "Source: Tile", so nobody could tell which one put someone at home (0.9.8.18 and
   0.9.8.19, #215, found by a user).** The label was only tried with one tracker per person. *Check:* anything that says where a
   location comes from is tested with two trackers of the same kind on one person. `tests/test_source_tracker.py` fails without the fix.
+- **Find My set an iPhone's battery to 0% between real readings (0.9.8.19 and older, found by a user).** When Apple doesn't know
+  the level it sends `batteryLevel` 0 with `batteryStatus` "Unknown", and `locate` took that 0 as a reading, which set off
+  low battery alerts. *Check:* a value a source can leave unknown is tested with what that source sends for "unknown", not
+  only with missing. `test_find_my_unknown_battery_isnt_zero` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -238,6 +242,10 @@ of the buttons as they appear in the card.
   `last_updated` of a person's GPS trackers), so the notes say how to take one off the person. The hint in the trips panel still
   gives the brand only. Not tried with real Tiles. It goes to BETA-RELEASE right after this is merged; close #215 once 0.9.8.20 is
   published.
+
+- 2026-12-26 (Claude, for contributor lewisfab): Find My's battery is kept only when Apple says Charging, NotCharging or
+  Charged and the level is above 0 (`locate` in findmy.py); otherwise `batt` is None, so `battery()` falls back to the Home
+  Assistant app or OwnTracks. Branch `lewisfab:findmy-unknown-battery`. Version, CHANGELOG and `FIXED` left for Jonathan.
 
 - 2026-12-26: 0.9.8.19, from main: the beta's `has_phone` rule (0.9.9b2), so a login linked only in Clan Radar isn't a
   family screen, and made-up names in a few comments and tests. Nothing else from the beta. BETA-RELEASE already has the

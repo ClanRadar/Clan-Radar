@@ -310,6 +310,9 @@ def locate(api: Any, device_id: str, fresh: bool) -> dict[str, Any] | None:
         if not loc or loc.get("latitude") is None:
             return None
         batt = d.get("batteryLevel")
+        if d.get("batteryStatus") not in ("Charging", "NotCharging", "Charged") or not isinstance(batt, (int, float)) or batt <= 0:
+            # Apple says 0 with "Unknown" when it doesn't know the level. A phone reporting its location isn't at 0%.
+            batt = None
         return {
             "tst": int((loc.get("timeStamp") or 0) / 1000),
             "lat": loc["latitude"],
