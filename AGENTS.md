@@ -171,6 +171,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **"Hasn't arrived" alerts showed the help line written for "Hasn't left" (0.9.8.15 and older).** It promised to skip weeks
   they're somewhere else, which is exactly when that alert fires. *Check:* when two choices share a help text, read it once for
   each of them against what the alert does. `tests/test_not_arrived_help.py` fails without the fix.
+- **Two trackers of the same brand both read "Source: Tile", so nobody could tell which one put someone at home (0.9.8.18 and
+  0.9.8.19, #215, found by a user).** The label was only tried with one tracker per person. *Check:* anything that says where a
+  location comes from is tested with two trackers of the same kind on one person. `tests/test_source_tracker.py` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -287,6 +290,9 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-27: 0.9.9b27: main's 0.9.8.20 (Source names the tracker, #215) merged into BETA-RELEASE. A person from another home isn't
+  a `person.` entity, so nothing changes for a clan.
+
 - 2026-12-26: 0.9.9b26: main's 0.9.8.19 merged into BETA-RELEASE. The beta has had its `has_phone` rule since 0.9.9b2, so only
   the made-up names (also in `tests/test_clans.py`) and the license note are new here.
 
@@ -299,6 +305,12 @@ of the buttons as they appear in the card.
   `silent_hours`, `no_battery` and the source name stay in this home: a clan's snapshot (`clans._snap`) doesn't carry them, and
   a person from another home isn't a `person.` entity, so the card names no source. Tested in `tests/test_roles.py`.
   0.9.9b23 was merged but never released either, so its notes are in the 0.9.9b24 changelog section.
+
+- 2026-12-27: 0.9.8.20 on branch claude/project-thread-let2e0, from main: the People list's Source names the tracker when a person
+  has more than one (`_autoSource(id, true)`, #215). Card only. Which tracker counts is Home Assistant's own choice (the newest
+  `last_updated` of a person's GPS trackers), so the notes say how to take one off the person. The hint in the trips panel still
+  gives the brand only. Not tried with real Tiles. It goes to BETA-RELEASE right after this is merged; close #215 once 0.9.8.20 is
+  published.
 
 - 2026-12-26: 0.9.8.19, from main: the beta's `has_phone` rule (0.9.9b2), so a login linked only in Clan Radar isn't a
   family screen, and made-up names in a few comments and tests. Nothing else from the beta. BETA-RELEASE already has the

@@ -131,6 +131,23 @@ the car. It changes to **Walking** when they walk away from the road after parki
 minutes with nothing faster, and to their place's name when they arrive. After 15 minutes without moving on, the
 drive ends.
 
+### Someone shows as home, but they're out
+They have more than one tracker on their Home Assistant person, like two Tiles or an old phone, and one of them stayed at
+home. Home Assistant uses the tracker it heard from last, so it can say they're home while the other one is out with them.
+
+1. While they show as home, look at **Source** under their name in the People list. From 0.9.8.20 it names the tracker,
+   like **Source: Tile · House keys**.
+2. If that one stays at home, open **Settings → People** in Home Assistant and tap the person.
+3. Under **Select the devices that belong to this person**, tap the **X** next to that tracker. Leave the ones they really
+   carry.
+4. Tap **Save**.
+
+To keep that tracker on the map with its own pin, take it off the person first. Then an admin opens the map and taps
+**⋮ → Phones → + Add a tag or tracker**. If Home Assistant says the person can't be edited there, they're set up in
+`configuration.yaml`: take the tracker out of `device_trackers` in that file and restart.
+
+No Source under their name? They were added in Clan Radar, so check **⋮ → Phones** to see where their location comes from.
+
 ### Someone jumps between two places on the map
 They have a second location source, usually the Home Assistant app sharing its own location. On their phone open
 the Home Assistant app → **Settings → Companion app → Manage sensors**, and turn off **Background location**,
