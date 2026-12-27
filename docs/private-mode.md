@@ -24,6 +24,8 @@ another phone or tablet can take a moment to follow (the map polls approximately
 - **Street names** come only from neighbourhood maps your Home Assistant already has ([how that works](addresses.md)).
   New ones aren't downloaded, so somewhere new shows no address. [Your own address lookup server](address-server.md) works too.
 - **Typing an address** to add a place is off, unless you have your own address server. Move the map to the spot instead.
+- **[Location forwarding](forward-locations.md)** to a server outside your home is paused. Locations from that time aren't sent later.
+  A server inside your home keeps getting them.
 
 Previously cached street names and trip lines may remain on your device. Refresh the map to apply the current routing policy.
 

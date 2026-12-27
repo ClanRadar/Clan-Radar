@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from . import access, checkin, driving, geocoder, home_updates, spots, valhalla, walks
+from . import access, checkin, driving, forward, geocoder, home_updates, spots, valhalla, walks
 from .addresses import NotReachable
 from .const import (
     CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
@@ -32,7 +32,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_access_list, ws_access_set, ws_access_set_advanced, ws_access_template_save, ws_access_template_delete, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_home_updates_set, ws_walks_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home, ws_roads_route,
         ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs, ws_clans, ws_picture,
-        ws_roles, ws_role_set,
+        ws_roles, ws_role_set, ws_forward_get, ws_forward_set, ws_forward_remove, ws_forward_retry,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -119,6 +119,10 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "private_mode": fl.private_mode,
         "home_updates": fl.home_updates_info() if access.is_admin(fl, user) else None,
         "walks": fl.walks_info() if access.is_admin(fl, user) else None,
+        # Location forwarding (forward.py): which servers are on, for admins, and for everyone whether their own
+        # locations are passed on. Addresses, logins and keys are never here.
+        "forward": {**fl.forward.card_info(), "down": fl.forward.down_now()} if access.is_admin(fl, user) else None,
+        "forward_me": fl.forward.passed_on(checkin.owned_members(fl, user)),
         "own_roads": bool(fl.valhalla_urls),
         "own_geocoder": bool(fl.geocoder_url),  # the address itself stays here: it can hold a key
         "down": fl.down_now() if access.is_admin(fl, user) else [],
@@ -958,6 +962,8 @@ async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) 
     if opts != dict(fl.entry.options):
         fl.skip_reload = True
         hass.config_entries.async_update_entry(fl.entry, options=opts)
+    if CONF_PRIVATE_MODE in msg:
+        fl.forward.retry()  # what waited for a server outside the home while private mode was on can go again
     if fl.private_mode and not fl.valhalla_urls and fl.drive:
         gone = list(fl.drive)
         fl.drive.clear()  # the drive home came from a public service: don't keep showing an old one
@@ -1019,6 +1025,69 @@ async def ws_walks_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> 
             return connection.send_error(msg["id"], "not_possible", "That phone can't do this")
     await fl.async_set_walks(msg.get("on", True), msg.get("members"))
     connection.send_result(msg["id"], fl.walks_info())
+
+
+# ---------- location forwarding (forward.py), in Settings > Advanced ----------
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/forward/get"})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_forward_get(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Each server's settings and how it's going. Whether there is a login or a key, never what it is."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    connection.send_result(msg["id"], await fl.forward.async_info())
+
+
+# No limits on the texts here: a login or key that doesn't fit one would be repeated in Home Assistant's own error.
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/forward/set",
+    vol.Required("target"): vol.In(forward.TARGETS),
+    vol.Required("on"): bool,
+    vol.Required("url"): str,
+    vol.Required("people"): [{vol.Required("id"): str, vol.Optional("as"): str, vol.Optional("key"): str}],
+    vol.Optional("user"): str,
+    vol.Optional("password"): str,
+    vol.Optional("no_login"): bool,
+})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_forward_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Save one server. A login or key that's left out stays as it was, as long as the server is the same one."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    try:
+        await fl.forward.async_set(msg["target"], msg)
+    except forward.Refused as err:
+        return connection.send_error(msg["id"], err.code, "Those settings can't be used")
+    connection.send_result(msg["id"], await fl.forward.async_info())
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/forward/remove", vol.Required("target"): vol.In(forward.TARGETS),
+})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_forward_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Forget one server, with its logins, keys and everything that waited for it."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    await fl.forward.async_remove(msg["target"])
+    connection.send_result(msg["id"], await fl.forward.async_info())
+
+
+@websocket_api.websocket_command({vol.Required("type"): "clan_radar/forward/retry"})
+@require_cr_admin
+@callback
+def ws_forward_retry(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Don't wait for the next try."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    fl.forward.retry()
+    connection.send_result(msg["id"])
 
 
 @websocket_api.websocket_command({

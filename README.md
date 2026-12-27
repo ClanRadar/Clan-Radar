@@ -55,6 +55,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 👶 **Kid accounts** | Kids are tracked but can't change Clan Radar's settings or receive the parents' safety alerts. Their Home Assistant login isn't changed. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 📋 **Permission list** | Experimental, in test builds only: permission templates for several logins at once, with exceptions for one person. Pick whose trips and whose driving reports each login sees. [Guide](docs/permission-list.md) |
+| 📤 **Location forwarding** | Experimental, in test builds only: pass new locations on to your own OwnTracks Recorder or Dawarich. Off until an admin turns it on and picks who. [Guide](docs/forward-locations.md) |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
 | 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any tracker you've added to Home Assistant with its own integration, like a Tile or the car. |
 | 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
@@ -88,7 +89,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 - **No router ports to open.** Phones reach your home over HTTPS through Home Assistant Cloud or a Cloudflare Tunnel.
 - **No ads, no tracking and nothing sold.** The code is open for anyone to check.
 
-- **What does leave your home:** to draw trips along roads and estimate drive times (home, and from you to someone), the map asks a free public service (OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. Addresses are looked up at home: your Home Assistant downloads a neighbourhood map once and finds the house itself, so no service is told where anyone is to get an address. They see the coordinates asked about, never names. **[Private mode](docs/private-mode.md)** stops the address, road and drive time lookups. Notifications go through Apple's or Google's push service, like any app notification.
+- **What does leave your home:** to draw trips along roads and estimate drive times (home, and from you to someone), the map asks a free public service (OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. Addresses are looked up at home: your Home Assistant downloads a neighbourhood map once and finds the house itself, so no service is told where anyone is to get an address. They see the coordinates asked about, never names. **[Private mode](docs/private-mode.md)** stops the address, road and drive time lookups. Notifications go through Apple's or Google's push service, like any app notification. In test builds an admin can also turn on **[location forwarding](docs/forward-locations.md)**, which sends every new location of the people they pick to a server of your own.
 
 The full details, including which service sees what, are in **[SECURITY.md](SECURITY.md)**.
 
@@ -253,6 +254,12 @@ able to change anything. To limit one, use **Phones → Permissions for wall dis
 **Permission list (experimental, test builds only):** in **⋮ → Settings → Advanced**, an Admin can save a set of permissions
 as a template, give it to several logins and make exceptions for one of them. Trips and driving reports can be picked
 person by person there. See **[docs/permission-list.md](docs/permission-list.md)**.
+
+## Pass locations on to your own server
+
+**Location forwarding (experimental, test builds only):** in **⋮ → Settings → Advanced**, an Admin can have Clan Radar send a
+copy of new locations to your own OwnTracks Recorder, Dawarich or both. The phones keep sending to Clan Radar only. If the
+server is down, locations wait and go out later. See **[docs/forward-locations.md](docs/forward-locations.md)**.
 
 ## Clans
 

@@ -38,7 +38,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 from homeassistant.util import dt as dt_util, slugify
 
-from . import access, driving, home_updates, import_otr, movement, valhalla, walks
+from . import access, driving, forward, home_updates, import_otr, movement, valhalla, walks
 from .access import async_grandfather
 from .const import (
     APP_MOVED_M,
@@ -198,6 +198,7 @@ class ClanRadar:
         self.safety = None
         self.findmy: FindMyService | None = None
         self.clans: Clans | None = None  # clans.py
+        self.forward = forward.Forwarder(self)  # passes locations on to the family's own servers, off by default
         self._src_unsub = None
         self._sources: dict[str, str] = {}  # tracker entity -> member, for people not located by OwnTracks
         self._backups: dict[str, str] = {}  # Home Assistant app tracker -> member it backs up OwnTracks for
@@ -363,6 +364,7 @@ class ClanRadar:
             # places: a saved place's own address (#65). fm_links: Find My setup links.
             # home_updates: whose phones are asked for more updates at home (home_updates.py); only there while it's on.
             # walks: whose walks and rides on an iPhone get more points (walks.py); the same.
+            # forward: the servers locations are passed on to (forward.py), with their logins and keys.
             # colors: the color an admin picked for a person (#80). address_fixes: addresses an admin corrected.
             self.data = {**self.data, "things": [], "card_page": None, **stored}
             if "access" not in stored:
@@ -398,8 +400,10 @@ class ClanRadar:
         self.clans = Clans(self)
         await self.clans.async_load()
         await self._save()
+        self.forward.async_start()
 
     async def async_unload(self) -> None:
+        await self.forward.async_stop()
         if self.clans:
             await self.clans.async_unload()
         if self.findmy:
@@ -863,6 +867,7 @@ class ClanRadar:
     async def async_prune(self) -> None:
         before = dict(self.checkin_last)
         removed = await self.hass.async_add_executor_job(self.db.prune, self.retention_days)
+        await self.forward.async_prune()
         latest = await self.hass.async_add_executor_job(self.db.latest_checkin_ids)
         # A check-in made while that ran isn't lost: it's newer than anything read before it was saved.
         for mid, cid in self.checkin_last.items():
@@ -1438,6 +1443,7 @@ class ClanRadar:
             self.data[home_updates.KEY] = {**more, "members": [x for x in more["members"] if x != mid]}
         if (more := self.walks) and mid in more["members"]:
             self.data[walks.KEY] = {"members": [x for x in more["members"] if x != mid]}
+        await self.forward.async_forget(mid)
         self._revoke_web_member(mid)
         picture = m.pop("picture", None)
         webhook.async_unregister(self.hass, m["webhook_id"])
@@ -1919,10 +1925,13 @@ class ClanRadar:
             return False
         if self._rough_at_home(mid, p, now):
             return self._hello(mid, p, msg, now)
-        if not await self.hass.async_add_executor_job(self.db.add, mid, p):
+        passed_on = self.forward.targets(mid)
+        if not await self.hass.async_add_executor_job(self.db.add, mid, p, *([passed_on] if passed_on else [])):
             return p["trig"] == "p" and self._hello(mid, p, msg, now)
         if mid in self._removing:
             return False
+        if passed_on:
+            self.forward.new_point(mid, passed_on)  # sent in the background: nothing below waits for it
         if p["trig"] not in ("findmy", "tracker"):
             if self.findmy:
                 self.findmy.on_owntracks_point(mid, p)
