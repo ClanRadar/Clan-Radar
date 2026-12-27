@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.9.9b27
+> [!NOTE]
+> **Test build, not released.**
+
+### ⚠️ Does someone show as home when they're out? You need to do this
+
+This is for anyone with **more than one tracker** on their Home Assistant person, like two Tiles or an old phone. Home
+Assistant uses the tracker it heard from last. If that's one left at home, it says the person is home, and the map
+follows Home Assistant. **Updating shows you which tracker it is. You still have to take it off the person yourself:**
+
+1. Update Clan Radar, restart Home Assistant and open the map.
+2. While they show as home, look at **Source** under their name in the People list. It now names the tracker, like
+   **Source: Tile · House keys**.
+3. If that one stays at home, open **Settings → People** in Home Assistant and tap the person.
+4. Under **Select the devices that belong to this person**, tap the **X** next to that tracker. Leave the ones they
+   really carry.
+5. Tap **Save**. The map now goes by the trackers that are left.
+
+**Still want the tracker you took off on the map?** As an Admin, open the map, tap **⋮ → Phones → + Add a tag or tracker**,
+pick it, give it a name and tap **Add to map**. It gets its own pin and no longer changes where the person is.
+
+More help: [Someone shows as home, but they're out](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/troubleshooting.md#someone-shows-as-home-but-theyre-out)
+
+### What changed
+
+- **Everything from 0.9.8.20 is in this test build too.**
+- **Fixed: you couldn't see which of someone's trackers put them on the map (#215).** With two Tiles, both just said
+  **Source: Tile**. If someone has more than one tracker, Source now adds its name. It's shown for people who came
+  onto the map from Home Assistant, not for people you added in Clan Radar yourself.
+- Nobody's location is worked out differently, and no trackers are changed for you.
+- People from another home in your clans show no source here, as before.
+
 ## 0.9.9b26
 > [!NOTE]
 > **Test build, not released.**
@@ -298,6 +330,37 @@
   to the logins in that clan, and never as Home Assistant entities.
 - A kid is shared with another home only after an admin taps **Allow**, and kids can't invite another home.
 - Leaving, removing someone or removing a home deletes what the other side had of them.
+
+## 0.9.8.20
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+### ⚠️ Does someone show as home when they're out? You need to do this
+
+This is for anyone with **more than one tracker** on their Home Assistant person, like two Tiles or an old phone. Home
+Assistant uses the tracker it heard from last. If that's one left at home, it says the person is home, and the map
+follows Home Assistant. **Updating shows you which tracker it is. You still have to take it off the person yourself:**
+
+1. Update Clan Radar, restart Home Assistant and open the map.
+2. While they show as home, look at **Source** under their name in the People list. It now names the tracker, like
+   **Source: Tile · House keys**.
+3. If that one stays at home, open **Settings → People** in Home Assistant and tap the person.
+4. Under **Select the devices that belong to this person**, tap the **X** next to that tracker. Leave the ones they
+   really carry.
+5. Tap **Save**. The map now goes by the trackers that are left.
+
+**Still want the tracker you took off on the map?** As an admin, open the map, tap **⋮ → Phones → + Add a tag or tracker**,
+pick it, give it a name and tap **Add to map**. It gets its own pin and no longer changes where the person is.
+
+More help: [Someone shows as home, but they're out](https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md#someone-shows-as-home-but-theyre-out)
+
+### What changed
+
+- **Fixed: you couldn't see which of someone's trackers put them on the map (#215).** With two Tiles, both just said
+  **Source: Tile**. If someone has more than one tracker, Source now adds its name. It's shown for people who came
+  onto the map from Home Assistant, not for people you added in Clan Radar yourself.
+- Nobody's location is worked out differently, and no trackers are changed for you.
 
 ## 0.9.8.19
 > [!CAUTION]
