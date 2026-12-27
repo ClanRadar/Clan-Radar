@@ -178,6 +178,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   the level it sends `batteryLevel` 0 with `batteryStatus` "Unknown", and `locate` took that 0 as a reading, which set off
   low battery alerts. *Check:* a value a source can leave unknown is tested with what that source sends for "unknown", not
   only with missing. `test_find_my_unknown_battery_isnt_zero` fails without the fix.
+- **A phone's name showed twice, "Sam's phone Sam's phone" (0.9.8.20 and 0.9.9b27 to 0.9.9b29, #215, found by a user).** Home Assistant's
+  `friendly_name` is the device's name followed by the entity's own, so a tracker called the same as its phone has it twice. The test
+  only had short, different names. *Check:* a tracker's name is shown through `_trackerName` in the card, and tried with a tracker
+  that's called the same as its device. `tests/test_source_tracker.py` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -347,6 +351,12 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-27: 0.9.9b30, from BETA-RELEASE: a tracker's name that comes twice is shown once (`_trackerName` in the card, #215). Card
+  only. It takes the device's name off the front when the entity's own name starts with it too, and otherwise only halves a name of
+  two words or more, so a tag called "Boo Boo" stays as it is. Used in Source, How to find, Location source, Add a tag or tracker and
+  the list of your own phones. Checked against Home Assistant 2026.12.3's own naming code, not on a phone that has it. The same fix
+  is in main as 0.9.8.21.
 
 - 2026-12-27: 0.9.9b29, "location forwarding" (#178), from BETA-RELEASE: new locations can be passed on to the family's own OwnTracks
   Recorder, Dawarich or both, under Settings → Advanced. Off by default, admins only. Beta only; the rules and how to bring it to

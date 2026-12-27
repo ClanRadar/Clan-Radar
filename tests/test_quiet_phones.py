@@ -139,7 +139,7 @@ def _fn(name: str) -> str:
 def test_the_card_says_who_locates_them():
     script = f"""
       const SRC = {{ owntracks: 'OwnTracks', google: 'Google Maps', app: 'Home Assistant app', other: 'Other tracker' }}, WEB_PORTAL = false;
-      class C {{ {_fn('_srcName')} {_fn('_autoSource')} {_fn('_trackerKind')} {_fn('_trk')} {_fn('_flMemberOf')} }}
+      class C {{ {_fn('_srcName')} {_fn('_autoSource')} {_fn('_trackerName')} {_fn('_trackerKind')} {_fn('_trk')} {_fn('_flMemberOf')} }}
       const c = new C(), at = {{ latitude: 1, longitude: 2 }};
       const P = 'person.pop', T = 'device_tracker.life360_pop', O = 'device_tracker.clan_radar_nana';
       c._srcNames = {{ life360: 'Life360' }}; c._fl = [{{ id: 'nana', person: 'person.nana' }}];

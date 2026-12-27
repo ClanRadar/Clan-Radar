@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.28  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.29  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.28';
+  const CARD_VER = '2.30.29';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -26,7 +26,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b29';
+  const NEW_VERSION = '0.9.9b30';
   const NEW_IN = [
     'Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open \u22ee \u2192 Settings \u2192 Advanced. It\u2019s off until an admin sets it up.',
     'Permission list, an experiment for admins: set up permissions once as a template, give it to several logins, and make exceptions for one person. Trips and driving reports can be picked per person. Open \u22ee \u2192 Settings \u2192 Advanced. Nothing changes until you use it.',
@@ -107,6 +107,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.21', ['The name of a phone or tracker could show twice, for example under Source. It\u2019s there once now.']],
     ['0.9.8.20', ['Someone with more than one tracker could show as home when they\u2019re out, with no way to see which tracker was used. Source now names it, like \u201cSource: Tile \u00b7 House keys\u201d.',
       'Someone shows as home but isn\u2019t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings \u2192 People, tap them, remove that tracker and tap Save.',
       'An iPhone followed through Find My could show 0% battery when Apple didn\u2019t know the level, which could set off low battery alerts. Those readings are now left out.']],
@@ -3918,7 +3919,7 @@
         <div class="fh"><ha-icon icon="mdi:tag-outline"></ha-icon> ${tr('Add a tag or tracker')}</div>
         <div class="sub">${tr('First add the tracker to Home Assistant with its own integration: Settings \u2192 Devices & services \u2192 Add integration, for example Tile or your car\u2019s brand. Once Home Assistant shows it, pick it here to put it on the family map.')}</div>
         <label class="f">${tr('Tracker')}</label>
-        ${cands.length ? `<select class="in" name="th_ent">${cands.map((id) => `<option value="${esc(id)}" ${f.ent === id ? 'selected' : ''}>${esc((h.states[id].attributes.friendly_name || id) + ' · ' + id)}</option>`).join('')}</select>` : `<div class="msg">${tr('No trackers to add yet. First add the tracker\u2019s own integration in Home Assistant: Settings \u2192 Devices & services \u2192 Add integration (for example Tile, or your car\u2019s brand). Then come back here.')}</div>`}
+        ${cands.length ? `<select class="in" name="th_ent">${cands.map((id) => `<option value="${esc(id)}" ${f.ent === id ? 'selected' : ''}>${esc((this._trackerName(id, h.states[id].attributes.friendly_name) || id) + ' · ' + id)}</option>`).join('')}</select>` : `<div class="msg">${tr('No trackers to add yet. First add the tracker\u2019s own integration in Home Assistant: Settings \u2192 Devices & services \u2192 Add integration (for example Tile, or your car\u2019s brand). Then come back here.')}</div>`}
         <label class="f">${tr('Name on the map')}</label>
         <input class="in" name="th_name" value="${esc(f.name || '')}" placeholder="${esc(tr('Car keys'))}">
         <label class="f">${tr('Icon')}</label>
@@ -4108,7 +4109,7 @@
         if (!uid || a.user_id !== uid) continue;
         for (const t of a.device_trackers || []) {
           const svc = 'mobile_app_' + t.split('.')[1];
-          if (notify[svc]) out.push({ svc, name: (h.states[t] && h.states[t].attributes.friendly_name) || svc, main: t === a.source });
+          if (notify[svc]) out.push({ svc, name: (h.states[t] && this._trackerName(t, h.states[t].attributes.friendly_name)) || svc, main: t === a.source });
         }
       }
       // The Home Assistant apps signed in with this login, even when their tracker isn't on the person (#44).
@@ -6358,7 +6359,22 @@
       if (!st) return [];
       return (st.attributes.device_trackers || []).filter((t) => !t.startsWith('device_tracker.clan_radar_') && h.states[t]
         && h.states[t].attributes.latitude != null && (h.states[t].attributes.source_type || 'gps') === 'gps')
-        .map((t) => ({ id: t, kind: this._trackerKind(t), name: h.states[t].attributes.friendly_name || t }));
+        .map((t) => ({ id: t, kind: this._trackerKind(t), name: this._trackerName(t, h.states[t].attributes.friendly_name) || t }));
+    }
+
+    // Home Assistant puts the device's name in front of a tracker's own. A phone whose tracker is also called
+    // "Sam's phone" then comes as "Sam's phone Sam's phone": say it once (#215).
+    _trackerName(t, name) {
+      const h = this._hass, e = h.entities && h.entities[t], d = e && h.devices && h.devices[e.device_id];
+      const n = String(name || '').trim(), w = n.split(' ');
+      const same = (a, b) => [a, b].map((x) => x.toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'")).every((x, i, l) => x === l[0]);
+      const half = w.length > 3 && w.length % 2 === 0 ? w.slice(0, w.length / 2).join(' ') : '';
+      for (const first of [String((d && (d.name_by_user || d.name)) || '').trim(), half]) {
+        const rest = n.slice(first.length + 1);
+        if (first && n[first.length] === ' ' && same(n.slice(0, first.length), first) && same(rest.slice(0, first.length), first)
+          && !/[\p{L}\p{N}]/u.test(rest[first.length] || '')) return rest;
+      }
+      return n;
     }
 
     _trackerKind(t) {
@@ -6382,7 +6398,7 @@
       if (WEB_PORTAL || !pid.startsWith('person.') || this._flMemberOf(pid) || (this._fl || []).some((m) => m.person === pid)) return null;
       const trk = this._trk(pid), st = trk && this._hass.states[trk];
       if (!st || this._hass.states[pid].attributes.latitude == null) return null;
-      const src = this._srcName(trk, this._trackerKind(trk)), own = st.attributes.friendly_name;
+      const src = this._srcName(trk, this._trackerKind(trk)), own = this._trackerName(trk, st.attributes.friendly_name);
       return which && own && own !== src && this._personTrackers(pid).length > 1 ? `${src} \u00b7 ${own}` : src;
     }
 
@@ -6452,7 +6468,7 @@
           const note = cur ? tr('In use now') : c.in_use_by ? tr('Already locates someone else') : !c.ready ? (c.kind === 'owntracks' || c.kind === 'findmy' ? tr('Needs a setup link') : tr('No location yet')) : c.last ? tr('Last report {ago}', { ago: ago(c.last * 1000) }) : '';
           const off = !cur && (c.in_use_by || (!c.ready && c.kind !== 'owntracks' && c.kind !== 'findmy'));
           return `<button class="phr srcopt ${cur ? 'cur' : ''} ${off ? 'off' : ''}" data-act="${off || cur ? 'noop' : 'src-pick'}" data-id="${esc(c.id)}">
-            <ha-icon icon="${SRC_ICON[c.kind] || SRC_ICON.other}"></ha-icon><span class="pn">${esc(this._srcName(c.id, c.kind))}<br><span class="dim" style="font-weight:400;font-size:12px">${esc(c.kind === 'owntracks' ? (c.encrypted ? tr('Encrypted · crash check') : '') : c.name)}</span></span>
+            <ha-icon icon="${SRC_ICON[c.kind] || SRC_ICON.other}"></ha-icon><span class="pn">${esc(this._srcName(c.id, c.kind))}<br><span class="dim" style="font-weight:400;font-size:12px">${esc(c.kind === 'owntracks' ? (c.encrypted ? tr('Encrypted · crash check') : '') : this._trackerName(c.id, c.name))}</span></span>
             <span class="pw">${esc(note)}</span>${cur ? '<ha-icon icon="mdi:check"></ha-icon>' : ''}</button>`;
         }).join('');
         if (!f.list.some((c) => c.kind === 'google')) rows += `<div class="hint">${tr('No Google Maps tracker for {name} yet.', { name: first })} <a href="${GMAPS_GUIDE}" target="_blank" rel="noopener">${tr('How to set one up')}</a>.</div>`;

@@ -816,5 +816,6 @@
  "{n} locations are waiting": "{n} ubicaciones en espera",
  "{n} location couldn't be sent and was left out": "{n} ubicación no se pudo enviar y se dejó fuera",
  "{n} locations couldn't be sent and were left out": "{n} ubicaciones no se pudieron enviar y se dejaron fuera",
- "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Reenvío de ubicaciones, un experimento para administradores: pasa también cada ubicación nueva a tu propio OwnTracks Recorder o a Dawarich. Los teléfonos siguen enviando una sola vez. Abre ⋮ → Ajustes → Avanzado. Está desactivado hasta que un administrador lo configure."
+ "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Reenvío de ubicaciones, un experimento para administradores: pasa también cada ubicación nueva a tu propio OwnTracks Recorder o a Dawarich. Los teléfonos siguen enviando una sola vez. Abre ⋮ → Ajustes → Avanzado. Está desactivado hasta que un administrador lo configure.",
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "El nombre de un teléfono o rastreador podía salir dos veces, por ejemplo en Fuente. Ahora sale una sola vez."
 }
