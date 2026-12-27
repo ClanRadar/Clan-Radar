@@ -31,6 +31,11 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
   onto the map from Home Assistant, not for people you added in Clan Radar yourself.
 - Nobody's location is worked out differently, and no trackers are changed for you.
 - People from another home in your clans show no source here, as before.
+- **Fixed: Find My could show an iPhone's battery as 0%.** When Apple doesn't know the level it sends 0, and Clan Radar took
+  that as an empty battery. That could set off low battery alerts, or show **Phone off** when the phone went quiet. Those
+  readings are now left out: you see the level from the Home Assistant app if it's on that phone, or no level until the next
+  real reading. Other homes in your clans no longer get the false 0% either. Thanks to lewisfab (#214).
+- Find My is still only a backup, for when someone closes OwnTracks. Don't count on it for tracking.
 
 ## 0.9.9b26
 > [!NOTE]
@@ -361,6 +366,11 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
   **Source: Tile**. If someone has more than one tracker, Source now adds its name. It's shown for people who came
   onto the map from Home Assistant, not for people you added in Clan Radar yourself.
 - Nobody's location is worked out differently, and no trackers are changed for you.
+- **Fixed: Find My could show an iPhone's battery as 0%.** When Apple doesn't know the level it sends 0, and Clan Radar took
+  that as an empty battery. That could set off low battery alerts, or show **Phone off** when the phone went quiet. Those
+  readings are now left out: you see the level from the Home Assistant app if it's on that phone, or no level until the next
+  real reading. Thanks to lewisfab (#214).
+- Find My is still only a backup, for when someone closes OwnTracks. Don't count on it for tracking.
 
 ## 0.9.8.19
 > [!CAUTION]
