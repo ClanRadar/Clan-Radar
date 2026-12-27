@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.9b28
+> [!NOTE]
+> **Test build, not released.**
+
+### New: Permission list (experimental, #216)
+
+For Admins with several logins to look after. Set up permissions once as a **template**, give it to as many logins as you
+like, and make **exceptions** for one person. Suggested by BigFlubba.
+
+**To try it:** open the map, tap **⋮ → Settings**, scroll down to **Advanced** and tap **Open** next to **Permission list**.
+
+- **You get a warning first, every time.** These features are still being tested, and a wrong choice can show someone more of
+  your family than you meant. If you aren't sure what something does, leave it as it is.
+- **Pick person by person** who a login sees on the map, whose trips it sees and whose driving reports.
+- **Change a template and everyone who uses it changes too**, except where you made an exception. Delete it, and they keep what
+  they can see now.
+- **A driving report shows where each drive started and ended**, also for someone whose trips that login can't see.
+- **Nothing changes until you use it.** The normal **Permissions** form is still there and works the same.
+- As before, Home Assistant itself shows every login where people are right now, where they've been lately and their driving
+  totals for the week, so this isn't a locked door.
+- If you go back to an older version later, check **Permissions** for the logins you set up here.
+
+Guide: [Permission list](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/permission-list.md)
+
 ## 0.9.9b27
 > [!NOTE]
 > **Test build, not released.**
