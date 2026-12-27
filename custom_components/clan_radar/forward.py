@@ -427,8 +427,9 @@ class Forwarder:
             return
         if stop := self._timers.pop(target, None):
             stop()
-        self._tasks[target] = self.hub.entry.async_create_background_task(
-            self.hass, self._run(target), f"clan_radar forward {target}")
+        task = self.hub.entry.async_create_background_task(self.hass, self._run(target), f"clan_radar forward {target}")
+        if not task.done():  # it starts right here, so with nothing to send yet it has already finished
+            self._tasks[target] = task
 
     async def _run(self, target: str) -> None:
         """Send what waits for one server, then stop. A timer or the next location starts it again."""
@@ -456,7 +457,7 @@ class Forwarder:
     def _set_timer(self, target: str) -> None:
         now = time.time()
         waits = [at for (t, _mid), lane in self._lanes.items() if t == target
-                 for at in ([lane.until] if lane.until > now else [at for _n, at, _last in lane.skip.values()])]
+                 for at in ([lane.until] if lane.fails else [at for _n, at, _last in lane.skip.values()])]
         if not waits:
             return
 
@@ -515,6 +516,7 @@ class Forwarder:
                 await self._dropped({target: len(left_out)})
             if trouble is None and len(rows) < BATCH:
                 if not doubt:
+                    lane.fails, lane.until, lane.error, lane.since = 0, 0.0, None, None  # nothing left to try again
                     return
                 trouble = REFUSED
             if trouble:

@@ -318,6 +318,32 @@ async def test_it_tries_again_by_itself(fl, server, monkeypatch):
     assert server.tsts() == [tst]
 
 
+async def test_woken_too_early_it_still_goes_on_later(fl, server):
+    """Home Assistant starts a background task at once, so with nothing to send yet it's finished before it's stored."""
+    await _set(fl, REC, server.url)
+    server.mode = "gone"
+    tst = await _point(fl)
+    await _settle(fl)
+    fl.forward._wake(REC)
+    assert not fl.forward._tasks
+    server.mode = "ok"
+    fl.forward.retry()
+    await _settle(fl)
+    assert server.tsts() == [tst]
+
+
+async def test_nothing_left_to_send_means_no_more_tries(fl, server):
+    await _set(fl, REC, server.url)
+    server.mode = "gone"
+    await _point(fl)
+    await _settle(fl)
+    assert fl.forward._timers
+    await fl.hass.async_add_executor_job(fl.db.forward_keep, REC, [])
+    fl.forward.retry()
+    await _settle(fl)
+    assert not fl.forward._timers and (await _info(fl, REC))[1]["error"] is None
+
+
 async def test_one_wrong_key_doesnt_hold_up_the_others(fl, server):
     await _set(fl, DAW, server.url, ["sam", "alex"])
     server.refused_people = {f"Bearer {KEY_SAM}"}
@@ -504,7 +530,7 @@ def test_addresses(typed, target, url, home):
 @pytest.mark.parametrize(("typed", "code"), [
     ("", "bad_address"), ("ftp://192.168.1.10", "bad_address"), ("http://", "bad_address"), ("http://a:b@192.168.1.10", "bad_address"),
     ("http://192.168.1.10/?x=1", "bad_address"), ("http://192.168.1.10:99999", "bad_address"),
-    ("http://track.example.com", "needs_https"), ("http://203.0.113.5", "needs_https"),
+    ("http://track.example.com", "needs_https"), ("http://8.8.8.8", "needs_https"),
 ])
 def test_addresses_that_arent(typed, code):
     with pytest.raises(forward.Refused) as err:

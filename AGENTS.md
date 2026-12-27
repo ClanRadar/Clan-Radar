@@ -313,7 +313,7 @@ them has tried them. **When he says to add "permission list" to `main`, bring on
 Jonathan's decision, Dec 27, 2026: "Build it in the beta". Passing locations on to the family's own OwnTracks Recorder or Dawarich
 isn't for `main` until he says so. **Then bring only this feature over, not the rest of the beta.**
 
-- **What belongs to it:** commit `71ee652`, plus any later commit that starts with "Location forwarding". The version, CHANGELOG and
+- **What belongs to it:** commit `71ee652`, plus every later commit that starts with "Location forwarding". The version, CHANGELOG and
   `NEW_IN` are in a commit of their own: write new ones for `main`.
 - **Files:** `forward.py`, `db.py` (the `forward_queue` table and `forward_...`), `hub.py` (`self.forward`, `_add_point_locked`),
   `websocket_api.py` (`forward/get|set|remove|retry`, and `forward` and `forward_me` in `members`), the card (`_fwd...`), the texts in
@@ -330,6 +330,8 @@ isn't for `main` until he says so. **Then bring only this feature over, not the 
   - A login or key is never in a log, an error, or an answer to the card, and never goes to another server than it was typed for. No
     redirects. Outside the home only https. Private mode pauses servers outside the home.
   - Only the answer that server really gives counts as taken, so a sign-in page can't swallow locations.
+  - Home Assistant starts a background task right away, so it can be finished before `create_background_task` returns. Don't store a
+    task that's already done, or "still sending" stays on forever (caught by the tests before it was released).
 - **Not tried with a real server.** The tests use a stand-in that answers the way their source code says.
 
 ## Writing style for anything users read
