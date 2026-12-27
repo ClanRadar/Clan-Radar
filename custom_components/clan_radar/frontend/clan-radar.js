@@ -101,7 +101,8 @@
   ];
   const FIXED = [
     ['0.9.8.20', ['Someone with more than one tracker could show as home when they\u2019re out, with no way to see which tracker was used. Source now names it, like \u201cSource: Tile \u00b7 House keys\u201d.',
-      'Someone shows as home but isn\u2019t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings \u2192 People, tap them, remove that tracker and tap Save.']],
+      'Someone shows as home but isn\u2019t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings \u2192 People, tap them, remove that tracker and tap Save.',
+      'An iPhone followed through Find My could show 0% battery when Apple didn\u2019t know the level, which could set off low battery alerts. Those readings are now left out.']],
     ['0.9.8.19', ['Some logins without admin rights could see everyone\u2019s trips. They now see only their own, unless an admin allows more.']],
     ['0.9.8.18', ['One wrong GPS speed could set off the crash check, even indoors. It now needs a real drive first.', 'The speeding speed is kept exactly as you type it: 110 km/h no longer turns into 109. If yours shows one less, type it once more.',
       'The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.',
