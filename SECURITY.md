@@ -57,6 +57,12 @@ Admins always see everything. For every other Home Assistant login, an admin can
 - **Follow live:** whether they can follow someone live, which switches that person's phone to high-accuracy
   tracking for 15 minutes.
 
+With the experimental **Permission list** (**⋮ → Settings → Advanced**, test builds only), an admin can also save permission
+templates, pick trips person by person, and set **driving reports** apart from trips. Without that choice, driving reports
+follow the trips. A driving report shows when and where each drive started and ended, also for someone whose trips that login
+can't see; the places where they braked hard or sped along the way are left out then. Trips and driving reports always need that person to be on the login's map too. Changing a template changes
+every login that uses it at once, except where an admin made an exception. See [Permission list](docs/permission-list.md).
+
 Clan Radar checks these rules inside Home Assistant for every request, so hiding a button isn't the only thing
 standing in the way. The `clan_radar.watch` and `clan_radar.test_crash_alert` actions are admin-only when
 a person runs them (automations and scripts can still use them).

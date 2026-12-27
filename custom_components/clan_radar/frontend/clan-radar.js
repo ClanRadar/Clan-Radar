@@ -192,6 +192,38 @@
     const base = w.split('-')[0];
     return LANGS.includes(base) ? base : 'en';
   };
+  // A question over the whole page, with two buttons. Escape or a tap outside is a no. Only one at a time.
+  const ADV_KEYS = { see: ['see', 'seeids'], history: ['hist', 'histids', 'other_homes'], driving: ['drv', 'drvids'], live: ['live'] }; // parts of the permission list
+  const askBox = (cls, html, o, then) => {
+    if (document.querySelector('.' + cls)) return;
+    const host = document.createElement('div');
+    host.className = cls;
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = `<style>
+        .bg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+        .box{max-width:420px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;padding:22px 20px;border-radius:18px;background:#0f1b2b;border:1px solid rgba(79,209,255,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);color:#e8f4ff;font-size:15px;line-height:1.5}
+        h2{margin:0 0 10px;font-size:20px}
+        ul{margin:8px 0 12px;padding-left:20px}
+        li{margin:4px 0}
+        button{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:#4fd1ff;color:#03121e;font:700 16px system-ui,sans-serif;cursor:pointer}
+        button.no{margin-top:8px;background:transparent;color:#9fd8ff}
+      </style>
+      <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
+        ${html}
+        <button type="button" class="ok">${o.yes}</button><button type="button" class="no">${o.no}</button></div></div>`;
+    const done = (ok) => {
+      document.removeEventListener('keydown', key);
+      host.remove();
+      then(ok);
+    };
+    const key = (e) => { if (e.key === 'Escape') done(false); };
+    document.addEventListener('keydown', key);
+    sr.querySelector('.ok').addEventListener('click', () => done(true));
+    sr.querySelector('.no').addEventListener('click', () => done(false));
+    sr.querySelector('.bg').addEventListener('click', (e) => { if (e.target.className === 'bg') done(false); });
+    document.body.appendChild(host);
+    sr.querySelector(o.focusNo ? '.no' : '.ok').focus();
+  };
   const LOC = () => (I18N.lang === 'en' ? [] : I18N.locale || I18N.lang);
   // One language per page (the dictionary is shared by every card). Every card that asks is told when it's ready.
   function loadLang(want, onReady) {
@@ -1423,6 +1455,12 @@
   @media (max-width:700px) and (orientation:portrait){
     .maponly .mapbox{height:calc(100vh - 140px);height:calc(100dvh - 140px)}
   }
+  .advrow .pn{min-width:0}.advrow .sub{font-weight:400;overflow-wrap:anywhere}.advrow .sub b{color:#9fd8ff}
+  .advh{display:flex;align-items:center;justify-content:space-between;gap:10px}.advh .chk{font-size:13px;flex:0 1 auto}.advh .chk input{flex:none}
+  .advpart{display:flex;flex-direction:column;gap:7px}.advpart.follows select{opacity:.6}.advpart.own{border-left:3px solid #ffcf8a;padding-left:9px}
+  .advtab{width:100%;border-collapse:collapse;font-size:14px}.advtab th{font-weight:600;text-align:left;padding:7px 4px;overflow-wrap:anywhere}.advtab thead th{font-size:12px;color:#8aa3b8;overflow-wrap:normal}
+  .advtab td,.advtab thead th:not(:first-child){text-align:center;width:62px;padding:7px 2px}.advtab tbody tr{border-top:1px solid rgba(79,209,255,.12)}
+  .advtab input{width:20px;height:20px;accent-color:#4fd1ff;margin:0;vertical-align:middle}.advtab .y{color:#4fd1ff;font-weight:700}.advtab .n{color:#6f879c}
   .picks{display:flex;flex-direction:column;gap:6px;padding:2px 0 4px 26px}
   .geo{display:block;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:13px;line-height:1.35}
   .msg{font-size:13px;color:#ffcf8a;line-height:1.4}
@@ -2132,7 +2170,8 @@
         ${this._ciSettingsHtml()}
         ${this._photoHtml()}
         ${this._speedingHtml()}
-        ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Clan Radar → Configure.')}</div>` : ''}`;
+        ${this._isAdmin() ? `<div class="hint" style="margin-top:14px">${tr('Other family-wide settings (how long history is kept, the crash check, when phones switch to live tracking) are in Home Assistant: Settings → Devices & services → Clan Radar → Configure.')}</div>` : ''}
+        ${this._advSettingsHtml()}`;
     }
 
     _privateHtml() {
@@ -2146,42 +2185,17 @@
 
     // What private mode does, before it's turned on. OK turns it on; Cancel, Escape or a tap outside leaves it off.
     _privateAsk() {
-      if (this._privHost) return;
-      const host = this._privHost = document.createElement('div');
-      host.className = 'cr-private-ask';
       const own = geoOwn;
-      const sr = host.attachShadow({ mode: 'open' });
-      sr.innerHTML = `<style>
-        .bg{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.6);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-        .box{max-width:420px;width:100%;max-height:calc(100vh - 40px);overflow:auto;box-sizing:border-box;padding:22px 20px;border-radius:18px;background:#0f1b2b;border:1px solid rgba(79,209,255,.35);box-shadow:0 10px 40px rgba(0,0,0,.6);color:#e8f4ff;font-size:15px;line-height:1.5}
-        h2{margin:0 0 10px;font-size:20px}
-        ul{margin:8px 0 12px;padding-left:20px}
-        li{margin:4px 0}
-        button{display:block;width:100%;margin-top:16px;padding:13px;border:0;border-radius:12px;background:#4fd1ff;color:#03121e;font:700 16px system-ui,sans-serif;cursor:pointer}
-        button.no{margin-top:8px;background:transparent;color:#9fd8ff}
-      </style>
-      <div class="bg"><div class="box" role="dialog" aria-modal="true" aria-labelledby="t">
-        <h2 id="t">🔒 ${tr('Turn on private mode?')}</h2>
+      askBox('cr-private-ask', `<h2 id="t">🔒 ${tr('Turn on private mode?')}</h2>
         <div>${tr("Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:")}</div>
         <ul>${ownRoads ? `<li>${tr("Trip lines and the drive home keep working, because you use your own road server.")}</li>` : `<li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li><li>${tr("Drive time and miles home by road aren't shown.")}</li>`}
         <li>${own ? tr('Street names keep working, because you use your own address server.') : tr("Street names aren't looked up, and you can't search for an address. Saved places still show their names.")}</li></ul>
         <div>${tr('Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.')}</div>
-        <div style="margin-top:8px">${tr('You can turn it off again here any time.')}</div>
-        <button type="button" class="ok">${tr('OK')}</button><button type="button" class="no">${tr('Cancel')}</button></div></div>`;
-      const done = (ok) => {
-        document.removeEventListener('keydown', key);
-        host.remove();
-        this._privHost = null;
+        <div style="margin-top:8px">${tr('You can turn it off again here any time.')}</div>`,
+      { yes: tr('OK'), no: tr('Cancel') }, (ok) => {
         if (ok) this._privateSet(true);
         else { this._sig = ''; this._update(); }
-      };
-      const key = (e) => { if (e.key === 'Escape') done(false); };
-      document.addEventListener('keydown', key);
-      sr.querySelector('.ok').addEventListener('click', () => done(true));
-      sr.querySelector('.no').addEventListener('click', () => done(false));
-      sr.querySelector('.bg').addEventListener('click', (e) => { if (e.target.className === 'bg') done(false); });
-      document.body.appendChild(host);
-      sr.querySelector('.ok').focus();
+      });
     }
 
     async _privateSet(on) {
@@ -3128,11 +3142,22 @@
       const a = this._hass.states[pid] && this._hass.states[pid].attributes;
       return !!(a && (a.device_trackers || []).some((t) => ids.has(t)));
     }
+    // Trips and driving reports: everyone they can see, their own, none, or a list from the permission list (#216).
+    _canPart(pid, choice) {
+      if (this._isOwn(pid)) return choice !== 'none';
+      if (!this._canSee(pid)) return false;
+      return Array.isArray(choice) ? this._advHas(choice, pid) : choice === 'all';
+    }
     _canHist(pid) {
       if (this._realAdmin() || !this._me) return true;
       if (this._isRemote(pid)) return this._me.history === 'all' && !!this._me.other_homes;  // an admin ticks it (clans.py)
-      if (this._isOwn(pid)) return this._me.history !== 'none';
-      return this._me.history === 'all' && this._canSee(pid);
+      return this._canPart(pid, this._me.history);
+    }
+    // Their driving report: goes with their trips, unless an admin chose something else for this login.
+    _canDrive(pid) {
+      if (this._realAdmin() || !this._me || this._me.driving == null) return this._canHist(pid);
+      if (this._isRemote(pid)) return this._canHist(pid) && this._me.driving === 'all';
+      return this._canPart(pid, this._me.driving);
     }
     _canLive(pid) {
       if (this._isRemote(pid)) return false;  // live tracking asks the phone: only its own home can
@@ -4477,7 +4502,7 @@
       if (!this._form) { this._drawPreview(); this._sig = ''; this._update(); return; }
       const k = this._form.kind;
       side.innerHTML = k === 'addr' ? this._addrFormHtml() : k === 'color' ? this._colorFormHtml() : k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
-        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'rename' ? this._renameFormHtml() : this._placeFormHtml();
+        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'adv' ? this._advFormHtml() : k === 'advedit' ? this._advEditHtml() : k === 'rename' ? this._renameFormHtml() : this._placeFormHtml();
       this._drawPreview();
     }
 
@@ -4555,6 +4580,7 @@
       }
       if (t.name === 'speedmph') { this._speedDraft = t.value; return; }
       if (!f || !t.name) return;
+      if (f.kind === 'advedit') return this._advInput(t, e);
       if (t.name === 'notify') {
         f.notify = t.checked ? [...new Set([...f.notify, t.value])] : f.notify.filter((x) => x !== t.value);
         return;
@@ -4707,6 +4733,12 @@
       }
       if (act === 'acc-open') return this._openAccess(el.dataset.uid, el.dataset.pid, f && f.kind === 'acclist' ? f : null);
       if (act === 'acc-others') return this._openAccList();
+      if (act === 'adv-open') return this._advAsk(el.dataset.uid);
+      if (act === 'adv-new' && f) { this._advEditTemplate(f, null); return this._showForm(); }
+      if (act === 'adv-tpl' && f) { const t = f.templates.find((x) => x.id === el.dataset.id); if (t) this._advEditTemplate(f, t); return this._showForm(); }
+      if (act === 'adv-login' && f) { const u = f.logins.find((x) => x.id === el.dataset.uid); if (u) this._advEditLogin(f, u); return this._showForm(); }
+      if (act === 'adv-save') return this._advSave();
+      if (act === 'adv-del' && f) return this._advDelete();
       if (act === 'login-connect') {
         const pid = el.dataset.pid, uid = el.dataset.uid;
         if (this._confirm !== 'login:' + uid) {
@@ -5728,8 +5760,9 @@
     /* ---------- permissions forms (admins only) ---------- */
     _permSummary(p) {
       const see = p.see === 'all' ? tr('Sees everyone') : tn(p.see.length, 'Sees {n} person + themselves', 'Sees {n} people + themselves');
-      const hist = { all: tr('all trips'), own: tr('own trips only'), none: tr('no trips') }[p.history] || p.history;
-      return `${see} · ${hist} · ${p.live ? tr('can follow live') : tr('no live')}`;
+      const hist = Array.isArray(p.history) && p.history.length ? tn(p.history.length, 'trips of {n} person', 'trips of {n} people') : Array.isArray(p.history) ? tr('own trips only') : { all: tr('all trips'), own: tr('own trips only'), none: tr('no trips') }[p.history] || p.history;
+      const drv = p.driving == null ? '' : ' · ' + (Array.isArray(p.driving) && p.driving.length ? tn(p.driving.length, 'driving reports of {n} person', 'driving reports of {n} people') : { all: tr('all driving reports'), none: tr('no driving reports') }[p.driving] || tr('own driving reports only'));
+      return `${see} · ${hist}${drv} · ${p.live ? tr('can follow live') : tr('no live')}`;
     }
 
     async _loadLogins() {
@@ -5745,7 +5778,7 @@
       try {
         const u = (await this._loadLogins()).find((x) => x.id === uid);
         if (!u) f.err = tr("That login doesn't exist any more.");
-        else Object.assign(f, { name: u.name, admin: u.admin, seemode: u.perms.see === 'all' ? 'all' : 'some', see: u.perms.see === 'all' ? [] : u.perms.see.slice(), history: u.perms.history, live: !!u.perms.live, other_homes: !!u.perms.other_homes });
+        else Object.assign(f, { name: u.name, admin: u.admin, seemode: u.perms.see === 'all' ? 'all' : 'some', see: u.perms.see === 'all' ? [] : u.perms.see.slice(), history: u.perms.history, live: !!u.perms.live, other_homes: !!u.perms.other_homes, advanced: !!u.advanced && !u.admin, summary: this._permSummary(this._advOthers(u)) });
       } catch (e) { f.err = tr("Couldn't load the permissions: {err}", { err: ((e && e.message) || e) }); }
       f.loading = false;
       if (this._form === f) this._showForm();
@@ -5794,13 +5827,19 @@
     _accessFormHtml() {
       const f = this._form, h = this._hass;
       const title = f.pid ? this._first(f.pid) : f.name || tr('this login');
-      const cancel = `<button class="btn ghost" data-act="cancel">${f.admin || f.name == null ? tr('Done') : tr('Cancel')}</button>`;
+      const cancel = `<button class="btn ghost" data-act="cancel">${f.admin || f.advanced || f.name == null ? tr('Done') : tr('Cancel')}</button>`;
       if (f.loading) return `<div class="form"><div class="fh">${tr('Permissions')}</div><div class="sub">${tr('Loading…')}</div></div>`;
       if (f.name == null) return `<div class="form"><div class="fh">${tr('Permissions')}</div><div class="msg">${esc(f.err || tr('Something went wrong.'))}</div><div class="row">${cancel}</div></div>`;
       if (f.admin) {
         return `<div class="form"><div class="fh">${tr('Permissions for {name}', { name: esc(title) })}</div>
           <div class="sub">${tr("{name}'s login is an administrator, so it can see and do everything. To limit it, turn off Administrator for that login in Settings → People first (or mark {name} as a kid).", { name: esc(title) })}</div>
           <div class="row">${cancel}</div></div>`;
+      }
+      if (f.advanced) {  // the plain form can't show templates, exceptions or picked trips, and saving it would drop them
+        return `<div class="form"><div class="fh">${tr('Permissions for {name}', { name: esc(title) })}</div>
+          <div class="sub">${tr("{name}'s permissions are set in the permission list: {summary}.", { name: esc(title), summary: esc(f.summary) })}</div>
+          <div class="hint">${tr('To change them, go to Settings → Advanced → Permission list.')}</div>
+          <div class="row">${cancel}${WEB_PORTAL ? '' : `<button class="btn" data-act="adv-open" data-uid="${esc(f.uid)}">${tr('Open permission list')}</button>`}</div></div>`;
       }
       const people = (this._everyone || []).filter((p) => !(h.states[p] && h.states[p].attributes.user_id === f.uid));
       const nm = (p) => (h.states[p] && h.states[p].attributes.friendly_name) || p;
@@ -5822,6 +5861,262 @@
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
         <div class="row">${cancel}<button class="btn" data-act="acc-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
       </div>`;
+    }
+
+    /* ---------- permission list: Settings → Advanced (admins only, #216) ----------
+       Permission templates, and exceptions per login. Everything here goes through clan_radar/access/template_save,
+       access/template_delete and access/set_advanced; Home Assistant checks it all (access.py). */
+    _advSettingsHtml() {
+      if (WEB_PORTAL || !this._isAdmin()) return '';
+      return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Advanced')}</div></div>
+        <div class="pref"><label>${tr('Permission list')}<span class="d">${tr('Experimental. Permission templates, with exceptions for each login.')}</span></label><button class="btn small ghost" data-act="adv-open"><ha-icon icon="mdi:flask-outline"></ha-icon>${tr('Open')}</button></div>`;
+    }
+
+    // Shown every time, before anything in Advanced can be seen or changed.
+    _advAsk(uid) {
+      askBox('cr-advanced-ask', `<h2 id="t">⚠️ ${tr('Experimental features')}</h2>
+        <div>${tr('Everything in Advanced is still being tested, and changes here can alter how Clan Radar works for your whole family.')}</div>
+        <ul><li>${tr('Someone could see more of the family than you meant, or stop seeing people they should.')}</li>
+        <li>${tr("If you aren't sure what something does, leave it as it is.")}</li>
+        <li>${tr('Nothing changes until you tap Save.')}</li></ul>`,
+      { yes: tr('Continue'), no: tr('Go back'), focusNo: true }, (ok) => { if (ok) this._openAdv(uid); });
+    }
+
+    _advTake(r) {
+      if (!r || !Array.isArray(r.templates)) throw new Error(tr('Restart Home Assistant to finish the update, then try again.'));
+      this._logins = r.logins || [];
+      return { logins: this._logins, templates: r.templates };
+    }
+
+    async _openAdv(uid, note) {
+      const f = { kind: 'adv', loading: true, logins: [], templates: [], note: note || null };
+      this._form = f;
+      this._showForm();
+      try {
+        Object.assign(f, this._advTake(await this._hass.callWS({ type: 'clan_radar/access/list' })));
+      } catch (e) { f.err = tr("Couldn't load the permissions: {err}", { err: errText(e) }); }
+      f.loading = false;
+      if (this._form !== f) return;
+      const u = uid && f.logins.find((x) => x.id === uid && !x.admin);
+      if (u) this._advEditLogin(f, u);
+      this._showForm();
+    }
+
+    _advName(u) { return u.persons && u.persons.length ? this._first(u.persons[0]) : u.name || tr('Unnamed login'); }
+
+    // What the form works on. A list and its "pick" choice are kept apart, so ticks aren't lost by looking at another choice.
+    _advDraft(p) {
+      const list = (v) => (Array.isArray(v) ? v.slice() : []);
+      return { see: Array.isArray(p.see) ? 'some' : 'all', seeids: list(p.see),
+        hist: Array.isArray(p.history) ? 'some' : p.history, histids: list(p.history), other_homes: !!p.other_homes,
+        drv: p.driving == null ? 'same' : Array.isArray(p.driving) ? 'some' : p.driving, drvids: list(p.driving), live: !!p.live };
+    }
+
+    _advPerms(d) {
+      const out = { see: d.see === 'all' ? 'all' : d.seeids, history: d.hist === 'some' ? d.histids : d.hist, live: d.live, other_homes: d.hist === 'all' && d.other_homes };
+      if (d.drv !== 'same') out.driving = d.drv === 'some' ? d.drvids : d.drv;
+      return out;
+    }
+
+    _advEditTemplate(hub, t) {
+      this._form = { kind: 'advedit', back: hub, tid: t ? t.id : null, name: t ? t.name : '', d: this._advDraft(t ? t.perms : { see: 'all', history: 'own', live: false }) };
+    }
+
+    _advEditLogin(hub, u) {
+      this._form = { kind: 'advedit', back: hub, uid: u.id, login: u, tpl: u.template || '', own: (u.own || []).slice(), d: this._advDraft(u.perms) };
+    }
+
+    // The template a login's form follows, and what counts for each part: the template's choice, or the login's own.
+    _advNow(f) {
+      const t = f.uid && f.tpl ? f.back.templates.find((x) => x.id === f.tpl) : null;
+      if (!t) return { t: null, d: f.d, can: () => true };
+      const b = this._advDraft(t.perms), can = (part) => f.own.includes(part), d = {};
+      for (const [part, keys] of Object.entries(ADV_KEYS)) for (const k of keys) d[k] = (can(part) ? f.d : b)[k];
+      return { t, d, can };
+    }
+
+    // Their permissions without themselves in the lists: they always see themselves, so the summary doesn't count them twice.
+    _advOthers(u) {
+      const mine = new Set((u.persons || []).flatMap((p) => this._advIds(p))), out = { ...u.perms };
+      for (const k of ['see', 'history', 'driving']) if (Array.isArray(out[k])) out[k] = out[k].filter((x) => !mine.has(x));
+      return out;
+    }
+
+    // One id list knows a person by their person or by their tracker.
+    _advIds(p) { const s = this._hass.states[p]; return [p, ...((s && s.attributes.device_trackers) || [])]; }
+    _advHas(ids, p) { return this._advIds(p).some((x) => ids.includes(x)); }
+
+    // Whom there is to pick. Someone from another home isn't: they show through a clan. Anyone already picked stays
+    // in the list, also when they're hidden from the map now, so they can be taken out.
+    _advPeople(f, d) {
+      const st = this._hass.states;
+      const own = (p) => f.uid && ((st[p] && st[p].attributes.user_id === f.uid)
+        || (this._fl || []).some((m) => m.id === this._flMemberOf(p) && m.person && st[m.person] && st[m.person].attributes.user_id === f.uid));
+      const all = (this._everyone || []).filter((p) => !this._isRemote(p));
+      const known = new Set(all.flatMap((p) => this._advIds(p)));
+      for (const id of [...d.seeids, ...d.histids, ...d.drvids]) if (!known.has(id)) { known.add(id); all.push(id); }
+      return all.filter((p) => !own(p));
+    }
+
+    _advFormHtml() {
+      const f = this._form;
+      const head = `<div class="fh">${tr('Permission list')}</div>`;
+      const done = `<div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>`;
+      if (f.loading) return `<div class="form">${head}<div class="sub">${tr('Loading…')}</div></div>`;
+      if (f.err) return `<div class="form">${head}<div class="msg">${esc(f.err)}</div>${done}</div>`;
+      const logins = f.logins.filter((u) => !u.admin);
+      const tpls = f.templates.map((t) => {
+        const who = logins.filter((u) => u.template === t.id).map((u) => this._advName(u));
+        return `<div class="place advrow"><ha-icon icon="mdi:clipboard-list-outline"></ha-icon><div class="pn">${esc(t.name)}<div class="sub">${esc(this._permSummary(t.perms))}</div><div class="sub">${who.length ? esc(tr('Used by {names}', { names: who.join(', ') })) : tr('Nobody uses it yet')}</div></div>
+          <button class="btn small ghost" data-act="adv-tpl" data-id="${esc(t.id)}">${tr('Change')}</button></div>`;
+      }).join('');
+      const rows = logins.map((u) => {
+        const t = f.templates.find((x) => x.id === u.template), n = (u.own || []).length;
+        return `<div class="place advrow"><ha-icon icon="${u.phone ? 'mdi:account' : 'mdi:tablet-dashboard'}"></ha-icon><div class="pn">${esc(this._advName(u))}
+          <div class="sub"><b>${t ? esc(t.name) : tr('No template')}</b>${t && n ? ' + ' + tn(n, '{n} exception', '{n} exceptions') : ''}</div><div class="sub">${esc(this._permSummary(this._advOthers(u)))}</div></div>
+          <button class="btn small ghost" data-act="adv-login" data-uid="${esc(u.id)}">${tr('Change')}</button></div>`;
+      }).join('');
+      return `<div class="form">${head}
+        ${f.note ? `<div class="msg">${esc(f.note)}</div>` : ''}
+        <label class="f">${tr('Permission templates')}</label>
+        <div class="hint">${tr('Set up permissions once and give them to as many logins as you like. Change the template, and everyone who uses it changes too, except where you made an exception.')}</div>
+        ${tpls || `<div class="empty">${tr('No templates yet.')}</div>`}
+        <div class="row"><button class="btn small ghost" data-act="adv-new">${tr('+ New template')}</button></div>
+        <label class="f">${tr('Logins')}</label>
+        ${rows || `<div class="empty">${tr('No logins to set yet.')}</div>`}
+        <div class="hint">${tr("Admins always see everything, so they aren't listed.")}</div>
+        ${done}</div>`;
+    }
+
+    _advEditHtml() {
+      const f = this._form, { t, d, can } = this._advNow(f), who = f.uid ? this._advName(f.login) : '';
+      const opts = (o, v) => o.map(([k, l]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+      // A part of a template: read only, until it's made different for this login.
+      const part = (key, label, body) => `<div class="advpart ${t ? (can(key) ? 'own' : 'follows') : ''}"><div class="advh"><label class="f">${label}</label>
+        ${t ? `<label class="chk"><input type="checkbox" name="advown" value="${key}" ${can(key) ? 'checked' : ''}>${tr('Different for {name}', { name: esc(who) })}</label>` : ''}</div>${body}</div>`;
+      const pick = (key, name, o, v) => `<select class="in" name="${name}" ${can(key) ? '' : 'disabled'}>${opts(o, v)}</select>`;
+      const some = tr('Only the people I pick');
+      const homes = d.hist === 'all' && (d.other_homes || (this._clans || []).length);
+      const people = this._advPeople(f, d), st = this._hass.states;
+      const map = (p) => d.see === 'all' || this._advHas(d.seeids, p);
+      const hist = (p) => map(p) && (d.hist === 'all' || (d.hist === 'some' && this._advHas(d.histids, p)));
+      const drv = (p) => (d.drv === 'same' ? hist(p) : map(p) && (d.drv === 'all' || (d.drv === 'some' && this._advHas(d.drvids, p))));
+      const cell = (key, box, on, p, what) => {
+        const name = (st[p] && st[p].attributes.friendly_name) || p;
+        // Trips and driving need the map: a tick there puts them on the map too, where that can be picked here.
+        const open = box && can(key) && (key === 'see' || map(p) || (d.see === 'some' && can('see')));
+        return `<td>${open ? `<input type="checkbox" name="adv_${key}" value="${esc(p)}" aria-label="${esc(name + ', ' + what)}" ${on ? 'checked' : ''}>` : `<span class="${on ? 'y' : 'n'}" role="img" aria-label="${esc(name + ', ' + what + ': ' + (on ? tr('Yes') : tr('No')))}">${on ? '✓' : '–'}</span>`}</td>`;
+      };
+      const cols = [tr('On the map'), tr('Trips'), tr('Reports')];
+      const table = people.length ? `<table class="advtab"><thead><tr><th></th>${cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${people.map((p) =>
+        `<tr><th>${esc((st[p] && st[p].attributes.friendly_name) || p)}</th>${cell('see', d.see === 'some', map(p), p, cols[0])}${cell('history', d.hist === 'some', hist(p), p, cols[1])}${cell('driving', d.drv === 'some', drv(p), p, cols[2])}</tr>`).join('')}</tbody></table>`
+        : `<div class="empty">${tr('Nobody else to pick yet.')}</div>`;
+      const uses = f.tid ? f.back.logins.filter((u) => !u.admin && u.template === f.tid).map((u) => this._advName(u)) : [];
+      return `<div class="form">
+        <div class="fh">${f.uid ? tr('Permissions for {name}', { name: esc(who) }) : f.tid ? tr('Change template') : tr('New template')}</div>
+        ${f.uid ? `<label class="f">${tr('Template')}</label><select class="in" name="advtpl">${opts([['', tr('No template')], ...f.back.templates.map((x) => [x.id, x.name])], t ? t.id : '')}</select>
+        ${t ? `<div class="hint">${tr('{name} follows this template. Tick “Different for {name}” to make an exception: that part then stays as you set it, also when the template changes.', { name: esc(who) })}</div>` : ''}`
+        : `<label class="f">${tr('Name')}</label><input class="in" name="advname" maxlength="60" placeholder="${esc(tr('e.g. Friends, Grandparents'))}" value="${esc(f.name)}">
+        ${uses.length ? `<div class="hint">${tr('Saving also changes {names}, except where they have an exception.', { names: esc(uses.join(', ')) })}</div>` : ''}`}
+        ${part('see', tr('On the map'), pick('see', 'adv_seemode', [['all', tr('Everyone')], ['some', some]], d.see))}
+        ${part('history', tr('Trip history'), pick('history', 'adv_histmode', [['all', tr('Trips of everyone they can see')], ['some', some], ['own', tr('Only their own trips')], ['none', tr('No trip history')]], d.hist)
+          + (homes ? `<label class="chk"><input type="checkbox" name="adv_homes" ${d.other_homes ? 'checked' : ''} ${can('history') ? '' : 'disabled'}>${tr('Also trips of people from other homes in their clans')}</label>` : ''))}
+        ${part('driving', tr('Driving reports'), pick('driving', 'adv_drvmode', [['same', tr('Same as trip history')], ['all', tr('Everyone they can see')], ['some', some], ['own', tr('Only their own')], ['none', tr('No driving reports')]], d.drv)
+          + (d.drv !== 'same' && d.drv !== 'none' ? `<div class="hint">${tr("A driving report shows where each drive started and ended, also for someone whose trips they can't see.")}</div>` : ''))}
+        ${part('live', tr('Live'), `<label class="chk"><input type="checkbox" name="adv_live" ${d.live ? 'checked' : ''} ${can('live') ? '' : 'disabled'}>${tr('Can follow people live')}</label>`)}
+        <label class="f">${f.uid ? tr('What {name} can see', { name: esc(who) }) : tr('What they can see')}</label>
+        ${table}
+        <div class="hint">${tr('They can always see themselves.')} ${tr("Home Assistant itself still lets every login see where people are right now, so this isn't a locked door.")}</div>
+        ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="adv-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
+        ${f.tid ? `<div class="row"><button class="btn small ghost danger" data-act="adv-del">${this._confirm === 'advdel:' + f.tid ? tr('Tap again') : tr('Delete template')}</button></div>
+        ${uses.length ? `<div class="hint">${tr('If you delete it, {names} keep what they can see now.', { names: esc(uses.join(', ')) })}</div>` : ''}` : ''}
+      </div>`;
+    }
+
+    _advInput(t, e) {
+      const f = this._form, d = f.d;
+      if (t.name === 'advname') { f.name = t.value; return; }
+      if (e.type !== 'change' || f.saving) return;
+      f.err = null;
+      const now = this._advNow(f);
+      const set = (key, p, on) => { const ids = new Set(this._advIds(p)); d[key] = d[key].filter((x) => !ids.has(x)); if (on) d[key].push(p); };
+      if (t.name === 'advtpl') {
+        if (!t.value) f.d = now.d;  // no template any more: they keep what they had
+        f.tpl = t.value;
+      } else if (t.name === 'advown') {
+        // An exception starts from what the template says.
+        if (t.checked) { for (const k of ADV_KEYS[t.value]) d[k] = Array.isArray(now.d[k]) ? now.d[k].slice() : now.d[k]; f.own.push(t.value); } else f.own = f.own.filter((x) => x !== t.value);
+      } else if (t.name === 'adv_seemode') d.see = t.value;
+      else if (t.name === 'adv_histmode') { d.hist = t.value; if (t.value !== 'all') d.other_homes = false; } else if (t.name === 'adv_drvmode') d.drv = t.value;
+      else if (t.name === 'adv_homes') d.other_homes = t.checked;
+      else if (t.name === 'adv_live') d.live = t.checked;
+      else if (t.name === 'adv_see') {
+        set('seeids', t.value, t.checked);
+        if (!t.checked) { if (now.can('history')) set('histids', t.value, false); if (now.can('driving')) set('drvids', t.value, false); }
+      } else if (t.name === 'adv_history' || t.name === 'adv_driving') {
+        set(t.name === 'adv_history' ? 'histids' : 'drvids', t.value, t.checked);
+        if (t.checked && now.d.see === 'some' && !this._advHas(now.d.seeids, t.value)) set('seeids', t.value, true);
+      } else return;
+      const at = [t.name, t.value, t.type === 'checkbox'];
+      this._showForm();
+      const again = [...this._root.querySelectorAll('.side [name]')].find((x) => x.name === at[0] && (!at[2] || x.value === at[1]));
+      if (again) again.focus({ preventScroll: true });
+    }
+
+    _advErr(e) {
+      const known = { no_name: tr('Give it a name.'), name_taken: tr('There is already a template with that name.'), too_many: tr('You have the most templates there can be. Delete one first.'),
+        not_found: tr('That template was deleted. Go back and pick another one.'), no_login: tr("That login doesn't exist any more.") };
+      return known[e && e.code] || tr("Couldn't save: {err}", { err: errText(e) });
+    }
+
+    // Saved after they went back to the list: it shows what's saved, not what it was.
+    _advLate(f, r) {
+      Object.assign(f.back, r);
+      if (this._form === f.back) this._showForm();
+    }
+
+    async _advSave() {
+      const f = this._form;
+      if (!f || f.saving) return;
+      if (!f.uid && !f.name.trim()) { f.err = tr('Give it a name.'); return this._showForm(); }
+      f.saving = true;
+      f.err = null;
+      this._showForm();
+      try {
+        const now = this._advNow(f), perms = this._advPerms(now.d);
+        const r = this._advTake(await this._hass.callWS(f.uid
+          ? { type: 'clan_radar/access/set_advanced', user_id: f.uid, template: now.t ? now.t.id : null, own: now.t ? f.own : [], perms }
+          : { type: 'clan_radar/access/template_save', template: f.tid, name: f.name.trim(), perms }));
+        if (this._form !== f) return this._advLate(f, r);
+        this._form = { kind: 'adv', ...r, note: f.uid ? tr('Saved for {name}.', { name: this._advName(f.login) }) : tr('Saved {name}.', { name: f.name.trim() }) };
+      } catch (e) {
+        f.saving = false;
+        f.err = this._advErr(e);
+      }
+      if (this._form === f || (this._form && this._form.kind === 'adv')) this._showForm();
+    }
+
+    async _advDelete() {
+      const f = this._form, key = 'advdel:' + f.tid;
+      if (f.saving) return;
+      if (this._confirm !== key) {
+        this._confirm = key;
+        clearTimeout(this._confirmT);
+        this._confirmT = setTimeout(() => { this._confirm = null; if (this._form === f) this._showForm(); }, 4000);
+        return this._showForm();
+      }
+      this._confirm = null;
+      f.saving = true;
+      try {
+        const r = this._advTake(await this._hass.callWS({ type: 'clan_radar/access/template_delete', template: f.tid }));
+        if (this._form !== f) return this._advLate(f, r);
+        this._form = { kind: 'adv', ...r, note: tr('Deleted {name}.', { name: f.name }) };
+      } catch (e) {
+        f.saving = false;
+        f.err = this._advErr(e);
+      }
+      if (this._form === f || (this._form && this._form.kind === 'adv')) this._showForm();
     }
 
     _flAddFormHtml() {
@@ -6088,7 +6383,7 @@
       let html = `<button class="allback"><ha-icon icon="mdi:chevron-left"></ha-icon>${tr('Everyone')}</button>
         <div class="tphead">${this._avatar(pid, true)}<div><div class="nm">${tr("{name}'s trips", { name: esc(first) })}</div>${this._canHist(pid) ? `<div class="sub">${tn(trips.length, '{n} trip', '{n} trips')} · ${dist(total)} · ${range}</div>` : ''}</div></div>`
         + this._ciButtonHtml(pid)
-        + (this._flMemberOf(pid) && this._canHist(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
+        + (this._flMemberOf(pid) && this._canDrive(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + this._homeBoxHtml(pid)
         + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${this._flMemberOf(pid) ? `<button class="btn small ghost" data-act="photo-open" data-id="${esc(this._flMemberOf(pid))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${tr('Photo')}</button>` : ''}${this._flMemberOf(pid) && ((this._fl || []).find((x) => x.id === this._flMemberOf(pid)) || {}).picture ? `<button class="btn small ghost" data-act="photo-del" data-id="${esc(this._flMemberOf(pid))}">${tr('Clear photo')}</button>` : ''}${this._flMemberOf(pid) ? this._roleHtml(this._flMemberOf(pid)) : !this._isOwn(pid) && pid.startsWith('person.') ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
@@ -6171,7 +6466,9 @@
       const mb = this._root.querySelector('.mapbox');
       if (mb) mb.scrollIntoView({ behavior: 'smooth', block: 'start' });
       try {
-        const r = await this._trackAll(d.mid, Math.floor(dr.t0 - 60), Math.ceil(dr.t1 + 60));
+        // With a driving report but no trips (permission list), Home Assistant sends only where it started and ended.
+        const path = !pid || this._canHist(pid);
+        const r = path ? await this._trackAll(d.mid, Math.floor(dr.t0 - 60), Math.ceil(dr.t1 + 60)) : { fields: [], points: [] };
         const F = r.fields, iT = F.indexOf('tst'), iLa = F.indexOf('lat'), iLo = F.indexOf('lon'), iA = F.indexOf('acc'), iV = F.indexOf('vel');
         const pts = [];
         for (const row of r.points) {
@@ -6183,7 +6480,7 @@
         if (pts.length < 2 && dr.from && dr.to) pts.splice(0, pts.length, { t: dr.t0 * 1000, lat: dr.from.lat, lon: dr.from.lon }, { t: dr.t1 * 1000, lat: dr.to.lat, lon: dr.to.lon });
         sel.pts = pts;
         sel.trip = { t0: dr.t0 * 1000, t1: dr.t1 * 1000, pts, from: pts[0], to: pts[pts.length - 1], drive: true };
-        snapTrip(sel.trip).then((sn) => { if (sn && sn.coords && this._drvSel === sel) { sel.trip.snap = sn.coords; this._draw(false); } }).catch(() => {});
+        if (path) snapTrip(sel.trip).then((sn) => { if (sn && sn.coords && this._drvSel === sel) { sel.trip.snap = sn.coords; this._draw(false); } }).catch(() => {});
       } catch (e) {
         sel.err = (e && e.message) || 'error';
       }

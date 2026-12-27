@@ -54,6 +54,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🚶 **Walks and bike rides on iPhone** | Optional: a point about every 30 seconds on a walk or bike ride, instead of every few minutes. Uses more battery while they're out moving, so an admin turns it on and picks who it's for. [Guide](docs/walks-and-rides.md) |
 | 👶 **Kid accounts** | Kids are tracked but can't change Clan Radar's settings or receive the parents' safety alerts. Their Home Assistant login isn't changed. |
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
+| 📋 **Permission list** | Experimental, in test builds only: permission templates for several logins at once, with exceptions for one person. Pick whose trips and whose driving reports each login sees. [Guide](docs/permission-list.md) |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
 | 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any tracker you've added to Home Assistant with its own integration, like a Tile or the car. |
 | 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
@@ -248,6 +249,10 @@ whether they can follow someone live.
 **Wall displays and tablets:** a login without a phone (a wall display, a kitchen tablet, a login made for MQTT)
 is never shown on the map or in the People list, and it sees everything by default, like an admin, without being
 able to change anything. To limit one, use **Phones → Permissions for wall displays and other logins**. Details and limits are in [SECURITY.md](SECURITY.md#permissions-for-each-login).
+
+**Permission list (experimental, test builds only):** in **⋮ → Settings → Advanced**, an Admin can save a set of permissions
+as a template, give it to several logins and make exceptions for one of them. Trips and driving reports can be picked
+person by person there. See **[docs/permission-list.md](docs/permission-list.md)**.
 
 ## Clans
 

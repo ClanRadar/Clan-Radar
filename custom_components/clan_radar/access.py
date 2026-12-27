@@ -2,10 +2,17 @@
 
 Admins always see everything. For every other Home Assistant login an admin can choose:
   - see:     "all", or a list of the people they can see on the map (person.* or a Clan Radar tracker)
-  - history: "all" (trips of everyone they can see), "own" (only their own trips) or "none"
+  - history: "all" (trips of everyone they can see), "own" (only their own trips), "none", or a list of the people
+             whose trips they can see (Advanced only; those people must be on their map too)
+  - driving: driving reports, the same choices. Not there: they follow the trips, as they always did (Advanced only)
   - live:    whether tapping someone turns on live, high-accuracy tracking on that person's phone
   - other_homes: whether "all" trips also covers people from another home in the login's clans (clans.py).
              Off until an admin ticks it, also for logins that could already see everyone's trips here.
+
+Settings -> Advanced adds permission templates (#216): a named set that logins can follow, with exceptions per login.
+What a login may do is always the ready-made set stored under its own id, so these checks never have to look a template
+up: changing a template rewrites that set for everyone who follows it (save_template), and a deleted or missing template
+can't open anything.
 
 A login always sees itself. These rules are checked here, in Home Assistant, for every
 Clan Radar request, not just hidden in the card.
@@ -13,6 +20,8 @@ Clan Radar request, not just hidden in the card.
 
 from __future__ import annotations
 
+import re
+import secrets
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.auth.models import User
@@ -25,6 +34,13 @@ if TYPE_CHECKING:
 
 HISTORY_CHOICES = ("all", "own", "none")
 
+# What a login on a template can have its own choice for. "history" brings other_homes along: it's a part of it.
+PARTS = ("see", "history", "driving", "live")
+TEMPLATES = "access_templates"  # in the store: {id: {"name": ..., "perms": {...}}}
+MAX_TEMPLATES = 30
+NAME_MAX = 60
+_ENTITY = re.compile(r"^(person|device_tracker)\.[a-z0-9_]+")
+
 # Everyone who already had a login when permissions arrived keeps doing what they could before.
 FULL: dict[str, Any] = {"see": "all", "history": "all", "live": True, "other_homes": False}
 ADMIN: dict[str, Any] = {**FULL, "other_homes": True}
@@ -35,8 +51,14 @@ NEW_LOGIN: dict[str, Any] = {"see": "all", "history": "own", "live": False, "oth
 DISPLAY = FULL
 
 
+def _ids(value: list[Any]) -> list[str]:
+    return sorted({x for x in value if isinstance(x, str) and x})
+
+
 def clean(perms: dict[str, Any] | None) -> dict[str, Any]:
-    """Fill gaps and drop anything unexpected from a stored or submitted permission set."""
+    """Fill gaps and drop anything unexpected from a stored or submitted permission set.
+
+    "driving" is only in the result when an admin chose it: without it, driving reports follow the trips."""
     p = dict(NEW_LOGIN)
     if not perms:
         return p
@@ -44,9 +66,17 @@ def clean(perms: dict[str, Any] | None) -> dict[str, Any]:
     if see == "all":
         p["see"] = "all"
     elif isinstance(see, list):
-        p["see"] = sorted({str(x) for x in see if isinstance(x, str) and x})
-    if perms.get("history") in HISTORY_CHOICES:
-        p["history"] = perms["history"]
+        p["see"] = _ids(see)
+    history = perms.get("history")
+    if isinstance(history, list):
+        p["history"] = _ids(history)
+    elif history in HISTORY_CHOICES:
+        p["history"] = history
+    driving = perms.get("driving")
+    if isinstance(driving, list):
+        p["driving"] = _ids(driving)
+    elif driving is not None:
+        p["driving"] = driving if driving in HISTORY_CHOICES else "none"  # something unknown never opens them
     if "live" in perms:
         p["live"] = bool(perms["live"])
     # Part of "all": it never outlives an admin turning a login's trips down.
@@ -150,15 +180,152 @@ def can_see(fl: ClanRadar, user: User | None, mid: str) -> bool:
     return bool(member_keys(fl, mid) & set(p["see"]))
 
 
-def can_history(fl: ClanRadar, user: User | None, mid: str) -> bool:
-    p = perms_for(fl, user)
+def _allows(fl: ClanRadar, user: User | None, mid: str, choice: str | list[str]) -> bool:
     if is_own(fl, user, mid):
-        return p["history"] != "none"
-    return p["history"] == "all" and can_see(fl, user, mid)
+        return choice != "none"
+    if not can_see(fl, user, mid):
+        return False
+    if isinstance(choice, list):
+        return bool(member_keys(fl, mid) & set(choice))
+    return choice == "all"
+
+
+def can_history(fl: ClanRadar, user: User | None, mid: str) -> bool:
+    return _allows(fl, user, mid, perms_for(fl, user)["history"])
+
+
+def can_driving(fl: ClanRadar, user: User | None, mid: str) -> bool:
+    """Their driving report: the login's own choice for those, or else whoever's trips it may see."""
+    p = perms_for(fl, user)
+    return _allows(fl, user, mid, p.get("driving", p["history"]))
 
 
 def can_watch(fl: ClanRadar, user: User | None, mid: str) -> bool:
     return perms_for(fl, user)["live"] and can_see(fl, user, mid)
+
+
+# ---------- permission templates (Settings -> Advanced, #216) ----------
+class Refused(Exception):
+    """The code is what the card gets."""
+
+
+def templates(fl: ClanRadar) -> dict[str, dict[str, Any]]:
+    got = fl.data.get(TEMPLATES)
+    return got if isinstance(got, dict) else {}
+
+
+def is_advanced(entry: dict[str, Any] | None) -> bool:
+    """Set with something only Advanced can show and change: the plain Permissions form must leave it alone."""
+    if not entry:
+        return False
+    p = clean(entry)
+    return bool(entry.get("template")) or "driving" in p or isinstance(p["history"], list)
+
+
+def _own_parts(entry: dict[str, Any]) -> list[str]:
+    own = entry.get("own")
+    return [x for x in PARTS if isinstance(own, list) and x in own]
+
+
+def _on_map(fl: ClanRadar, perms: dict[str, Any]) -> dict[str, Any]:
+    """Only people on the map stay picked for trips and driving reports. A pick that does nothing now would be hidden in
+    the form, and come back by itself the day someone puts that person on the map."""
+    if perms["see"] == "all":
+        return perms
+    same = [member_keys(fl, mid) for mid in fl.members]
+    same += [{st.entity_id, *(st.attributes.get("device_trackers") or [])} for st in fl.hass.states.async_all("person")]
+    seen = set(perms["see"])
+    seen |= {x for keys in same if keys & seen for x in keys}
+    out = dict(perms)
+    for part in ("history", "driving"):
+        if isinstance(out.get(part), list):
+            out[part] = [x for x in out[part] if x in seen]
+    return out
+
+
+def _follow(fl: ClanRadar, template: dict[str, Any], tid: str, own: list[str], perms: dict[str, Any]) -> dict[str, Any]:
+    """The template's set, with the login's own choice for the parts in own."""
+    base, mine = clean(template["perms"]), clean(perms)
+    out: dict[str, Any] = {}
+    for part in PARTS:
+        src = mine if part in own else base
+        if part in src:
+            out[part] = src[part]
+        if part == "history":
+            out["other_homes"] = src["other_homes"]
+    return {**_on_map(fl, clean(out)), "template": tid, "own": [x for x in PARTS if x in own]}
+
+
+def check_perms(perms: dict[str, Any]) -> dict[str, Any]:
+    """A set sent by the card. Ids that can't be a person or tracker are refused, not stored."""
+    for part in ("see", "history", "driving"):
+        got = perms.get(part)
+        if isinstance(got, list) and not all(isinstance(x, str) and _ENTITY.fullmatch(x) for x in got):
+            raise Refused("bad_person")
+    return clean(perms)
+
+
+def save_template(fl: ClanRadar, tid: str | None, name: str, perms: dict[str, Any]) -> str:
+    """A new template, or new choices for one. Everyone who follows it changes with it, but for their exceptions."""
+    name = " ".join(name.split())[:NAME_MAX]
+    perms = _on_map(fl, check_perms(perms))
+    have = templates(fl)
+    if not name:
+        raise Refused("no_name")
+    if tid is not None and tid not in have:
+        raise Refused("not_found")
+    if any(t["name"].casefold() == name.casefold() for k, t in have.items() if k != tid):
+        raise Refused("name_taken")
+    if tid is None:
+        if len(have) >= MAX_TEMPLATES:
+            raise Refused("too_many")
+        tid = secrets.token_hex(4)
+    fl.data[TEMPLATES] = {**have, tid: {"name": name, "perms": perms}}
+    access = fl.data.setdefault("access", {})
+    for uid, entry in access.items():
+        if entry.get("template") == tid:
+            access[uid] = _follow(fl, fl.data[TEMPLATES][tid], tid, _own_parts(entry), entry)
+    return tid
+
+
+def delete_template(fl: ClanRadar, tid: str) -> None:
+    """Whoever follows it keeps exactly what they can do now, as their own choices."""
+    have = templates(fl)
+    if tid not in have:
+        raise Refused("not_found")
+    fl.data[TEMPLATES] = {k: t for k, t in have.items() if k != tid}
+    access = fl.data.setdefault("access", {})
+    for uid, entry in access.items():
+        if entry.get("template") == tid:
+            access[uid] = clean(entry)
+
+
+def set_advanced(fl: ClanRadar, uid: str, tid: str | None, own: list[str], perms: dict[str, Any]) -> dict[str, Any]:
+    """One login's choices from Advanced: a template with its exceptions, or no template and all its own."""
+    perms = check_perms(perms)
+    if tid is None:
+        entry = _on_map(fl, perms)
+    else:
+        have = templates(fl)
+        if tid not in have:
+            raise Refused("not_found")
+        entry = _follow(fl, have[tid], tid, own, perms)
+    fl.data.setdefault("access", {})[uid] = entry
+    return entry
+
+
+def forget_people(fl: ClanRadar, gone: set[str]) -> None:
+    """Someone was removed: take them out of every list, so a new person with the same name doesn't take their place."""
+    sets = [*fl.data.get("access", {}).values(), *(t["perms"] for t in templates(fl).values())]
+    for perms in sets:
+        for part in ("see", "history", "driving"):
+            if isinstance(perms.get(part), list):
+                perms[part] = [x for x in perms[part] if x not in gone]
+
+
+def list_templates(fl: ClanRadar) -> list[dict[str, Any]]:
+    out = [{"id": tid, "name": t["name"], "perms": clean(t["perms"])} for tid, t in templates(fl).items()]
+    return sorted(out, key=lambda t: t["name"].casefold())
 
 
 async def async_list_logins(fl: ClanRadar) -> list[dict[str, Any]]:
@@ -173,6 +340,7 @@ async def async_list_logins(fl: ClanRadar) -> list[dict[str, Any]]:
     for user in await fl.hass.auth.async_get_users():
         if user.system_generated or not user.is_active:
             continue
+        entry = stored.get(user.id) or {}
         out.append({
             "id": user.id,
             "name": user.name or "",
@@ -181,5 +349,8 @@ async def async_list_logins(fl: ClanRadar) -> list[dict[str, Any]]:
             "phone": has_phone(fl, user),
             "perms": perms_for(fl, user),
             "custom": user.id in stored,
+            "template": entry.get("template") if entry.get("template") in templates(fl) else None,
+            "own": _own_parts(entry),
+            "advanced": is_advanced(entry),
         })
     return sorted(out, key=lambda u: u["name"].lower())
