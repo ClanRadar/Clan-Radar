@@ -816,5 +816,6 @@
  "{n} locations are waiting": "{n} konum bekliyor",
  "{n} location couldn't be sent and was left out": "{n} konum gönderilemedi ve atlandı",
  "{n} locations couldn't be sent and were left out": "{n} konum gönderilemedi ve atlandı",
- "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Konum aktarma, yöneticiler için bir deneme: her yeni konumu kendi OwnTracks Recorder veya Dawarich sunucuna da aktar. Telefonlar yine yalnızca bir kez gönderir. ⋮ → Ayarlar → Gelişmiş yolunu aç. Bir yönetici ayarlayana kadar kapalıdır."
+ "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Konum aktarma, yöneticiler için bir deneme: her yeni konumu kendi OwnTracks Recorder veya Dawarich sunucuna da aktar. Telefonlar yine yalnızca bir kez gönderir. ⋮ → Ayarlar → Gelişmiş yolunu aç. Bir yönetici ayarlayana kadar kapalıdır.",
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Bir telefonun veya takip cihazının adı iki kez görünebiliyordu, örneğin Kaynak bölümünde. Artık bir kez görünüyor."
 }

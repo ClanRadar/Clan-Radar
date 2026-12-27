@@ -816,5 +816,6 @@
  "{n} locations are waiting": "{n} locaties wachten",
  "{n} location couldn't be sent and was left out": "{n} locatie kon niet worden gestuurd en is overgeslagen",
  "{n} locations couldn't be sent and were left out": "{n} locaties konden niet worden gestuurd en zijn overgeslagen",
- "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Locaties doorsturen, een experiment voor beheerders: stuur elke nieuwe locatie ook door naar je eigen OwnTracks Recorder of Dawarich. Telefoons sturen nog steeds maar één keer. Open ⋮ → Instellingen → Geavanceerd. Het staat uit tot een beheerder het instelt."
+ "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Locaties doorsturen, een experiment voor beheerders: stuur elke nieuwe locatie ook door naar je eigen OwnTracks Recorder of Dawarich. Telefoons sturen nog steeds maar één keer. Open ⋮ → Instellingen → Geavanceerd. Het staat uit tot een beheerder het instelt.",
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "De naam van een telefoon of tracker kon twee keer staan, bijvoorbeeld bij Bron. Nu staat hij er één keer."
 }

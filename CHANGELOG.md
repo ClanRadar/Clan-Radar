@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.9b30
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: a phone's or tracker's name could show twice (#215)**, like **Source: Home Assistant app · Sam's phone Sam's phone**.
+  Home Assistant puts the device's name in front of the tracker's own name, so when the two are the same, the name came
+  twice. It's now there once: under **Source**, in the lists where you pick a tracker, and in your own list of phones for alerts.
+- Only how the name is shown has changed. You don't have to do or rename anything.
+
 ## 0.9.9b29
 > [!NOTE]
 > **Test build, not released.**

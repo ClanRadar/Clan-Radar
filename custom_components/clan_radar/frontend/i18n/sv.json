@@ -816,5 +816,6 @@
  "{n} locations are waiting": "{n} platser väntar",
  "{n} location couldn't be sent and was left out": "{n} plats kunde inte skickas och utelämnades",
  "{n} locations couldn't be sent and were left out": "{n} platser kunde inte skickas och utelämnades",
- "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Vidarebefordran av platser, ett experiment för administratörer: skicka även varje ny plats vidare till din egen OwnTracks Recorder eller Dawarich. Telefonerna skickar fortfarande bara en gång. Öppna ⋮ → Inställningar → Avancerat. Det är av tills en administratör ställer in det."
+ "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Vidarebefordran av platser, ett experiment för administratörer: skicka även varje ny plats vidare till din egen OwnTracks Recorder eller Dawarich. Telefonerna skickar fortfarande bara en gång. Öppna ⋮ → Inställningar → Avancerat. Det är av tills en administratör ställer in det.",
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Namnet på en telefon eller spårare kunde visas två gånger, till exempel under Källa. Nu visas det bara en gång."
 }

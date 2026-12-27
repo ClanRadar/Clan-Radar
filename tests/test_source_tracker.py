@@ -29,3 +29,10 @@ def test_what_to_do_is_in_the_card_in_every_language():
         for t in texts:
             assert words.get(t, t) != t, f"{f.stem}: {t}"
             assert "House keys" not in t or "House keys" in words[t], f.stem
+
+
+def test_the_name_once_fix_is_in_the_card_in_every_language():
+    js = (FRONTEND / "clan-radar.js").read_text(encoding="utf-8")
+    text = json.loads('"' + re.search(r"\['0\.9\.8\.21', \['([^']+)'\]\],", js).group(1) + '"')
+    for f in (FRONTEND / "i18n").glob("*.json"):
+        assert json.loads(f.read_text(encoding="utf-8")).get(text, text) != text, f.stem
