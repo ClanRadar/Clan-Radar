@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.27  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.28  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.27';
+  const CARD_VER = '2.30.28';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -21,12 +21,14 @@
   const SRC = new Proxy(SRC_EN, { get: (o, k) => (o[k] == null ? undefined : tr(o[k])) });
   const SRC_ICON = { owntracks: 'mdi:lock', findmy: 'mdi:apple', google: 'mdi:google-maps', app: 'mdi:home-assistant', other: 'mdi:crosshairs-gps' };
   const GMAPS_GUIDE = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/google-maps.md';
+  const FORWARD_GUIDE = 'https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/forward-locations.md';
   const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b28';
+  const NEW_VERSION = '0.9.9b29';
   const NEW_IN = [
+    'Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open \u22ee \u2192 Settings \u2192 Advanced. It\u2019s off until an admin sets it up.',
     'Permission list, an experiment for admins: set up permissions once as a template, give it to several logins, and make exceptions for one person. Trips and driving reports can be picked per person. Open \u22ee \u2192 Settings \u2192 Advanced. Nothing changes until you use it.',
     'Someone shows as home but isn\u2019t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings \u2192 People, tap them, remove that tracker and tap Save.',
     "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.",
@@ -2138,6 +2140,10 @@
       if (geoOwn && isDown('geocoder')) {
         out.push([tr("Your address server isn't answering"), tr("Street names are missing until it's back. Nothing is sent to the public lookup instead.")]);
       }
+      // Location forwarding: one of their own servers hasn't taken anything for an hour.
+      for (const id of (this._fwd && this._fwd.down) || []) {
+        out.push([tr("Location forwarding isn't working"), tr("{server} hasn't taken locations for over an hour. They wait in Clan Radar. See Settings → Advanced.", { server: this._fwdName(id) })]);
+      }
       return out;
     }
 
@@ -2166,6 +2172,7 @@
         ${row(tr('Language'), '', sel('lang', langs))}
         <div class="row" style="margin-top:14px"><button class="btn small ghost" data-act="pref-reset">${tr('Reset to defaults')}</button></div>
         ${this._privateHtml()}
+        ${this._fwdMeHtml()}
         ${this._homeUpdHtml()}
         ${this._walksHtml()}
         ${this._ciSettingsHtml()}
@@ -2180,7 +2187,7 @@
       const on = !!privateMode, admin = this._isAdmin();
       const ctl = admin ? `<input type="checkbox" data-private aria-label="${esc(tr('Private mode'))}" ${on ? 'checked' : ''}>` : `<b>${on ? tr('On') : tr('Off')}</b>`;
       return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Private mode (whole family)')}</div></div>
-        <div class="pref"><label>${tr('Private mode')}<span class="d">${tr('Never send a location to public road and address services.')}${admin ? '' : ' ' + tr('Set by your Home Assistant admin for the whole family.')}</span></label>${ctl}</div>
+        <div class="pref"><label>${tr('Private mode')}<span class="d">${tr('Never send a location to public road and address services.')}${on && this._fwd && this._fwd.outside ? ' ' + tr('Location forwarding to a server outside your home is paused.') : ''}${admin ? '' : ' ' + tr('Set by your Home Assistant admin for the whole family.')}</span></label>${ctl}</div>
         ${this._privMsg ? `<div class="msg">${esc(this._privMsg)}</div>` : ''}`;
     }
 
@@ -2191,6 +2198,7 @@
         <div>${tr("Clan Radar will stop sending your family's locations to the public services that draw trips along roads and look up addresses. This is for the whole family:")}</div>
         <ul>${ownRoads ? `<li>${tr("Trip lines and the drive home keep working, because you use your own road server.")}</li>` : `<li>${tr('Trips are drawn as the phone recorded them, so corners can look cut off.')}</li><li>${tr("Drive time and miles home by road aren't shown.")}</li>`}
         <li>${own ? tr('Street names keep working, because you use your own address server.') : tr("Street names aren't looked up, and you can't search for an address. Saved places still show their names.")}</li></ul>
+        ${this._fwd && this._fwd.outside ? `<div>${tr('Location forwarding to a server outside your home is paused.')}</div>` : ''}
         <div>${tr('Map pictures still come from public map companies, which can see the area you look at. Notifications still go through Apple or Google.')}</div>
         <div style="margin-top:8px">${tr('You can turn it off again here any time.')}</div>`,
       { yes: tr('OK'), no: tr('Cancel') }, (ok) => {
@@ -3114,7 +3122,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._amAdmin = !!r.admin; this._myRole = r.role || null; if (r.admin && !WEB_PORTAL) this._loadRoles(); this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._srcNames = r.source_names || {}; this._homeUpd = r.home_updates || null; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._amAdmin = !!r.admin; this._myRole = r.role || null; if (r.admin && !WEB_PORTAL) this._loadRoles(); this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._srcNames = r.source_names || {}; this._homeUpd = r.home_updates || null; this._fwd = r.forward || null; this._fwdMe = r.forward_me || []; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -4503,7 +4511,7 @@
       if (!this._form) { this._drawPreview(); this._sig = ''; this._update(); return; }
       const k = this._form.kind;
       side.innerHTML = k === 'addr' ? this._addrFormHtml() : k === 'color' ? this._colorFormHtml() : k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
-        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'adv' ? this._advFormHtml() : k === 'advedit' ? this._advEditHtml() : k === 'rename' ? this._renameFormHtml() : this._placeFormHtml();
+        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'adv' ? this._advFormHtml() : k === 'advedit' ? this._advEditHtml() : k === 'fwd' ? this._fwdFormHtml() : k === 'fwdedit' ? this._fwdEditHtml() : k === 'rename' ? this._renameFormHtml() : this._placeFormHtml();
       this._drawPreview();
     }
 
@@ -4582,6 +4590,7 @@
       if (t.name === 'speedmph') { this._speedDraft = t.value; return; }
       if (!f || !t.name) return;
       if (f.kind === 'advedit') return this._advInput(t, e);
+      if (f.kind === 'fwdedit') return this._fwdInput(t, e);
       if (t.name === 'notify') {
         f.notify = t.checked ? [...new Set([...f.notify, t.value])] : f.notify.filter((x) => x !== t.value);
         return;
@@ -4740,6 +4749,11 @@
       if (act === 'adv-login' && f) { const u = f.logins.find((x) => x.id === el.dataset.uid); if (u) this._advEditLogin(f, u); return this._showForm(); }
       if (act === 'adv-save') return this._advSave();
       if (act === 'adv-del' && f) return this._advDelete();
+      if (act === 'fwd-open') return this._advAsk(null, true);
+      if (act === 'fwd-edit' && f) return this._fwdEdit(f, el.dataset.id);
+      if (act === 'fwd-retry' && f) return this._fwdRetry(f);
+      if (act === 'fwd-save') return this._fwdSave();
+      if (act === 'fwd-del' && f) return this._fwdDelete();
       if (act === 'login-connect') {
         const pid = el.dataset.pid, uid = el.dataset.uid;
         if (this._confirm !== 'login:' + uid) {
@@ -5870,17 +5884,18 @@
     _advSettingsHtml() {
       if (WEB_PORTAL || !this._isAdmin()) return '';
       return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('Advanced')}</div></div>
-        <div class="pref"><label>${tr('Permission list')}<span class="d">${tr('Experimental. Permission templates, with exceptions for each login.')}</span></label><button class="btn small ghost" data-act="adv-open"><ha-icon icon="mdi:flask-outline"></ha-icon>${tr('Open')}</button></div>`;
+        <div class="pref"><label>${tr('Permission list')}<span class="d">${tr('Experimental. Permission templates, with exceptions for each login.')}</span></label><button class="btn small ghost" data-act="adv-open"><ha-icon icon="mdi:flask-outline"></ha-icon>${tr('Open')}</button></div>
+        ${this._fwd ? `<div class="pref"><label>${tr('Location forwarding')}<span class="d">${tr('Experimental. Pass new locations on to your own OwnTracks Recorder or Dawarich.')} <b>${this._fwd.on.length ? tr('On') : tr('Off')}</b></span></label><button class="btn small ghost" data-act="fwd-open"><ha-icon icon="mdi:flask-outline"></ha-icon>${tr('Open')}</button></div>` : ''}`;
     }
 
     // Shown every time, before anything in Advanced can be seen or changed.
-    _advAsk(uid) {
+    _advAsk(uid, fwd) {
       askBox('cr-advanced-ask', `<h2 id="t">⚠️ ${tr('Experimental features')}</h2>
         <div>${tr('Everything in Advanced is still being tested, and changes here can alter how Clan Radar works for your whole family.')}</div>
-        <ul><li>${tr('Someone could see more of the family than you meant, or stop seeing people they should.')}</li>
+        <ul><li>${fwd ? tr("Everywhere the people you pick go is then kept on the other server too. Deleting it in Clan Radar doesn't delete it there.") : tr('Someone could see more of the family than you meant, or stop seeing people they should.')}</li>
         <li>${tr("If you aren't sure what something does, leave it as it is.")}</li>
         <li>${tr('Nothing changes until you tap Save.')}</li></ul>`,
-      { yes: tr('Continue'), no: tr('Go back'), focusNo: true }, (ok) => { if (ok) this._openAdv(uid); });
+      { yes: tr('Continue'), no: tr('Go back'), focusNo: true }, (ok) => { if (ok) { if (fwd) this._openFwd(); else this._openAdv(uid); } });
     }
 
     _advTake(r) {
@@ -6118,6 +6133,205 @@
         f.err = this._advErr(e);
       }
       if (this._form === f || (this._form && this._form.kind === 'adv')) this._showForm();
+    }
+
+    /* ---------- location forwarding: Settings → Advanced (admins only, #178) ----------
+       Home Assistant sends the copies (forward.py) and checks everything here again. A saved login or key never comes
+       back to this card: it only hears that there is one. */
+    _fwdName(id) { return id === 'dawarich' ? 'Dawarich' : 'OwnTracks Recorder'; }
+
+    // Anyone whose own locations are passed on can see that, and where to.
+    _fwdMeHtml() {
+      const to = this._fwdMe || [];
+      return to.length ? `<div class="hint">📤 ${esc(tr('Your new locations are also sent to {servers}. An admin of your family set this up.', { servers: to.map((x) => this._fwdName(x)).join(' + ') }))}</div>` : '';
+    }
+
+    _fwdTake(r) {
+      if (!r || !Array.isArray(r.targets)) throw new Error(tr('Restart Home Assistant to finish the update, then try again.'));
+      return { targets: r.targets, days: r.max_days };
+    }
+
+    async _openFwd(note) {
+      const f = { kind: 'fwd', loading: true, targets: [], note: note || null };
+      this._form = f;
+      this._showForm();
+      try {
+        Object.assign(f, this._fwdTake(await this._hass.callWS({ type: 'clan_radar/forward/get' })));
+      } catch (e) { f.err = tr("Couldn't load this: {err}", { err: errText(e) }); }
+      f.loading = false;
+      if (this._form !== f) return;
+      this._showForm();
+      this._fwdLook(f, 3000);
+    }
+
+    // How it's going changes by itself: look again while the list is open.
+    _fwdLook(f, wait) {
+      clearTimeout(this._fwdT);
+      this._fwdT = setTimeout(async () => {
+        if (this._form !== f || !this.isConnected || f.err) return;
+        try {
+          const was = JSON.stringify(f.targets);
+          Object.assign(f, this._fwdTake(await this._hass.callWS({ type: 'clan_radar/forward/get' })));
+          if (this._form === f && JSON.stringify(f.targets) !== was) this._showForm();
+        } catch (e) { /* the next look may work */ }
+        if (this._form === f) this._fwdLook(f, 10000);
+      }, wait);
+    }
+
+    async _fwdRetry(f) {
+      try { await this._hass.callWS({ type: 'clan_radar/forward/retry' }); } catch (e) { f.note = errText(e); this._showForm(); }
+      this._fwdLook(f, 1500);
+    }
+
+    _fwdTrouble(id, code) {
+      const server = this._fwdName(id);
+      if (code === 'login') return id === 'dawarich' ? tr("Dawarich refuses this API key. Check the key, and that this person's account is active.") : tr('The server refuses the user name or password.');
+      if (code === 'certificate') return tr("The server's https certificate isn't valid.");
+      if (code === 'redirect' || code === 'not_this') return tr("Something answered, but it isn't {server}. Check the address.", { server });
+      if (code === 'busy') return tr('The server asks to slow down. The rest is sent later.');
+      if (code === 'refused') return tr('The server refuses the locations. Clan Radar tries again later.');
+      return tr("The server isn't answering. Clan Radar tries again later.");
+    }
+
+    _fwdFormHtml() {
+      const f = this._form;
+      const head = `<div class="fh">${tr('Location forwarding')}</div>`;
+      const done = `<div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div>`;
+      if (f.loading) return `<div class="form">${head}<div class="sub">${tr('Loading…')}</div></div>`;
+      if (f.err) return `<div class="form">${head}<div class="msg">${esc(f.err)}</div>${done}</div>`;
+      let trouble = false;
+      const rows = f.targets.map((s) => {
+        const on = s.on && !s.paused, who = s.people.filter((p) => p.picked);
+        const lines = !on ? '' : who.map((p) => {
+          const bits = [p.ok_at ? tr('last sent {when}', { when: ago(p.ok_at * 1000) }) : p.error ? '' : tr('nothing sent yet'),
+            p.waiting ? tn(p.waiting, '{n} location is waiting', '{n} locations are waiting') : ''].filter(Boolean);
+          if (p.error) trouble = true;
+          return `<div class="sub"><b>${esc(p.name)}</b>${bits.length ? ': ' + esc(bits.join(' · ')) : ''}</div>${p.error ? `<div class="msg">⚠️ ${esc(this._fwdTrouble(s.id, p.error))}</div>` : ''}`;
+        }).join('');
+        return `<div class="place advrow"><ha-icon icon="${s.id === 'dawarich' ? 'mdi:map-legend' : 'mdi:database-marker-outline'}"></ha-icon><div class="pn">${this._fwdName(s.id)}
+          <div class="sub">${!s.set_up ? tr('Not set up') : `${s.on ? tr('On') : tr('Off')} · ${esc(s.url)}`}</div>
+          ${s.paused ? `<div class="msg">${tr('Paused: private mode is on, and this server is outside your home.')}</div>` : ''}${lines}
+          ${s.dropped ? `<div class="msg">${esc(tn(s.dropped, "{n} location couldn't be sent and was left out", "{n} locations couldn't be sent and were left out"))}</div>` : ''}</div>
+          <button class="btn small ghost" data-act="fwd-edit" data-id="${s.id}">${s.set_up ? tr('Change') : tr('Set up')}</button></div>`;
+      }).join('');
+      return `<div class="form">${head}
+        ${f.note ? `<div class="msg">${esc(f.note)}</div>` : ''}
+        <div class="hint">${tr('Phones keep sending only to Clan Radar. It then sends a copy of each new location of the people you pick to your own server. Earlier history and people from other homes are never sent.')}</div>
+        ${rows}
+        ${trouble ? `<div class="row"><button class="btn small ghost" data-act="fwd-retry"><ha-icon icon="mdi:refresh"></ha-icon>${tr('Try now')}</button></div>` : ''}
+        <div class="hint">${tr("If the server is down, locations wait here for up to {n} days and are sent when it's back.", { n: f.days })} <a class="link" href="${FORWARD_GUIDE}" target="_blank" rel="noopener">${tr('How to set it up')}</a></div>
+        ${done}</div>`;
+    }
+
+    _fwdEdit(hub, id) {
+      const s = hub.targets.find((x) => x.id === id);
+      if (!s) return;
+      this._form = { kind: 'fwdedit', back: hub, id, was: s, url: s.url, on: s.set_up ? s.on : true, user: '', password: '', nologin: false,
+        people: s.people.map((p) => ({ ...p, key: '' })) };
+      this._showForm();
+    }
+
+    _fwdEditHtml() {
+      const f = this._form, s = f.was, daw = f.id === 'dawarich';
+      const people = f.people.map((p) => `<label class="chk"><input type="checkbox" name="fwdwho" value="${esc(p.id)}" ${p.picked ? 'checked' : ''}>${esc(p.name)}</label>
+        ${!p.picked ? '' : daw
+          ? `<input class="in" type="password" autocomplete="new-password" name="fwdkey" data-id="${esc(p.id)}" aria-label="${esc(tr('API key of {name}', { name: p.name }))}" placeholder="${esc(p.has_key ? tr('Saved. Leave empty to keep it.') : tr('API key of {name}', { name: p.name }))}" value="${esc(p.key)}">`
+          : `<input class="in" name="fwdas" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="64" data-id="${esc(p.id)}" aria-label="${esc(tr('Name of {name} in the Recorder', { name: p.name }))}" value="${esc(p.as || '')}">`}`).join('');
+      const keep = s.has_login ? tr('Saved. Leave empty to keep it.') : '';
+      return `<div class="form">
+        <div class="fh">${this._fwdName(f.id)}</div>
+        <label class="chk"><input type="checkbox" name="fwdon" ${f.on ? 'checked' : ''}>${tr('Pass new locations on')}</label>
+        <label class="f">${tr("The server's address")}</label>
+        <input class="in" name="fwdurl" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="${daw ? 'http://192.168.1.10:3000' : 'http://192.168.1.10:8083'}" value="${esc(f.url)}">
+        ${daw ? '' : `<label class="f">${tr('User name and password, only if the server asks for them')}</label>
+        ${f.nologin ? '' : `<input class="in" name="fwduser" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="${esc(tr('User name'))}" placeholder="${esc(keep || tr('User name'))}" value="${esc(f.user)}">
+        <input class="in" type="password" autocomplete="new-password" name="fwdpass" aria-label="${esc(tr('Password'))}" placeholder="${esc(keep || tr('Password'))}" value="${esc(f.password)}">`}
+        ${s.has_login ? `<label class="chk"><input type="checkbox" name="fwdnologin" ${f.nologin ? 'checked' : ''}>${tr('Remove the saved login')}</label>` : ''}`}
+        <label class="f">${tr('Whose locations')}</label>
+        <div class="hint">${daw ? tr("Each person needs their own Dawarich account. The API key is on that account's page in Dawarich.") : tr('Under each name you pick: the user name their locations get in the Recorder.')} ${tr('Tell the people you pick. They can also see it in their own Settings.')}</div>
+        ${people || `<div class="empty">${tr('Nobody else to pick yet.')}</div>`}
+        ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="fwd-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
+        ${s.set_up ? `<div class="row"><button class="btn small ghost danger" data-act="fwd-del">${this._confirm === 'fwddel:' + f.id ? tr('Tap again') : tr('Forget this server')}</button></div>
+        <div class="hint">${tr('That deletes its address, login and keys here, and what was still waiting. What the server already has stays there.')}</div>` : ''}
+      </div>`;
+    }
+
+    _fwdInput(t, e) {
+      const f = this._form, p = t.dataset.id && f.people.find((x) => x.id === t.dataset.id);
+      if (t.name === 'fwdurl') f.url = t.value;
+      else if (t.name === 'fwduser') f.user = t.value;
+      else if (t.name === 'fwdpass') f.password = t.value;
+      else if (t.name === 'fwdkey' && p) p.key = t.value;
+      else if (t.name === 'fwdas' && p) p.as = t.value;
+      else if (e.type === 'change' && t.name === 'fwdon') f.on = t.checked;
+      else if (e.type === 'change' && (t.name === 'fwdnologin' || t.name === 'fwdwho')) {
+        if (t.name === 'fwdnologin') f.nologin = t.checked;
+        else f.people.find((x) => x.id === t.value).picked = t.checked;
+        const name = t.name, value = t.value;
+        this._showForm();
+        const again = [...this._root.querySelectorAll('.side [name]')].find((x) => x.name === name && x.value === value);
+        if (again) again.focus({ preventScroll: true });
+      }
+    }
+
+    _fwdErr(e, f) {
+      const known = {
+        bad_address: tr("That isn't a server address. It should look like {url}.", { url: f.id === 'dawarich' ? 'http://192.168.1.10:3000' : 'http://192.168.1.10:8083' }),
+        needs_https: tr('This server is outside your home, so its address must start with https. Otherwise others could read along.'),
+        private_mode: tr('Private mode is on, so locations can only go to a server inside your home.'),
+        nobody: tr('Pick at least one person.'),
+        key_missing: tr('Type the API key of everyone you picked. When the server changes, they have to be typed again.'),
+        same_key: tr('Each person needs their own API key.'), same_name: tr('Each person needs their own name in the Recorder.'),
+        bad_name: tr('Use only letters, numbers, - and _ for the names in the Recorder.'), bad_key: tr("That doesn't look like an API key."),
+        bad_login: tr('Type both the user name and the password.'), login_again: tr('The server changed, so type the user name and password again.'),
+        unknown_command: tr('Restart Home Assistant to finish the update, then try again.'),
+      };
+      return known[e && e.code] || tr("Couldn't save: {err}", { err: errText(e) });
+    }
+
+    // One call that changes a server. Leaves the form on what's saved, and forgets what was typed.
+    async _fwdSend(f, msg, note) {
+      if (f.saving) return;
+      f.saving = true;
+      f.err = null;
+      this._showForm();
+      try {
+        const r = this._fwdTake(await this._hass.callWS(msg));
+        const on = r.targets.filter((x) => x.on);
+        this._fwd = { on: on.map((x) => x.id), outside: on.some((x) => x.outside), down: [] };
+        this._flAt = 0;
+        Object.assign(f.back, r, { note });
+        if (this._form === f) this._form = f.back;
+      } catch (e) {
+        f.saving = false;
+        f.err = this._fwdErr(e, f);
+      }
+      if (this._form === f || this._form === f.back) this._showForm();
+      if (this._form === f.back) this._fwdLook(f.back, 3000);
+    }
+
+    _fwdSave() {
+      const f = this._form;
+      if (!f || f.kind !== 'fwdedit') return;
+      const msg = { type: 'clan_radar/forward/set', target: f.id, on: f.on, url: f.url,
+        people: f.people.filter((p) => p.picked).map((p) => (f.id === 'dawarich' ? { id: p.id, ...(p.key.trim() ? { key: p.key.trim() } : {}) } : { id: p.id, as: p.as || '' })) };
+      if (f.nologin) msg.no_login = true;
+      else if (f.user || f.password) Object.assign(msg, { user: f.user, password: f.password });
+      return this._fwdSend(f, msg, tr('Saved {name}.', { name: this._fwdName(f.id) }));
+    }
+
+    _fwdDelete() {
+      const f = this._form, key = 'fwddel:' + f.id;
+      if (f.saving) return;
+      if (this._confirm !== key) {
+        this._confirm = key;
+        clearTimeout(this._confirmT);
+        this._confirmT = setTimeout(() => { this._confirm = null; if (this._form === f) this._showForm(); }, 4000);
+        return this._showForm();
+      }
+      this._confirm = null;
+      return this._fwdSend(f, { type: 'clan_radar/forward/remove', target: f.id }, tr('Deleted {name}.', { name: this._fwdName(f.id) }));
     }
 
     _flAddFormHtml() {

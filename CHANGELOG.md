@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.9.9b29
+> [!NOTE]
+> **Test build, not released.**
+
+### New: Location forwarding (experimental, #178)
+
+For Admins who run their own **OwnTracks Recorder** or **Dawarich**. Clan Radar can now pass new locations on to it, or to
+both. The phones keep sending to Clan Radar only, so it uses no extra battery. Suggested by IOTomGER.
+
+**To try it:** open the map, tap **⋮ → Settings**, scroll down to **Advanced** and tap **Open** next to
+**Location forwarding**. Then tap **Set up** next to your server, type its address and pick the people.
+
+- **It's off until an Admin turns it on**, and you choose whose locations go.
+- **Know what you're turning on:** that server then gets everywhere those people go and keeps it by its own rules. Deleting
+  something in Clan Radar doesn't delete it there. The people you pick can see it in their own **Settings**.
+- **Only new locations are sent.** Not your earlier history, and never people from another home in your clan.
+- **If the server is down,** locations wait in Home Assistant for up to 30 days and go out when it's back. Live tracking,
+  alerts and the crash check never wait for it.
+- **Dawarich needs an account and an API key for each person.**
+- A server outside your home needs an https address, and **Private mode** pauses it.
+- Tested with a stand-in server, not yet with a real Dawarich or Recorder. If you try it, please say how it goes in #178.
+
+Guide: [Location forwarding](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/forward-locations.md)
+
 ## 0.9.9b28
 > [!NOTE]
 > **Test build, not released.**

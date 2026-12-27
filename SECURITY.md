@@ -36,7 +36,7 @@ This page explains exactly where location data goes, who could see it, and what 
 - Removing a member immediately excludes them from new hosted requests and clears their explicit sharing selection. A new member with the same name must be selected again unless all current and future members were explicitly enabled. Retained history reserves the former member ID and is not assigned to a replacement. Previously downloaded data cannot be recalled.
 - The hosted service can read the authorized browser response (including name, coordinates, timestamps, battery, speed and permitted trip/driving data). HTTPS/WSS protects it during transport, but it is not end-to-end encrypted against the service. Coordinates are fetched on demand from Home Assistant; this repository cannot independently verify hosted-service logs, caching, retention, backups or deletion. Keep the household account and Home Assistant backups private.
 - The browser card avoids public precise route matching, drive-home lookup and address lookup regardless of the Private mode setting; map providers still receive the viewed map area.
-- **Private mode** (off by default) is an administrator-controlled setting that disables public road and address lookups in Home Assistant. It does not disable configured private geocoders or Valhalla routing, optional hosted connectivity or consented browser sharing. See [Private mode](docs/private-mode.md). Open cards refresh policy periodically; already sent requests and cached results cannot be recalled.
+- **Private mode** (off by default) is an administrator-controlled setting that disables public road and address lookups in Home Assistant, and pauses [location forwarding](#location-forwarding-to-your-own-server-test-builds) to a server outside the home. It does not disable configured private geocoders or Valhalla routing, location forwarding to a server inside the home, optional hosted connectivity or consented browser sharing. See [Private mode](docs/private-mode.md). Open cards refresh policy periodically; already sent requests and cached results cannot be recalled.
 
 ## Who can see a family member's location
 
@@ -115,6 +115,27 @@ A [clan](docs/clans.md) can include people from another home with its own Home A
   removing a home tells the other homes to delete it, and Clan Radar does, but it can't check another Home Assistant.
 - **At home:** people from another home are never Home Assistant entities. Only logins whose own person is in the clan
   see them, and their trips only once an admin allows **Also trips of people from other homes in their clans**.
+
+## Location forwarding to your own server (test builds)
+
+With the experimental [Location forwarding](docs/forward-locations.md) (**⋮ → Settings → Advanced**), Clan Radar sends a copy of
+new locations to an OwnTracks Recorder, a Dawarich, or both. It's off until an admin turns it on.
+
+- **What's sent:** each new location of the people the admin picks, from then on: coordinates, time, accuracy, height, speed,
+  direction, battery, whether the phone was on Wi-Fi or mobile data, the initials shown on the OwnTracks map, and the name
+  the admin typed. Together that's a full record of where they go. Never people from another home in a clan, earlier or
+  imported history, check-ins, saved places, addresses or Wi-Fi names.
+- **Who decides:** only an admin can see, change or turn it on. Everyone who is picked sees it in their own Settings.
+- **Where it goes:** straight from Home Assistant to the address the admin typed, never through the hosted relay. Outside
+  the home only over https with a valid certificate. Redirects aren't followed. A location is decrypted by Home Assistant
+  first, so the phone's end-to-end encryption ends there: the other server can read it.
+- **Inside the home over `http://`** the location, login and key cross your own network unencrypted.
+- **Logins and keys** are kept in Home Assistant's own storage (`.storage`), not encrypted, like most integrations do. Anyone with full
+  access to the Home Assistant files or backups can read them. They're never logged and never sent back to the card, and a
+  saved one is never used for another server than the one it was typed for.
+- **What waits:** the list of what still has to be sent holds who and when, not where. A location deleted in Clan Radar before
+  it's sent is never sent. Turning it off, no longer picking someone or removing them deletes what was waiting for them.
+- **What can't be undone:** the other server keeps what it already has, by its own rules.
 
 ## Outside services the map uses
 

@@ -58,14 +58,24 @@ class PointDB:
                 )"""
             )
             conn.execute("CREATE INDEX IF NOT EXISTS checkins_member_tst ON checkins(member, tst, id)")
+            # Location forwarding (forward.py): which stored points still have to go to which server. Never where they are.
+            conn.execute(
+                """CREATE TABLE IF NOT EXISTS forward_queue (
+                    target TEXT NOT NULL,
+                    member TEXT NOT NULL,
+                    tst INTEGER NOT NULL,
+                    PRIMARY KEY (target, member, tst)
+                ) WITHOUT ROWID"""
+            )
             # Saved before 0.9.8.14 refused them, an infinite position kept Clan Radar from starting (#190).
             conn.execute("DELETE FROM points WHERE NOT (lat BETWEEN -90 AND 90 AND lon BETWEEN -180 AND 180)")
             conn.commit()
             self._conn = conn
         return self._conn
 
-    def add(self, member: str, p: dict[str, Any]) -> bool:
-        """Insert a point; returns False if it was a duplicate."""
+    def add(self, member: str, p: dict[str, Any], forward_to: tuple[str, ...] = ()) -> bool:
+        """Insert a point; returns False if it was a duplicate. Together with it, in one go: that it still has to be
+        passed on to these servers (forward.py)."""
         with self._lock:
             cur = self._db().execute(
                 "INSERT OR IGNORE INTO points (member,"
@@ -73,8 +83,14 @@ class PointDB:
                 + ") VALUES (?" + ",?" * len(FIELDS) + ")",
                 (member, *(p.get(f) for f in FIELDS)),
             )
+            new = cur.rowcount > 0
+            if new and forward_to:
+                self._db().executemany(
+                    "INSERT OR IGNORE INTO forward_queue (target,member,tst) VALUES (?,?,?)",
+                    [(target, member, p["tst"]) for target in forward_to],
+                )
             self._db().commit()
-            return cur.rowcount > 0
+            return new
 
     def add_many(self, member: str, rows: list[dict[str, Any]]) -> int:
         """Insert many points at once; returns how many were new."""
@@ -179,6 +195,7 @@ class PointDB:
         with self._lock:
             self._db().execute("DELETE FROM points WHERE member=?", (member,))
             self._db().execute("DELETE FROM checkins WHERE member=?", (member,))
+            self._db().execute("DELETE FROM forward_queue WHERE member=?", (member,))
             self._db().commit()
 
     def prune(self, days: int) -> int:
@@ -188,6 +205,72 @@ class PointDB:
             self._db().execute("DELETE FROM checkins WHERE tst<?", (cutoff,))
             self._db().commit()
             return cur.rowcount
+
+    # ---------- location forwarding (forward.py) ----------
+    # Always read together with the points: one that was deleted here is never passed on afterwards.
+    _WAITING = " FROM forward_queue q JOIN points p ON p.member=q.member AND p.tst=q.tst"
+
+    def forward_next(self, target: str, member: str, after: int, limit: int) -> list[dict[str, Any]]:
+        """What still has to go to this server for this person, oldest first."""
+        with self._lock:
+            rows = self._db().execute(
+                "SELECT " + ",".join("p." + f for f in FIELDS) + self._WAITING
+                + " WHERE q.target=? AND q.member=? AND q.tst>? ORDER BY q.tst LIMIT ?",
+                (target, member, after, limit),
+            ).fetchall()
+        return [dict(zip(FIELDS, r)) for r in rows]
+
+    def forward_newest(self, target: str, member: str) -> dict[str, Any] | None:
+        with self._lock:
+            row = self._db().execute(
+                "SELECT " + ",".join("p." + f for f in FIELDS) + self._WAITING
+                + " WHERE q.target=? AND q.member=? ORDER BY q.tst DESC LIMIT 1",
+                (target, member),
+            ).fetchone()
+        return dict(zip(FIELDS, row)) if row else None
+
+    def forward_done(self, target: str, member: str, tsts: list[int]) -> None:
+        with self._lock:
+            self._db().executemany(
+                "DELETE FROM forward_queue WHERE target=? AND member=? AND tst=?", [(target, member, t) for t in tsts])
+            self._db().commit()
+
+    def forward_counts(self) -> dict[tuple[str, str], int]:
+        with self._lock:
+            rows = self._db().execute("SELECT q.target, q.member, COUNT(*)" + self._WAITING + " GROUP BY 1, 2").fetchall()
+        return {(r[0], r[1]): r[2] for r in rows}
+
+    def forward_keep(self, target: str, members: list[str]) -> None:
+        """Drop what waits for this server, except for these people."""
+        with self._lock:
+            self._db().execute(
+                "DELETE FROM forward_queue WHERE target=? AND member NOT IN (" + ",".join("?" * len(members)) + ")",
+                (target, *members),
+            )
+            self._db().commit()
+
+    def forward_prune(self, days: int, most: int) -> dict[str, int]:
+        """Drop what waited longer than this many days, what history no longer has, and the oldest when there are too
+        many. Returns how many never went out, per server."""
+        cutoff = int(time.time()) - days * 86400
+        lost: dict[str, int] = {}
+        with self._lock:
+            db = self._db()
+            before = dict(db.execute("SELECT target, COUNT(*) FROM forward_queue GROUP BY target").fetchall())
+            db.execute(
+                "DELETE FROM forward_queue WHERE tst<? OR NOT EXISTS"
+                " (SELECT 1 FROM points p WHERE p.member=forward_queue.member AND p.tst=forward_queue.tst)", (cutoff,))
+            total = db.execute("SELECT COUNT(*) FROM forward_queue").fetchone()[0]
+            if total > most:
+                db.execute(
+                    "DELETE FROM forward_queue WHERE (target,member,tst) IN"
+                    " (SELECT target,member,tst FROM forward_queue ORDER BY tst LIMIT ?)", (total - most,))
+            after = dict(db.execute("SELECT target, COUNT(*) FROM forward_queue GROUP BY target").fetchall())
+            db.commit()
+        for target, n in before.items():
+            if n > after.get(target, 0):
+                lost[target] = n - after.get(target, 0)
+        return lost
 
     def close(self) -> None:
         with self._lock:
