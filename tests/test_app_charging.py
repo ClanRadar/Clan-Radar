@@ -298,3 +298,22 @@ class _Api:
         @staticmethod
         def refresh(locate):
             """Nothing to fetch."""
+
+
+@pytest.mark.parametrize(("level", "status", "batt"), [
+    (0.0, "Unknown", None),          # what Apple sends when it doesn't know: not 0%
+    (0.0, None, None),
+    (0.0, "NotCharging", None),      # a phone that just reported its location isn't at 0%
+    (0.64, "Unknown", None),         # Apple itself isn't sure of this number
+    (0.64, "NotCharging", 64),
+    (0.64, "Charging", 64),
+    (1.0, "Charged", 100),
+    (None, "NotCharging", None),
+])
+def test_find_my_unknown_battery_isnt_zero(monkeypatch, level, status, batt):
+    device = {"id": "x", "batteryLevel": level, "batteryStatus": status,
+              "location": {"latitude": 41.4, "longitude": -82.2, "timeStamp": 1_700_000_000_000}}
+    monkeypatch.setattr(findmy, "_lib", lambda: (None, _Errors))
+    monkeypatch.setattr(findmy, "_iter_devices", lambda api: [device])
+    monkeypatch.setattr(findmy, "_data", lambda d: d)
+    assert findmy.locate(_Api, "x", False)["batt"] == batt
