@@ -619,5 +619,7 @@
  "It uses more battery while they're out moving.": "Det bruker mer batteri mens de er på vei.",
  "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS holdes på, som på en kjøretur. Hjemme sparer telefonen fortsatt batteri.",
  "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "De første 3 til 8 minuttene kan mangle: iPhonen må først merke at personen har dratt.",
- "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Det fungerer bare med OwnTracks på iPhone. Android-telefoner trenger det ikke: de melder seg allerede omtrent hvert 2. minutt underveis."
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Det fungerer bare med OwnTracks på iPhone. Android-telefoner trenger det ikke: de melder seg allerede omtrent hvert 2. minutt underveis.",
+ "Someone with more than one tracker could show as home when they’re out, with no way to see which tracker was used. Source now names it, like “Source: Tile · House keys”.": "En person med mer enn én sporer kunne vises som hjemme selv om personen var ute, uten at man så hvilken sporer som ble brukt. Kilde viser nå navnet, for eksempel «Kilde: Tile · House keys».",
+ "Someone shows as home but isn’t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings → People, tap them, remove that tracker and tap Save.": "Vises noen som hjemme uten å være det? Hvis Kilde viser en sporer som blir igjen hjemme, fjerner du den fra personen i Home Assistant: Innstillinger → Personer, trykk på personen, fjern sporeren og trykk på Lagre."
 }

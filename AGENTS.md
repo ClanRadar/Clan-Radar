@@ -129,6 +129,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   0.9.9b1, on main until 0.9.8.18).** The tests always put the tracker on the Home Assistant person too. *Check:* test a permission
   with every way someone can be set up, and when something new widens what "all" means (clans: other homes), logins that
   already had "all" don't get it by themselves.
+- **Two trackers of the same brand both read "Source: Tile", so nobody could tell which one put someone at home (0.9.8.18 and
+  0.9.8.19, #215, found by a user).** The label was only tried with one tracker per person. *Check:* anything that says where a
+  location comes from is tested with two trackers of the same kind on one person. `tests/test_source_tracker.py` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -229,6 +232,12 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-27: 0.9.8.20 on branch claude/project-thread-let2e0, from main: the People list's Source names the tracker when a person
+  has more than one (`_autoSource(id, true)`, #215). Card only. Which tracker counts is Home Assistant's own choice (the newest
+  `last_updated` of a person's GPS trackers), so the notes say how to take one off the person. The hint in the trips panel still
+  gives the brand only. Not tried with real Tiles. It goes to BETA-RELEASE right after this is merged; close #215 once 0.9.8.20 is
+  published.
 
 - 2026-12-26: 0.9.8.19, from main: the beta's `has_phone` rule (0.9.9b2), so a login linked only in Clan Radar isn't a
   family screen, and made-up names in a few comments and tests. Nothing else from the beta. BETA-RELEASE already has the

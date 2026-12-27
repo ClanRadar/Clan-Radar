@@ -619,5 +619,7 @@
  "It uses more battery while they're out moving.": "Spotřebuje více baterie, když jsou na cestě.",
  "GPS stays on, like on a drive. While they're at home, the phone keeps saving battery.": "GPS zůstane zapnutá jako při jízdě autem. Doma telefon dál šetří baterii.",
  "The first 3 to 8 minutes can be missing: the iPhone has to notice first that they've left.": "První 3 až 8 minut může chybět: iPhone musí nejdřív zjistit, že člověk odešel.",
- "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Funguje to jen s OwnTracks na iPhonu. Telefony s Androidem to nepotřebují: na cestě se už hlásí přibližně každé 2 minuty."
+ "It only works with OwnTracks on iPhone. Android phones don't need it: they already report about every 2 minutes on the way.": "Funguje to jen s OwnTracks na iPhonu. Telefony s Androidem to nepotřebují: na cestě se už hlásí přibližně každé 2 minuty.",
+ "Someone with more than one tracker could show as home when they’re out, with no way to see which tracker was used. Source now names it, like “Source: Tile · House keys”.": "Někdo s více lokátory mohl být zobrazen doma, i když byl pryč, a nebylo vidět, který lokátor se použil. Zdroj teď uvádí jeho název, třeba „Zdroj: Tile · House keys“.",
+ "Someone shows as home but isn’t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings → People, tap them, remove that tracker and tap Save.": "Někdo je zobrazen doma, ale není tam? Pokud Zdroj uvádí lokátor, který zůstává doma, odeber ho té osobě v Home Assistantu: Nastavení → Osoby, klepni na osobu, odeber lokátor a klepni na Uložit."
 }
