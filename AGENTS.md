@@ -195,7 +195,7 @@ on the family's own Home Assistant.
   - `manifest.json`: integration version.
   - `hub.py`: core logic (members, setup links, OwnTracks webhooks, live status).
   - `websocket_api.py`: commands the card calls (`clan_radar/...`).
-  - `access.py`: who can see what (see / history / live per login).
+  - `access.py`: who can see what (see / history / driving / live per login), and the permission list's templates.
   - `db.py`: point storage.
   - `movement.py`: Driving / Walking / Stopped, with stop-and-go traffic staying Driving. Has a JavaScript twin
     in the card (`labelMotion` / `motionNow`); keep them in step (`tests/test_movement.py` checks this).
@@ -280,6 +280,33 @@ People who turned on the Pre-release switch get these; everyone else stays on th
   `https://github.com/hurrell87/Clan-Radar/releases/new?tag=vX.Y.ZbN&target=BETA-RELEASE&prerelease=1&title=vX.Y.ZbN&body=<URL-encoded changelog section>`
 - **When it's ready for everyone:** drop the `bN`, open a pull request from `BETA-RELEASE` into `main`, and release from `main`.
 
+### "permission list" (beta only, #216)
+
+Jonathan's decision, Dec 27, 2026: permission templates with exceptions per login stay in the beta until the person who asked for
+them has tried them. **When he says to add "permission list" to `main`, bring only this feature over, not the rest of the beta.**
+
+- **What belongs to it:** commit `087135a` (everything `main` can use) and commit `417ba87` (people from other homes; `main` has no
+  clans, so leave it out), plus any later commit that says "Permission list". The version, CHANGELOG and `NEW_IN` are in a commit
+  of their own: write new ones for `main`.
+- **Files:** `access.py` (`clean`, `can_driving`, everything under "permission templates"), `websocket_api.py`
+  (`access/template_save`, `access/template_delete`, `access/set_advanced`, the refusal in `access/set`, `driving_report`), `hub.py`
+  (`forget_people` when someone is removed), the card (`askBox`, `_adv...`, `_canPart`, `_canDrive`, and the short notice in the
+  plain Permissions form), the texts in `frontend/i18n/`, `docs/permission-list.md`, README, SECURITY.md and
+  `tests/test_permission_templates.py`.
+- **How to bring it over:** cherry-pick `087135a` onto a new branch from `main`. Tried on Dec 27, 2026: git stops only in README.md, the
+  card and `websocket_api.py`, where the beta's lines sit next to roles and clans. Then:
+  - **Roles (beta only):** use `main`'s own admin check in place of `require_cr_admin`, and `user.is_admin` in place of
+    `access.is_admin(fl, user)`.
+  - **Clans (beta only):** leave out every `is_remote`, `_isRemote`, `_clans` and `other_homes`, in the code, the tests and the guide.
+    `_history_ok`, `_ID` and the `clans` command come along in the conflict: keep only `_ID`, and let `ws_driving` ask
+    `access.can_driving`.
+  - Git doesn't mark all of those, so search the changed files for each name. Then take "test builds only" out of README,
+    SECURITY.md and the guide.
+- **What `main` does without roles and clans:** the same screens and rules. Admins are Home Assistant's administrators, and there's
+  nobody from another home to allow.
+- **Rules to keep:** a login's stored set is always complete, so no check ever looks a template up. Trips and driving reports need
+  the map. Something unknown never opens anything. Deleting a template never shows more. The warning comes up every time.
+
 ## Writing style for anything users read
 
 Plain, short and friendly: written for parents, not engineers. Say what changed and what to tap, using the names
@@ -293,6 +320,13 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-27: 0.9.9b28, "permission list" (#216), from BETA-RELEASE: permission templates with exceptions per login under Settings →
+  Advanced, behind a warning. Beta only; what belongs to it and how to bring it to `main` is under '"permission list"' above. A
+  driving report for someone whose trips a login can't see leaves out where they braked or sped, but still says where each drive
+  started and ended. Left out on purpose: a default template for new logins, "everyone except" lists, following live per person.
+  Going back to 0.9.9b27: picked trips read as "own", and driving reports follow the trips again. Not tried in a real Home
+  Assistant, only with the tests and the real card on made-up data.
 
 - 2026-12-27: 0.9.9b27: main's 0.9.8.20 (Source names the tracker, #215, and lewisfab's Find My battery fix, #214)
   merged into BETA-RELEASE. A person from another home isn't

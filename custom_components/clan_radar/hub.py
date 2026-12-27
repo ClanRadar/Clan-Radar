@@ -1433,9 +1433,7 @@ class ClanRadar:
         self._zone_sync.pop(mid, None)
         m = self.members.pop(mid)
         gone -= {k for other in self.members for k in access.member_keys(self, other)}
-        for perms in self.data.get("access", {}).values():
-            if isinstance(perms.get("see"), list):
-                perms["see"] = [x for x in perms["see"] if x not in gone]
+        access.forget_people(self, gone)
         if (more := self.home_updates) and mid in more["members"]:
             self.data[home_updates.KEY] = {**more, "members": [x for x in more["members"] if x != mid]}
         if (more := self.walks) and mid in more["members"]:

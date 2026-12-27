@@ -29,7 +29,7 @@ def _fl(hass: HomeAssistant):
 def async_register_websocket(hass: HomeAssistant) -> None:
     for cmd in (
         ws_members, ws_track, ws_driving, ws_add, ws_update, ws_remove, ws_invite, ws_revoke, ws_watch,
-        ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
+        ws_access_list, ws_access_set, ws_access_set_advanced, ws_access_template_save, ws_access_template_delete, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_home_updates_set, ws_walks_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home, ws_roads_route,
         ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs, ws_clans, ws_picture,
         ws_roles, ws_role_set,
@@ -356,18 +356,19 @@ async def ws_roads_route(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 TRACK_PAGE = 20000  # points per page of clan_radar/track
 
 
-def _history_ok(fl, connection, msg) -> bool:
-    """Someone of this home the login may see the trips of, or someone from another home in a clan with them."""
+def _history_ok(fl, connection, msg, may: str = "can_history") -> bool:
+    """Someone of this home the login may see the trips of, or someone from another home in a clan with them.
+    may "can_driving": the same for their driving report."""
     mid = msg["member"]
     if fl is not None and fl.clans and fl.clans.is_remote(mid):
-        if fl.clans.can_history(connection.user, mid):
+        if getattr(fl.clans, may)(connection.user, mid):
             return True
         _not_allowed(connection, msg)
         return False
     if fl is None or mid not in fl.members:
         connection.send_error(msg["id"], "not_found", "Unknown member")
         return False
-    if not access.can_history(fl, connection.user, mid):
+    if not getattr(access, may)(fl, connection.user, mid):
         _not_allowed(connection, msg)
         return False
     return True
@@ -441,12 +442,18 @@ async def ws_clans(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
 async def ws_driving(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
     """Weekly driving report: totals, drives and events per week (see driving.py).
 
-    Built from location history, so it follows the same permission as the trip history.
+    Built from location history, so it follows the same permission as the trip history, unless an admin chose
+    something else for driving reports in Advanced.
     """
     fl = _fl(hass)
-    if not _history_ok(fl, connection, msg):
+    if not _history_ok(fl, connection, msg, "can_driving"):
         return
-    connection.send_result(msg["id"], await fl.async_driving_report(msg["member"], msg["weeks"]))
+    report = await fl.async_driving_report(msg["member"], msg["weeks"])
+    if not (fl.clans and fl.clans.is_remote(msg["member"])) and not access.can_history(fl, connection.user, msg["member"]):
+        # A driving report without the trips: what happened on a drive and when, but not where along the way.
+        for week in report["weeks"]:
+            week["events"] = [{**e, "lat": None, "lon": None} for e in week["events"]]
+    connection.send_result(msg["id"], report)
 
 
 @websocket_api.websocket_command({
@@ -566,7 +573,11 @@ async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
-    connection.send_result(msg["id"], {"logins": await access.async_list_logins(fl)})
+    connection.send_result(msg["id"], await _access_lists(fl))
+
+
+async def _access_lists(fl) -> dict[str, Any]:
+    return {"logins": await access.async_list_logins(fl), "templates": access.list_templates(fl)}
 
 
 async def _roles(fl) -> dict[str, str]:
@@ -639,12 +650,89 @@ async def ws_access_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     user = await hass.auth.async_get_user(msg["user_id"])
     if user is None or user.system_generated:
         return connection.send_error(msg["id"], "not_found", "Unknown login")
+    if access.is_advanced(fl.data.get("access", {}).get(user.id)):
+        # This form doesn't know templates, picked trips or driving reports: saving it would quietly drop them, and
+        # could show more than the admin chose. The card opens Advanced instead; an older page gets this.
+        return connection.send_error(
+            msg["id"], "advanced", "These permissions are set under Settings, Advanced. Refresh this page to change them there."
+        )
     # A page from before this choice leaves it out: keep what it was.
     other = msg.get("other_homes", access.perms_for(fl, user)["other_homes"] if not access.is_admin(fl, user) else False)
     perms = access.clean({"see": msg["see"], "history": msg["history"], "live": msg["live"], "other_homes": other})
     fl.data.setdefault("access", {})[user.id] = perms
     await fl.async_save()
     connection.send_result(msg["id"], {"user_id": user.id, "perms": perms})
+
+
+# ---------- permission templates (the card's Settings -> Advanced, #216) ----------
+_PICKED = vol.All([vol.All(str, vol.Length(max=255))], vol.Length(max=500))
+_WHOSE = vol.Any(vol.In(access.HISTORY_CHOICES), _PICKED)
+_PERMS = vol.Schema({
+    vol.Required("see"): vol.Any("all", _PICKED),
+    vol.Required("history"): _WHOSE,
+    vol.Optional("driving"): vol.Any(None, _WHOSE),
+    vol.Required("live"): bool,
+    vol.Optional("other_homes", default=False): bool,
+})
+
+
+async def _access_change(fl, connection, msg, change) -> None:
+    """Make one change to templates or a login, and answer with everything as it is now. Refused: nothing changed."""
+    try:
+        change()
+    except access.Refused as err:
+        return connection.send_error(msg["id"], str(err), str(err))
+    await fl.async_save()
+    connection.send_result(msg["id"], await _access_lists(fl))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/access/template_save",
+    vol.Optional("template"): vol.Any(None, _ID),
+    vol.Required("name"): vol.All(str, vol.Length(max=200)),
+    vol.Required("perms"): _PERMS,
+})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_access_template_save(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    await _access_change(fl, connection, msg, lambda: access.save_template(fl, msg.get("template"), msg["name"], msg["perms"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/access/template_delete",
+    vol.Required("template"): _ID,
+})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_access_template_delete(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    await _access_change(fl, connection, msg, lambda: access.delete_template(fl, msg["template"]))
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/access/set_advanced",
+    vol.Required("user_id"): str,
+    vol.Required("template"): vol.Any(None, _ID),
+    vol.Optional("own", default=list): [vol.In(access.PARTS)],
+    vol.Required("perms"): _PERMS,
+})
+@require_cr_admin
+@websocket_api.async_response
+async def ws_access_set_advanced(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    user = await hass.auth.async_get_user(msg["user_id"])
+    if user is None or user.system_generated:
+        return connection.send_error(msg["id"], "no_login", "Unknown login")
+    await _access_change(
+        fl, connection, msg, lambda: access.set_advanced(fl, user.id, msg["template"], msg["own"], msg["perms"])
+    )
 
 
 @websocket_api.websocket_command({

@@ -38,7 +38,7 @@ can't add someone, move someone or hide them.
 - People from another home are seen only by logins whose own person is in that clan. The rest of your home, and admins
   who aren't in the clan, don't see where they are.
 - Their trips are off until an admin allows them: tap the login → **Permissions** → **Also trips of people from other
-  homes in their clans**.
+  homes in their clans**. In the [permission list](permission-list.md) it's the same box, under **Trip history**.
 - Another home only gets your history from when it joined, plus where each person is now. Older trips stay home.
 - People from other homes are never Home Assistant entities, so automations and other logins can't read them.
 

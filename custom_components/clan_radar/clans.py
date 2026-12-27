@@ -308,6 +308,10 @@ class Clans:
         p = access.perms_for(self.fl, user)
         return self.can_view(user, pid) and p["history"] == "all" and p["other_homes"]
 
+    def can_driving(self, user: User | None, pid: str) -> bool:
+        """Their driving report: part of their trips, unless this login's driving reports were turned down."""
+        return self.can_history(user, pid) and access.perms_for(self.fl, user).get("driving", "all") == "all"
+
     # ---------- what the card gets ----------
     def card_info(self, user: User | None) -> dict[str, Any]:
         admin = self._admin(user)
