@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.28  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.29  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.28';
+  const CARD_VER = '2.29.29';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,8 +25,9 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.19';
+  const NEW_VERSION = '0.9.8.20';
   const NEW_IN = [
+    'Someone shows as home but isn\u2019t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings \u2192 People, tap them, remove that tracker and tap Save.',
     "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.",
     'The Phones list now says when a phone has gone quiet, like \u201cNo report for 4 hr\u201d, and when no battery level comes in.',
     'A tracker now goes by its real name, like \u201cSource: Life360\u201d, also for someone who came onto the map by themselves.',
@@ -99,6 +100,8 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.20', ['Someone with more than one tracker could show as home when they\u2019re out, with no way to see which tracker was used. Source now names it, like \u201cSource: Tile \u00b7 House keys\u201d.',
+      'Someone shows as home but isn\u2019t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings \u2192 People, tap them, remove that tracker and tap Save.']],
     ['0.9.8.19', ['Some logins without admin rights could see everyone\u2019s trips. They now see only their own, unless an admin allows more.']],
     ['0.9.8.18', ['One wrong GPS speed could set off the crash check, even indoors. It now needs a real drive first.', 'The speeding speed is kept exactly as you type it: 110 km/h no longer turns into 109. If yours shows one less, type it once more.',
       'The battery level and charging status of an Android phone lying still could be hours old. They now update about every 15 minutes, at no extra battery use.',
@@ -1291,6 +1294,7 @@
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
   .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.07);color:#d7e6f3}
   .chip ha-icon{--mdc-icon-size:14px}
+  .chip.srcc{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}.chip.srcc ha-icon{flex:none}
   .chip.moving{background:rgba(79,209,255,.22);color:#fff}.chip.low{background:rgba(255,90,90,.2);color:#ffb3b3}.chip.dim{color:#8aa3b8}
   .chip.go{background:rgba(79,209,255,.14);color:#4fd1ff}
   .chip.bad{background:rgba(255,90,90,.18);color:#ffb3b3}
@@ -5149,8 +5153,8 @@
           chips.push(`<span class="chip ${b <= 20 ? 'low' : ''}"><ha-icon icon="${ic}"></ha-icon>${b}%</span>`);
         }
         if (has) chips.push(`<span class="chip dim"><ha-icon icon="mdi:update"></ha-icon>${fls || (tState && tState.attributes.quiet) ? tr('last seen {ago}', { ago: ago(seenAt(ts)) }) : ago(seenAt(ts))}</span>`);
-        const auto = this._autoSource(id);
-        if (auto) chips.push(`<span class="chip dim"><ha-icon icon="mdi:crosshairs-gps"></ha-icon>${esc(tr('Source: {source}', { source: auto }))}</span>`);
+        const auto = this._autoSource(id, true);
+        if (auto) chips.push(`<span class="chip dim srcc"><ha-icon icon="mdi:crosshairs-gps"></ha-icon>${esc(tr('Source: {source}', { source: auto }))}</span>`);
         const rec = this._hist[id];
         if (rec && rec.ok) chips.push(`<span class="chip go"><ha-icon icon="mdi:routes"></ha-icon>${tn(rec.trips.length, '{n} trip', '{n} trips')} ›</span>`);
         // The Home Assistant app's own address, from whichever of the person's trackers has one (#20)
@@ -5448,10 +5452,13 @@
     }
 
     // On the map without anyone adding them in Clan Radar: a tracker that was already on their Home Assistant person.
-    _autoSource(pid) {
+    // `which` adds the tracker's own name when they have more than one, like two Tiles (#215).
+    _autoSource(pid, which) {
       if (WEB_PORTAL || !pid.startsWith('person.') || this._flMemberOf(pid) || (this._fl || []).some((m) => m.person === pid)) return null;
       const trk = this._trk(pid), st = trk && this._hass.states[trk];
-      return st && this._hass.states[pid].attributes.latitude != null ? this._srcName(trk, this._trackerKind(trk)) : null;
+      if (!st || this._hass.states[pid].attributes.latitude == null) return null;
+      const src = this._srcName(trk, this._trackerKind(trk)), own = st.attributes.friendly_name;
+      return which && own && own !== src && this._personTrackers(pid).length > 1 ? `${src} \u00b7 ${own}` : src;
     }
 
     _srcPickerHtml(f) {

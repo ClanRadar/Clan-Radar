@@ -183,7 +183,7 @@ from **Hidden from the map** at the bottom of the People list.
 tap the person as an admin and choose **Color**. Pick one of the colors shown or any color you like, then **Save**.
 It changes on every screen in the family. **Go back to the automatic color** undoes it.
 
-**Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. They can be on the map before you add them here; the card then shows where their location comes from, like **Source: Life360**. To show a tracker that isn't a person, like a car, list it under `trackers:`. Clan Radar's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a Clan Radar link.
+**Other trackers (Traccar, a car tracker, the Home Assistant app):** anyone with a Home Assistant person shows on the map using whatever trackers are assigned to that person under **Settings → People**, so a Traccar tracker works if you add it there. They can be on the map before you add them here; the card then shows where their location comes from, like **Source: Life360**, and which one if they have several, like **Source: Tile · House keys**. Only put trackers on a person that they really carry: one left at home can make them [show as home when they're out](docs/troubleshooting.md#someone-shows-as-home-but-theyre-out). To show a tracker that isn't a person, like a car, list it under `trackers:`. Clan Radar's own features (live mode, encryption, crash check, "No signal" vs "Phone dead") need a phone set up with a Clan Radar link.
 
 ## Add your family
 
@@ -397,6 +397,7 @@ See the **[troubleshooting and setup guide](docs/troubleshooting.md)**. The most
 
 - **Android says "External configuration loading is disabled":** turn on OwnTracks → Preferences → Remote Control → Allow external configuration, then tap the link again.
 - **Someone jumps between two spots on the map:** they still have a second tracker, usually the Home Assistant app's location sharing. Turn off that app's location sensors, or remove that tracker from their Home Assistant person.
+- **Someone shows as home, but they're out:** a second tracker, like a Tile, was left at home. Look at **Source** under their name, then take that tracker off them under **Settings → People** in Home Assistant. [Steps](docs/troubleshooting.md#someone-shows-as-home-but-theyre-out)
 - **iPhone updates are slow:** don't swipe OwnTracks closed, keep Background App Refresh on, and avoid Low Power Mode.
 - **Android stops reporting:** set OwnTracks battery use to **Unrestricted**.
 - **The card doesn't show or looks old after an update:** refresh the page, or in the phone app use Settings → Companion app → Troubleshooting (Debugging on iPhone) → Reset frontend cache, then close the app and open it again. From 0.9.1 the map does this by itself.
