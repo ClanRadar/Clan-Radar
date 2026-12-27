@@ -815,5 +815,6 @@
  "{n} location is waiting": "{n} position venter",
  "{n} locations are waiting": "{n} positioner venter",
  "{n} location couldn't be sent and was left out": "{n} position kunne ikke sendes og blev udeladt",
- "{n} locations couldn't be sent and were left out": "{n} positioner kunne ikke sendes og blev udeladt"
+ "{n} locations couldn't be sent and were left out": "{n} positioner kunne ikke sendes og blev udeladt",
+ "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Videresendelse af positioner, et eksperiment for administratorer: send også hver ny position videre til din egen OwnTracks Recorder eller Dawarich. Telefonerne sender stadig kun én gang. Åbn ⋮ → Indstillinger → Avanceret. Det er slået fra, indtil en administrator sætter det op."
 }

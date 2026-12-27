@@ -815,5 +815,6 @@
  "{n} location is waiting": "{n} poloha čeká",
  "{n} locations are waiting": "Čekající polohy: {n}",
  "{n} location couldn't be sent and was left out": "{n} polohu se nepodařilo odeslat a byla vynechána",
- "{n} locations couldn't be sent and were left out": "Vynechané polohy, které se nepodařilo odeslat: {n}"
+ "{n} locations couldn't be sent and were left out": "Vynechané polohy, které se nepodařilo odeslat: {n}",
+ "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Předávání poloh, experiment pro správce: předávej každou novou polohu také do vlastního OwnTracks Recorderu nebo Dawarichu. Telefony dál posílají jen jednou. Otevři ⋮ → Nastavení → Pokročilé. Je vypnuté, dokud ho správce nenastaví."
 }

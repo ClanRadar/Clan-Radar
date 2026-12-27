@@ -201,6 +201,7 @@ on the family's own Home Assistant.
     in the card (`labelMotion` / `motionNow`); keep them in step (`tests/test_movement.py` checks this).
   - `driving.py`: drives, speeding, hard braking, rapid acceleration (pure Python).
   - `safety.py`: crash detection.
+  - `forward.py`: location forwarding, a copy of new locations to the family's own OwnTracks Recorder or Dawarich.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.
   - `page.py`: the setup pages people open from their links.
@@ -307,6 +308,30 @@ them has tried them. **When he says to add "permission list" to `main`, bring on
 - **Rules to keep:** a login's stored set is always complete, so no check ever looks a template up. Trips and driving reports need
   the map. Something unknown never opens anything. Deleting a template never shows more. The warning comes up every time.
 
+### "location forwarding" (beta only, #178)
+
+Jonathan's decision, Dec 27, 2026: "Build it in the beta". Passing locations on to the family's own OwnTracks Recorder or Dawarich
+isn't for `main` until he says so. **Then bring only this feature over, not the rest of the beta.**
+
+- **What belongs to it:** commit `71ee652`, plus any later commit that starts with "Location forwarding". The version, CHANGELOG and
+  `NEW_IN` are in a commit of their own: write new ones for `main`.
+- **Files:** `forward.py`, `db.py` (the `forward_queue` table and `forward_...`), `hub.py` (`self.forward`, `_add_point_locked`),
+  `websocket_api.py` (`forward/get|set|remove|retry`, and `forward` and `forward_me` in `members`), the card (`_fwd...`), the texts in
+  `frontend/i18n/`, `docs/forward-locations.md`, `docs/private-mode.md`, README, SECURITY.md and `tests/test_forward.py`.
+- **Not in `main` yet:** the **Advanced** part of Settings and its warning come with "permission list". If that isn't in `main`,
+  bring over that part of the card too (`askBox` and the Advanced heading), or put the row somewhere else.
+- **Roles (beta only):** use `main`'s own admin check in place of `require_cr_admin`, and `user.is_admin` in place of
+  `access.is_admin(fl, user)`. **Clans (beta only):** nothing in `forward.py` needs them, because people from another home are never in
+  `hub.members`. Leave the clan test out, and the words about other homes in the guide, SECURITY.md and the card.
+- **Rules to keep:**
+  - Nothing waits for the other server: not the webhook's answer, live mode, alerts or the crash check.
+  - Only new locations, only of people of this home an admin picked. `add_many` (imports, clans) never queues anything.
+  - The queue says who and when, never where. Whatever is deleted in Clan Radar is never sent afterwards.
+  - A login or key is never in a log, an error, or an answer to the card, and never goes to another server than it was typed for. No
+    redirects. Outside the home only https. Private mode pauses servers outside the home.
+  - Only the answer that server really gives counts as taken, so a sign-in page can't swallow locations.
+- **Not tried with a real server.** The tests use a stand-in that answers the way their source code says.
+
 ## Writing style for anything users read
 
 Plain, short and friendly: written for parents, not engineers. Say what changed and what to tap, using the names
@@ -320,6 +345,11 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-27: 0.9.9b29, "location forwarding" (#178), from BETA-RELEASE: new locations can be passed on to the family's own OwnTracks
+  Recorder, Dawarich or both, under Settings → Advanced. Off by default, admins only. Beta only; the rules and how to bring it to
+  `main` are under '"location forwarding"' above. Left out on purpose: sending earlier history, one Dawarich account for several
+  people, a server with a certificate Home Assistant doesn't trust. Not tried with a real Recorder or Dawarich.
 
 - 2026-12-27: 0.9.9b28, "permission list" (#216), from BETA-RELEASE: permission templates with exceptions per login under Settings →
   Advanced, behind a warning. Beta only; what belongs to it and how to bring it to `main` is under '"permission list"' above. A

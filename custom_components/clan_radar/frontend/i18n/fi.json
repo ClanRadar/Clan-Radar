@@ -815,5 +815,6 @@
  "{n} location is waiting": "{n} sijainti odottaa",
  "{n} locations are waiting": "{n} sijaintia odottaa",
  "{n} location couldn't be sent and was left out": "{n} sijaintia ei voitu lähettää, ja se jätettiin pois",
- "{n} locations couldn't be sent and were left out": "{n} sijaintia ei voitu lähettää, ja ne jätettiin pois"
+ "{n} locations couldn't be sent and were left out": "{n} sijaintia ei voitu lähettää, ja ne jätettiin pois",
+ "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Sijaintien välitys, kokeilu ylläpitäjille: välitä jokainen uusi sijainti myös omaan OwnTracks Recorderiisi tai Dawarichiin. Puhelimet lähettävät edelleen vain kerran. Avaa ⋮ → Asetukset → Lisäasetukset. Se on pois päältä, kunnes ylläpitäjä määrittää sen."
 }

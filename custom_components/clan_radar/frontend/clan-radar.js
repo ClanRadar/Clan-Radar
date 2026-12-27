@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.27  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.28  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.27';
+  const CARD_VER = '2.30.28';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -26,8 +26,9 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b28';
+  const NEW_VERSION = '0.9.9b29';
   const NEW_IN = [
+    'Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open \u22ee \u2192 Settings \u2192 Advanced. It\u2019s off until an admin sets it up.',
     'Permission list, an experiment for admins: set up permissions once as a template, give it to several logins, and make exceptions for one person. Trips and driving reports can be picked per person. Open \u22ee \u2192 Settings \u2192 Advanced. Nothing changes until you use it.',
     'Someone shows as home but isn\u2019t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings \u2192 People, tap them, remove that tracker and tap Save.',
     "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.",

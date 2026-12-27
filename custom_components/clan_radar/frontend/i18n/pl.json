@@ -815,5 +815,6 @@
  "{n} location is waiting": "{n} lokalizacja czeka",
  "{n} locations are waiting": "Czekające lokalizacje: {n}",
  "{n} location couldn't be sent and was left out": "{n} lokalizacji nie udało się wysłać i została pominięta",
- "{n} locations couldn't be sent and were left out": "Pominięte lokalizacje, których nie udało się wysłać: {n}"
+ "{n} locations couldn't be sent and were left out": "Pominięte lokalizacje, których nie udało się wysłać: {n}",
+ "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Przekazywanie lokalizacji, eksperyment dla administratorów: przekazuj każdą nową lokalizację także do własnego OwnTracks Recorder lub Dawarich. Telefony nadal wysyłają tylko raz. Otwórz ⋮ → Ustawienia → Zaawansowane. Jest wyłączone, dopóki administrator tego nie ustawi."
 }
