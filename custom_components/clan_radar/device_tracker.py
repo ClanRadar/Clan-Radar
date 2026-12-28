@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import time
 from typing import Any
 
 from homeassistant.components import zone
 from homeassistant.components.device_tracker import SourceType, TrackerEntity
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -18,6 +20,9 @@ from .hub import KMH_TO_MPH, ClanRadar, member_device_info
 
 # How far apart (metres, on top of both accuracies) two trackers must be before they count as disagreeing.
 APART_M = 200
+# After a restart, a person's other tracker can take a while to come back. Until it does, or this long (seconds),
+# it counts as being where it was last seen.
+SETTLE_SECONDS = 300
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -39,6 +44,8 @@ class MemberTracker(TrackerEntity):
     def __init__(self, fl: ClanRadar, mid: str) -> None:
         self._fl = fl
         self._mid = mid
+        self._waiting = False  # just added, and another tracker is newer: no position until ours is
+        self._settled_at = 0.0
         self._attr_unique_id = f"{DOMAIN}_{mid}"
         self.entity_id = f"device_tracker.{DOMAIN}_{mid}"
         self._attr_device_info = member_device_info(fl.members[mid])
@@ -59,12 +66,12 @@ class MemberTracker(TrackerEntity):
     # them at the neighbours' (hub.pin). Moving, the newest reading as before.
     @property
     def latitude(self) -> float | None:
-        pin = self._fl.pin(self._mid)
+        pin = None if self._waiting else self._fl.pin(self._mid)
         return pin["lat"] if pin else None
 
     @property
     def longitude(self) -> float | None:
-        pin = self._fl.pin(self._mid)
+        pin = None if self._waiting else self._fl.pin(self._mid)
         return pin["lon"] if pin else None
 
     @property
@@ -135,6 +142,13 @@ class MemberTracker(TrackerEntity):
         self.async_on_remove(
             async_dispatcher_connect(self.hass, SIGNAL_MEMBER_UPDATED.format(self._mid), self._update)
         )
+        # Home Assistant writes the tracker right after this, and the person goes with whichever was written last. While
+        # a phone was still catching up, a restart put someone who was home back on the road like that. So with a newer
+        # tracker around, this one starts as "unknown", which the person skips.
+        self._settled_at = time.time() + SETTLE_SECONDS
+        if self._overtaken():
+            self._waiting = True
+            self._fl.held.add(self._mid)
 
     @callback
     def _update(self) -> None:
@@ -144,6 +158,7 @@ class MemberTracker(TrackerEntity):
         if self._overtaken():
             self._fl.held.add(self._mid)  # the card shows the live status from member_info meanwhile
             return
+        self._waiting = False
         self._fl.held.discard(self._mid)
         self.async_write_ha_state()
 
@@ -163,21 +178,29 @@ class MemberTracker(TrackerEntity):
             if self.entity_id not in trackers:
                 continue
             for trk in trackers:
-                st = self.hass.states.get(trk) if trk != self.entity_id else None
-                if st is None or st.attributes.get("source_type") != SourceType.GPS:
+                if trk == self.entity_id:
                     continue
-                lat, lon = st.attributes.get("latitude"), st.attributes.get("longitude")
-                if lat is None or lon is None:
-                    continue
-                # Only a change of position counts. A restart or reload writes the old one again with a new time.
-                seen = self._fl.other_seen.get(trk)
-                if seen is None or seen[:2] != (lat, lon):
-                    at = st.last_updated.timestamp() if seen else 0.0
-                    seen = self._fl.other_seen[trk] = (lat, lon, at)
+                st = self.hass.states.get(trk)
+                if st is None or st.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                    # Not back yet after a restart. Later on it's simply gone, and then it holds nobody back.
+                    seen = self._fl.other_seen.get(trk) if time.time() < self._settled_at else None
+                    if seen is None:
+                        continue
+                    lat, lon, other_acc = seen[0], seen[1], 0.0
+                else:
+                    lat, lon = st.attributes.get("latitude"), st.attributes.get("longitude")
+                    if st.attributes.get("source_type") != SourceType.GPS or lat is None or lon is None:
+                        continue
+                    other_acc = float(st.attributes.get("gps_accuracy") or 0)
+                    # Only a change of position counts. A restart or reload writes the old one again with a new time.
+                    seen = self._fl.other_seen.get(trk)
+                    if seen is None or seen[:2] != (lat, lon):
+                        at = st.last_updated.timestamp() if seen else 0.0
+                        seen = self._fl.other_seen[trk] = (lat, lon, at)
+                        self._fl.async_save_other_seen()
                 if p is None or seen[2] <= p["tst"]:
                     continue
                 apart = distance(p["lat"], p["lon"], lat, lon)
-                other_acc = float(st.attributes.get("gps_accuracy") or 0)
                 slack = APART_M + float(p.get("acc") or 0) + other_acc
                 moved = moved or (apart is not None and apart > slack)
                 # Arriving, OwnTracks often sends the last minutes of the drive after the app saw the arrival: just
