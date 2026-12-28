@@ -39,7 +39,7 @@ import aiohttp
 from aiohttp import web
 
 from homeassistant.auth.models import User
-from homeassistant.components import webhook
+from homeassistant.components import webhook, zone
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_time_interval
@@ -985,12 +985,17 @@ class Clans:
         fl = self.fl
         info = fl.member_info(mid)
         st = self.hass.states.get(access.tracker_id(fl, mid))
-        place = st.state if st and st.state not in ("unknown", "unavailable") else "not_home"
+        pin, place = fl.pin(mid), "not_home"
+        if st and st.state not in ("unknown", "unavailable"):
+            place = st.state
+        elif pin and (at := zone.async_active_zone(self.hass, pin["lat"], pin["lon"], int(pin.get("acc") or 0))):
+            # Their tracker waits for a newer position after a restart (device_tracker.py). The pin that's sent doesn't.
+            place = "home" if at.entity_id == zone.ENTITY_ID_HOME else at.name
         dh = fl.drive.get(mid) or {}
         return {
             "status": info.get("status"), "motion": info.get("motion"), "quiet": info.get("quiet"), "since": info.get("since"),
             "place": place, "charging": fl.battery(mid)[1] if mid in fl.last else None,
-            "drive_home_miles": dh.get("miles"), "drive_home_minutes": dh.get("minutes"), "pin": fl.pin(mid),
+            "drive_home_miles": dh.get("miles"), "drive_home_minutes": dh.get("minutes"), "pin": pin,
         }
 
     async def _send_one(self, cid: str, c: dict[str, Any], lid: str, link: dict[str, Any]) -> None:

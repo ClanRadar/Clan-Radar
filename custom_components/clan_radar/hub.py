@@ -158,6 +158,8 @@ WALK_CFG = {**MOVE_CFG, "moveModeLocatorInterval": 30, "locatorInterval": 30, "l
 # Battery state in the Home Assistant app: Android's words and the iPhone's ("Not Charging"). Anything else
 # ("unknown") says nothing about the charger.
 APP_CHARGING = {"charging": True, "full": True, "discharging": False, "not_charging": False}
+OTHER_SEEN_KEY = f"{DOMAIN}.other_trackers"
+OTHER_SEEN_SAVE_SECONDS = 300  # small, but it changes with every move: not written more often than this
 LATE_TELL_SECONDS = 15   # a phone sending old points one by one: Home Assistant hears of it this often, not every time
 CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets them again, at most this often
 
@@ -221,9 +223,12 @@ class ClanRadar:
         self._backups: dict[str, str] = {}  # Home Assistant app tracker -> member it backs up OwnTracks for
         self._ot_seen: dict[str, dict[str, Any]] = {}  # member -> their last OwnTracks report
         # Members whose tracker is waiting because the person's other tracker moved more recently (device_tracker.py),
-        # and where those other trackers were last seen. Kept in hass.data so a reload doesn't forget them.
+        # and where those other trackers were last seen and since when. In hass.data for a reload, and in a small file
+        # of their own for a restart: without it, a phone still sending old points put people back on the road.
         self.held: set[str] = set()
         self.other_seen: dict[str, tuple[float, float, float]] = hass.data.setdefault(f"{DOMAIN}_other_seen", {})
+        self._other_store: Store = Store(hass, STORAGE_VERSION, OTHER_SEEN_KEY)
+        self._other_saving = False
         self._app_active: dict[str, float] = {}  # member -> when the app backup switched on
         self._app_pinged: dict[str, float] = {}
         self._icon_png: bytes | None = None  # brand/icon.png, read once for the notification icon hook
@@ -401,6 +406,7 @@ class ClanRadar:
                 self._ot_seen[mid] = ot[-1]
             elif latest and latest.get("trig") not in ("findmy", "tracker"):
                 self._ot_seen[mid] = latest
+        await self._load_other_seen()
         await self._refresh_stays()
         self.checkin_last = self._checkin_ids_of_members(await self.hass.async_add_executor_job(self.db.latest_checkin_ids))
         now = time.time()
@@ -421,6 +427,8 @@ class ClanRadar:
 
     async def async_unload(self) -> None:
         await self.forward.async_stop()
+        if self._other_saving:  # now, not by a hub that's gone by then
+            await self._other_store.async_save(self._other_seen_data())
         if self.clans:
             await self.clans.async_unload()
         if self.findmy:
@@ -456,6 +464,37 @@ class ClanRadar:
                 if len(out) > most:
                     raise ValueError("more than asked for")
             return bytes(out)
+
+    async def _load_other_seen(self) -> None:
+        """Where people's other trackers were before a restart. What's known already, after a reload, is newer."""
+        stored = await self._other_store.async_load()
+        for trk, seen in (stored if isinstance(stored, dict) else {}).items():
+            try:
+                lat, lon, at = seen
+                self.other_seen.setdefault(trk, (float(lat), float(lon), float(at)))
+            except (TypeError, ValueError):
+                continue
+
+    @callback
+    def async_save_other_seen(self) -> None:
+        """Save them within a few minutes; Home Assistant also saves when it stops. One pending save at a time: a new
+        one would push it back, and someone on the road moves all the time."""
+        if not self._other_saving:
+            self._other_saving = True
+            self._other_store.async_delay_save(self._other_seen_data, OTHER_SEEN_SAVE_SECONDS)
+
+    @callback
+    def _other_seen_data(self) -> dict[str, list[float]]:
+        self._other_saving = False
+        ours = {access.tracker_id(self, mid) for mid in self.members}
+        used: set[str] = set()
+        for st in self.hass.states.async_all("person"):
+            trackers = set(st.attributes.get("device_trackers") or [])
+            if trackers & ours:
+                used |= trackers
+        for trk in set(self.other_seen) - used:  # not on anyone with Clan Radar anymore
+            self.other_seen.pop(trk)
+        return {trk: list(seen) for trk, seen in self.other_seen.items()}
 
     async def _save(self) -> None:
         await self._store.async_save(self.data)
@@ -1461,6 +1500,8 @@ class ClanRadar:
         if (more := self.walks) and mid in more["members"]:
             self.data[walks.KEY] = {"members": [x for x in more["members"] if x != mid]}
         await self.forward.async_forget(mid)
+        if self.other_seen:
+            self.async_save_other_seen()  # leaves out their other trackers
         self._revoke_web_member(mid)
         picture = m.pop("picture", None)
         webhook.async_unregister(self.hass, m["webhook_id"])
