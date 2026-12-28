@@ -12,11 +12,20 @@ from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import callback
 import pytest
 
+from custom_components.clan_radar import hub
 from custom_components.clan_radar.const import DOMAIN
 
 from .test_v086 import APP, AWAY, HOME, PERSON, _app, _point, _refresh, family  # noqa: F401 (a fixture)
 
 FILE = "clan_radar.other_trackers"
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    async def no_lookup(self, *_):
+        return None
+
+    monkeypatch.setattr(hub.ClanRadar, "_drive_home", no_lookup)  # nothing here may go online, after the restart either
 
 
 async def _restart(hass, fl, app=None):
