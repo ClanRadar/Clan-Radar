@@ -36,7 +36,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 from homeassistant.util import dt as dt_util, slugify
 
-from . import access, driving, home_updates, import_otr, movement, valhalla, walks
+from . import access, days_off, driving, home_updates, import_otr, movement, valhalla, walks
 from .access import async_grandfather
 from .const import (
     APP_MOVED_M,
@@ -100,6 +100,7 @@ from .db import PointDB
 from .findmy_service import FindMyService
 from .geocoder import clean_geocoder_backend, status_url
 from .i18n import from_accept_language, tr
+from .one_time import OneTimeAlerts
 from .page import render_page
 from .addresses import AddressBook
 from .spots import GOOD_ACC_M, LOOKBACK_S, STILL_MPH, parked_spot
@@ -194,6 +195,7 @@ class ClanRadar:
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
         self.findmy: FindMyService | None = None
+        self.one_time: OneTimeAlerts | None = None
         self._src_unsub = None
         self._sources: dict[str, str] = {}  # tracker entity -> member, for people not located by OwnTracks
         self._backups: dict[str, str] = {}  # Home Assistant app tracker -> member it backs up OwnTracks for
@@ -359,6 +361,8 @@ class ClanRadar:
             # home_updates: whose phones are asked for more updates at home (home_updates.py); only there while it's on.
             # walks: whose walks and rides on an iPhone get more points (walks.py); the same.
             # colors: the color an admin picked for a person (#80). address_fixes: addresses an admin corrected.
+            # days_off: when a place's "hasn't arrived" alerts stay quiet (days_off.py). one_time: alerts that go off once
+            # (one_time.py). Each only there while there are some.
             self.data = {**self.data, "things": [], "card_page": None, **stored}
             if "access" not in stored:
                 # Upgrading from a version without permissions: nobody loses anything they could do before.
@@ -389,6 +393,9 @@ class ClanRadar:
         self.findmy = FindMyService(self)
         self.findmy.load()
         self._listen_sources()
+        days_off.show(self)
+        self.one_time = OneTimeAlerts(self)
+        self.one_time.load()
         await self._save()
 
     async def async_unload(self) -> None:
@@ -398,6 +405,9 @@ class ClanRadar:
             self._src_unsub()
         if self.safety:
             self.safety.unload()
+        if self.one_time:
+            self.one_time.unload()
+        self.hass.states.async_remove(days_off.STATE)
         for m in self.members.values():
             webhook.async_unregister(self.hass, m["webhook_id"])
         for token in self.data["invites"]:
@@ -484,6 +494,9 @@ class ClanRadar:
             self.safety.tick(now)
         if self.findmy:
             self.findmy.tick(now)
+        await days_off.async_tidy(self)
+        if self.one_time:
+            await self.one_time.async_tick(now)
         if any([self._keep_app_charging(m) for m in self.members.values()]):  # a list: look at everyone
             await self._save()
         for mid, m in self.members.items():

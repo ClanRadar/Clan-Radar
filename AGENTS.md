@@ -140,6 +140,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   `friendly_name` is the device's name followed by the entity's own, so a tracker called the same as its phone has it twice. The test
   only had short, different names. *Check:* a tracker's name is shown through `_trackerName` in the card, and tried with a tracker
   that's called the same as its device. `tests/test_source_tracker.py` fails without the fix.
+- **Saving days off and one-time alerts would have failed every time (caught by the checks for 0.9.8.22, never released).** The new
+  commands had a field called `id`, which Home Assistant uses for the number of the message itself. The pictures of the card looked fine,
+  because the made-up backend took it. *Check:* a new command is called through a real websocket in a test, and never has a field
+  called `id`. `test_no_command_calls_a_field_id` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -163,6 +167,7 @@ on the family's own Home Assistant.
     in the card (`labelMotion` / `motionNow`); keep them in step (`tests/test_movement.py` checks this).
   - `driving.py`: drives, speeding, hard braking, rapid acceleration (pure Python).
   - `safety.py`: crash detection.
+  - `days_off.py`: days off for places; `one_time.py`: alerts that go off once (all other alerts are automations the card writes).
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.
   - `page.py`: the setup pages people open from their links.
@@ -240,6 +245,17 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-28: 0.9.8.22 on branch claude/days-off-one-time-alerts-exov6s, from main: days off for places and one-time alerts, asked
+  for by a tester. Admins only, like alerts.
+  Days off (`days_off.py`): saved as `days_off` in the store, by zone. The hidden state `clan_radar.days_off` lists the zones that are
+  off now, and the card's "hasn't arrived" automations have a condition that reads it. Without Clan Radar running the state is gone
+  and alerts go off as usual. Old alerts get the condition from the card (`_quietRules`), once, when an admin has the map open
+  and their place has days off.
+  One-time alerts (`one_time.py`) aren't automations: Clan Radar watches them itself, saved as `one_time` in the store. "Fired" is
+  saved at once, so a restart can't send it twice. A person counts after a minute inside or outside (`SETTLE_S`).
+  Tests: `tests/test_days_off.py`, `tests/test_one_time.py`, both with restarts. Not tried on a real phone. The same goes to
+  BETA-RELEASE as 0.9.9b33, and nothing else of the beta came along.
 
 - 2026-12-27: 0.9.8.21 on branch claude/project-thread-let2e0, from main: a tracker's name that comes twice is shown once
   (`_trackerName` in the card, #215). Card only. It takes the device's name off the front when the entity's own name starts with it
