@@ -57,11 +57,11 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   starts off. The map opens on everyone, and shows a trip only when one is tapped.
 - **A phone that fell behind never got the settings that would help it (0.9.6, #123).** *Check:* when a rule holds something
   back, ask what happens to the phone that needs it most.
-- **Android phones that fell behind were left out of that fix (0.9.7 to 0.9.8.21, found by a tester).** They kept recording every 2
+- **Android phones that fell behind were left out of that fix (0.9.7 to 0.9.8.21 and 0.9.9b30, found by a tester).** They kept recording every 2
   seconds, or every second when another app asked for GPS that often, also for hours at home, so points piled up and
   the map fell further behind. *Check:* a fix for one kind of phone is tried on the other kind too, with a slow
   connection (over a second per request), half an hour without signal and another app using GPS. Count what's still queued at home.
-- **Every old point from such a phone wrote every sensor and the whole saved file (0.9.8.21 and older, found by a tester).** *Check:*
+- **Every old point from such a phone wrote every sensor and the whole saved file (0.9.8.21, 0.9.9b30 and older, found by a tester).** *Check:*
   send a pile of late points and count how often Home Assistant is told and how often the file is saved.
 - **Kid could be set when adding someone but not changed afterwards (#140).** *Check:* whatever can be set can be seen,
   changed and undone later, also for someone without a login.
@@ -357,6 +357,14 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-28: 0.9.9b31, from BETA-RELEASE: Android phones that fall behind get `CATCH_UP_CFG` too (every 15 s until they're live again,
+  then `KEEP_UP_CFG` for the rest of that trip), a late point tells Home Assistant at most every 15 s (`_worth_telling`), a location no
+  longer saves the whole data file, and the Home Assistant app backup stays on while OwnTracks only sends old points.
+  **Still to do: this fix isn't in `main`.** Jonathan wants it in the beta only for now (Dec 28, 2026). When he says so, cherry-pick
+  the commit "Android phones that fall behind catch up again" onto a branch from `main` and give it `main`'s next version and notes.
+  Not tried on a real phone. Left out on purpose: `pegLocatorFastestIntervalToInterval` for every phone all the time. It halves the pile
+  after no signal, but the crash check could then miss a crash at 25 to 40 mph where another app has GPS running every second.
 
 - 2026-12-27: 0.9.9b30, from BETA-RELEASE: a tracker's name that comes twice is shown once (`_trackerName` in the card, #215). Card
   only. It takes the device's name off the front when the entity's own name starts with it too, and otherwise only halves a name of

@@ -818,5 +818,8 @@
  "{n} location couldn't be sent and was left out": "{n} locatie kon niet worden gestuurd en is overgeslagen",
  "{n} locations couldn't be sent and were left out": "{n} locaties konden niet worden gestuurd en zijn overgeslagen",
  "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Locaties doorsturen, een experiment voor beheerders: stuur elke nieuwe locatie ook door naar je eigen OwnTracks Recorder of Dawarich. Telefoons sturen nog steeds maar één keer. Open ⋮ → Instellingen → Geavanceerd. Het staat uit tot een beheerder het instelt.",
- "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "De naam van een telefoon of tracker kon twee keer staan, bijvoorbeeld bij Bron. Nu staat hij er één keer."
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "De naam van een telefoon of tracker kon twee keer staan, bijvoorbeeld bij Bron. Nu staat hij er één keer.",
+ "An Android phone that had no signal for a while could stay minutes or hours behind, also after it got home. It now records less until it has caught up.": "Een Android-telefoon die een tijdje geen bereik had, kon minuten of uren achter blijven lopen, ook als hij al thuis was. Hij legt nu minder vast tot hij weer bij is.",
+ "Old locations that a phone sends all at once no longer update Home Assistant thousands of times.": "Oude locaties die een telefoon in één keer stuurt, werken Home Assistant niet meer duizenden keren bij.",
+ "The setup steps for Android now mention the sleeping apps list, which can stop OwnTracks on Samsung and some other phones.": "De installatiestappen voor Android noemen nu de lijst met slapende apps, die OwnTracks kan stoppen op Samsung en sommige andere telefoons."
 }

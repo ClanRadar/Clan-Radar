@@ -818,5 +818,8 @@
  "{n} location couldn't be sent and was left out": "{n} ubicación no se pudo enviar y se dejó fuera",
  "{n} locations couldn't be sent and were left out": "{n} ubicaciones no se pudieron enviar y se dejaron fuera",
  "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Reenvío de ubicaciones, un experimento para administradores: pasa también cada ubicación nueva a tu propio OwnTracks Recorder o a Dawarich. Los teléfonos siguen enviando una sola vez. Abre ⋮ → Ajustes → Avanzado. Está desactivado hasta que un administrador lo configure.",
- "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "El nombre de un teléfono o rastreador podía salir dos veces, por ejemplo en Fuente. Ahora sale una sola vez."
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "El nombre de un teléfono o rastreador podía salir dos veces, por ejemplo en Fuente. Ahora sale una sola vez.",
+ "An Android phone that had no signal for a while could stay minutes or hours behind, also after it got home. It now records less until it has caught up.": "Un teléfono Android que había estado un rato sin señal podía seguir minutos u horas atrasado, incluso ya en casa. Ahora registra menos hasta ponerse al día.",
+ "Old locations that a phone sends all at once no longer update Home Assistant thousands of times.": "Las ubicaciones antiguas que un teléfono envía de golpe ya no actualizan Home Assistant miles de veces.",
+ "The setup steps for Android now mention the sleeping apps list, which can stop OwnTracks on Samsung and some other phones.": "Los pasos de configuración para Android mencionan ahora la lista de aplicaciones en suspensión, que puede detener OwnTracks en Samsung y algunos otros teléfonos."
 }
