@@ -46,10 +46,20 @@ def test_the_mornings_rough_readings_dont_move_the_pin():
     assert off_by(spot) < 5
 
 
-def test_a_rough_reading_that_cant_be_here_is_shown():
+def test_a_rough_reading_that_cant_be_here_is_shown_once_corroborated():
+    """Until 0.9.9b30 one rough reading far away ended the pin's anchor at once, so a phone's coarse wakeup fix
+    flipped the zone for a second and fired false "left home" alerts (#233). Now one alone never does: speed or a
+    second agreeing reading is what a real departure looks like."""
     home = at_home()
     far = pt(400, acc=80, tst=home[-1]["tst"] + 60)
-    assert spots.parked_spot(home + [far], far, 0) is None   # the caller then shows that reading
+    # one rough reading alone: the stay's evidence outweighs it
+    assert spots.parked_spot(home + [far], far, 0) is not None
+    # a second rough reading somewhere else too: a real departure is a burst, and the pin goes with it
+    far2 = pt(430, acc=90, tst=far["tst"] + 30)
+    assert spots.parked_spot(home + [far, far2], far2, 0) is None
+    # and speed is its own evidence, however rough the fix: moving is leaving
+    moving = {**far, "vel": 20}
+    assert spots.parked_spot(home + [moving], moving, 0) is None
 
 
 def test_two_sure_readings_somewhere_else_move_it():
