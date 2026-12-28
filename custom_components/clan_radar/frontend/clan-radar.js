@@ -4108,7 +4108,7 @@
       f.saving = true;
       this._showForm();
       try {
-        const r = await this._hass.callWS({ type: 'clan_radar/days_off/set', zone: f.zone, name: String(f.name || '').trim(), start, end, ...(f.editId ? { id: f.editId } : {}) });
+        const r = await this._hass.callWS({ type: 'clan_radar/days_off/set', zone: f.zone, name: String(f.name || '').trim(), start, end, ...(f.editId ? { entry: f.editId } : {}) });
         this._gotDaysOff(r.days_off);
         if (this._form === f) { this._form = f.back; this._showForm(); }
         this._quietTried = null;
@@ -4135,7 +4135,7 @@
     // "Hasn't arrived" alerts made before a place had days off don't look at them yet. Add only that check: the rest,
     // like the words in another parent's language, stays as it is.
     async _quietRules() {
-      if (this._quieting || this._rulesLoading || !this._daysOff) return;
+      if (this._quieting || this._upgrading || this._rulesLoading || !this._daysOff) return;
       const tried = this._quietTried = this._quietTried || new Set();
       const todo = Object.values(this._rules || {}).filter((r) => {
         const m = r.cfg && r.cfg.variables && r.cfg.variables.cr_rule;
@@ -4203,6 +4203,7 @@
       const tried = this._rulesUpgraded = this._rulesUpgraded || new Set();
       const uid = this._hass.user && this._hass.user.id;
       const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\.|_\{\{ trigger\.get\('entity_id'\) or '' \}\}/;
+      this._upgrading = true;  // one at a time: _quietRules changes the same alerts
       for (const entity of Object.keys(rules)) {
         // The card's copy as it is now, not as it was read: an alert saved since then is already up to date (#142).
         const r = this._rules && this._rules[entity];
@@ -4214,6 +4215,7 @@
         delete rule.notify;
         try { await this._saveRule(entity, rule); } catch (e) { tried.delete(r.id); /* tried again next time; it still works for real arrivals */ }
       }
+      this._upgrading = false;
     }
 
     async _saveRule(entity, rule) {
@@ -4421,7 +4423,7 @@
       const people = this._persons.filter((p) => f.people.includes(p)).concat(f.people.filter((p) => !this._persons.includes(p)));
       try {
         const r = await h.callWS({
-          type: 'clan_radar/one_time/set', ...(f.onceId ? { id: f.onceId } : {}), people, alert: f.type, zone: spot ? null : f.zone,
+          type: 'clan_radar/one_time/set', ...(f.onceId ? { alert_id: f.onceId } : {}), people, alert: f.type, zone: spot ? null : f.zone,
           spot: spot ? { name, lat: +f.lat, lon: +f.lon, radius: Math.round(+f.radius) } : null,
           subs: this._alertSubs(f.notify, f.subs), until, open: f.open || (location.pathname || '/').split('?')[0], lang: I18N.lang,
         });
@@ -4445,12 +4447,12 @@
         return this._showForm();
       }
       if (act === 'once-del' && this._askTwice('once:' + id)) return;
-      let msg = { type: 'clan_radar/one_time/remove', id };
+      let msg = { type: 'clan_radar/one_time/remove', alert_id: id };
       if (act !== 'once-del') {
         const phones = act === 'once-join' ? this._myPhones() : [], main = phones.filter((p) => p.main);
         const pick = (main.length ? main : phones).map((p) => p.svc);
         if (act === 'once-join' && !pick.length) { this._flash = tr("Your account has no phone with the Home Assistant app signed in, so there's nowhere to send alerts."); this._sig = ''; return this._update(); }
-        msg = { type: 'clan_radar/one_time/phones', id, phones: pick };
+        msg = { type: 'clan_radar/one_time/phones', alert_id: id, phones: pick };
       }
       try { this._gotOneTime((await h.callWS(msg)).one_time); }
       catch (e) {
@@ -5129,7 +5131,7 @@
         const id = el.dataset.id;
         if (this._askTwice('off:' + id)) return;
         f.err = null;
-        try { this._gotDaysOff((await h.callWS({ type: 'clan_radar/days_off/remove', zone: f.zone, id })).days_off); }
+        try { this._gotDaysOff((await h.callWS({ type: 'clan_radar/days_off/remove', zone: f.zone, entry: id })).days_off); }
         catch (e) { f.err = tr("That didn't work: {err}", { err: errText(e) }); }
         if (this._form === f) this._showForm();
         return;

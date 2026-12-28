@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+from pathlib import Path
+import re
 import time
 
 import pytest
@@ -238,15 +240,15 @@ async def test_from_the_card_admins_only(home, hass, hass_ws_client, hass_read_o
     assert (await ask(admin, type="clan_radar/members"))["result"]["one_time"] == [alert]
     assert (await ask(kid, type="clan_radar/members"))["result"]["one_time"] is None
     for bad, code in (({"until": 5}, "over"), ({"subs": {}}, "no_phone"), ({"zone": "zone.school"}, "no_place"),
-                      ({"spot": None, "zone": "zone.nowhere"}, "no_place"), ({"id": "x"}, "gone"),
+                      ({"spot": None, "zone": "zone.nowhere"}, "no_place"), ({"alert_id": "x"}, "gone"),
                       ({"open": "//elsewhere.example"}, "invalid_format"), ({"alert": "speeding"}, "invalid_format")):
         assert (await ask(admin, **{**new, **bad}))["error"]["code"] == code, bad
-    other = {"type": "clan_radar/one_time/phones", "id": alert["id"], "phones": ["mobile_app_dad"]}
+    other = {"type": "clan_radar/one_time/phones", "alert_id": alert["id"], "phones": ["mobile_app_dad"]}
     assert (await ask(kid, **other))["error"]["code"] == "unauthorized"
     subs = (await ask(admin, **other))["result"]["one_time"][0]["subs"]
     assert len(subs) == 2 and ["mobile_app_dad"] in subs.values()
     assert (await ask(admin, **{**other, "phones": []}))["result"]["one_time"][0]["subs"] == {"u": ["mobile_app_mom"]}
-    gone = {"type": "clan_radar/one_time/remove", "id": alert["id"]}
+    gone = {"type": "clan_radar/one_time/remove", "alert_id": alert["id"]}
     assert (await ask(kid, **gone))["error"]["code"] == "unauthorized"
     assert (await ask(admin, **gone))["result"]["one_time"] == []
 
@@ -255,3 +257,11 @@ async def test_tags_fit_on_an_iphone_however_long_the_name(home):
     alert = {"id": "a" * 12, "type": one_time.ARRIVE, "spot": AIRPORT, "zone": None, "lang": "en"}
     tags = {home.fl.one_time._message(alert, "person.the_" + "very_" * 12 + who)["data"]["tag"] for who in ("sam", "jo")}
     assert len(tags) == 2 and all(len(t.encode()) <= 64 for t in tags)
+
+
+def test_no_command_calls_a_field_id():
+    """Home Assistant numbers every message in "id", so a command with a field of that name refuses all of them."""
+    source = (Path(__file__).parents[1] / "custom_components" / "clan_radar" / "websocket_api.py").read_text()
+    commands = re.findall(r"websocket_command\(\{\n(.*?)\n\}\)", source, re.S)
+    assert len(commands) > 20
+    assert [c for c in commands if re.search(r'^    vol\.\w+\("id"', c, re.M)] == []

@@ -176,12 +176,12 @@ async def test_set_change_and_remove_from_the_card_admins_only(hass, fl, hass_ws
     assert (await ask(kid, type="clan_radar/members"))["result"]["days_off"] is None
     assert (await ask(admin, **{**new, "zone": "zone.nowhere"}))["error"]["code"] == "not_found"
     assert (await ask(admin, **{**new, "end": "2027-03-01"}))["error"]["code"] == "backwards"
-    changed = (await ask(admin, **{**new, "id": entry["id"], "end": "2027-03-15"}))["result"]["days_off"][SCHOOL]
+    changed = (await ask(admin, **{**new, "entry": entry["id"], "end": "2027-03-15"}))["result"]["days_off"][SCHOOL]
     assert changed == [{**entry, "end": "2027-03-15"}]
-    gone = {"type": "clan_radar/days_off/remove", "zone": SCHOOL, "id": entry["id"]}
+    gone = {"type": "clan_radar/days_off/remove", "zone": SCHOOL, "entry": entry["id"]}
     assert (await ask(kid, **gone))["error"]["code"] == "unauthorized"
     assert (await ask(admin, **gone))["result"]["days_off"] == {}
-    assert (await ask(admin, **{**new, "id": entry["id"]}))["error"]["code"] == "gone"
+    assert (await ask(admin, **{**new, "entry": entry["id"]}))["error"]["code"] == "gone"
     await ask(admin, **new)
     assert (await ask(admin, type="clan_radar/days_off/remove", zone=SCHOOL))["result"]["days_off"] == {}  # the place went
 

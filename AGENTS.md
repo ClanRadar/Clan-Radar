@@ -140,6 +140,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   `friendly_name` is the device's name followed by the entity's own, so a tracker called the same as its phone has it twice. The test
   only had short, different names. *Check:* a tracker's name is shown through `_trackerName` in the card, and tried with a tracker
   that's called the same as its device. `tests/test_source_tracker.py` fails without the fix.
+- **Saving days off and one-time alerts would have failed every time (caught by the checks for 0.9.8.22, never released).** The new
+  commands had a field called `id`, which Home Assistant uses for the number of the message itself. The pictures of the card looked fine,
+  because the made-up backend took it. *Check:* a new command is called through a real websocket in a test, and never has a field
+  called `id`. `test_no_command_calls_a_field_id` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
