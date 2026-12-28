@@ -111,7 +111,11 @@ That's normal while Home Assistant restarts. The phone keeps its points and rese
 
 ### Points arrive in bursts after being out of signal
 That's on purpose. OwnTracks stores points while there's no signal and sends them when it's back. They're added to
-the trip and marked "Filled in after no signal".
+the trip and marked "Filled in after no signal". OwnTracks sends them one at a time, oldest first, and no setting changes
+that. So after a long time without signal, the map catches up over some minutes. While a phone is more than 5 minutes behind, Clan
+Radar tells it to record a point every 15 seconds instead of every 2, so it gets there sooner. The crash check starts again once it
+has caught up. With the [Home Assistant app as a backup](app-backup.md), that app shows where they are now while OwnTracks
+is 15 minutes or more behind.
 
 ### Updates are slow while driving
 - **iPhone:** location must be **Always** with **Precise** on.

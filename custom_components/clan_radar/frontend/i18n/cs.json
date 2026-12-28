@@ -227,6 +227,7 @@
  "Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.": "Pošli to do telefonu osoby {name}. Stačí ho otevřít, nainstalovat OwnTracks a klepnout na Připojit. Funguje jen jednou a vyprší {when}.",
  "Send to": "Poslat komu",
  "Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.": "Nastavení &rarr; Aplikace &rarr; OwnTracks &rarr; Baterie &rarr; <b>Bez omezení</b>.",
+ "Samsung and some other phones also put apps to sleep by themselves. Look for a list of <b>sleeping apps</b> in the battery settings and keep OwnTracks off it.": "Telefony Samsung a některé další také samy uspávají aplikace. V nastavení baterie najděte seznam <b>uspaných aplikací</b> a OwnTracks z něj odeberte.",
  "Settings &rarr; OwnTracks &rarr; <b>Background App Refresh</b> on.": "Nastavení &rarr; OwnTracks &rarr; zapni <b>Aktualizace na pozadí</b>.",
  "Settings &rarr; OwnTracks &rarr; Location &rarr; <b>Always</b>, and turn <b>Precise Location</b> on.": "Nastavení &rarr; OwnTracks &rarr; Poloha &rarr; <b>Vždy</b> a zapni <b>Přesná poloha</b>.",
  "Setup link for {name}": "Odkaz pro nastavení: {name}",

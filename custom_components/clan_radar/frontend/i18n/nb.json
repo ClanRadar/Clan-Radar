@@ -227,6 +227,7 @@
  "Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.": "Send dette til telefonen til {name}. De åpner den, installerer OwnTracks og trykker Koble til. Den virker én gang og utløper {when}.",
  "Send to": "Send til",
  "Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.": "Innstillinger &rarr; Apper &rarr; OwnTracks &rarr; Batteri &rarr; <b>Ubegrenset</b>.",
+ "Samsung and some other phones also put apps to sleep by themselves. Look for a list of <b>sleeping apps</b> in the battery settings and keep OwnTracks off it.": "Samsung og noen andre telefoner setter også apper i dvale på egen hånd. Se etter en liste over <b>apper i dvale</b> i batteriinnstillingene, og hold OwnTracks unna den.",
  "Settings &rarr; OwnTracks &rarr; <b>Background App Refresh</b> on.": "Innstillinger &rarr; OwnTracks &rarr; <b>Bakgrunnsoppdatering</b> på.",
  "Settings &rarr; OwnTracks &rarr; Location &rarr; <b>Always</b>, and turn <b>Precise Location</b> on.": "Innstillinger &rarr; OwnTracks &rarr; Posisjon &rarr; <b>Alltid</b>, og slå på <b>Nøyaktig posisjon</b>.",
  "Setup link for {name}": "Oppsettslenke for {name}",

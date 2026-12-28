@@ -33,6 +33,9 @@
    - Location: **Allow all the time**, with **Use precise location** on.
    - Allow **notifications** (Android needs this to keep tracking in the background).
    - Settings → Apps → OwnTracks → Battery → **Unrestricted**.
+   - **Samsung:** also Settings → Battery (on some phones Battery and device care → Battery) → **Background usage limits** →
+     **Never sleeping apps** → **+** → OwnTracks. Without it, OwnTracks can send nothing until someone opens it. Xiaomi,
+     Huawei and OnePlus have lists like that too: [dontkillmyapp.com](https://dontkillmyapp.com) shows the steps.
    - Optional: Settings → Apps → OwnTracks → Notifications → turn off **Ongoing** to hide the always-on notification. Tracking keeps running.
 
    **iPhone**

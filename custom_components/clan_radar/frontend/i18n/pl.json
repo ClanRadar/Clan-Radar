@@ -227,6 +227,7 @@
  "Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.": "Wyślij to na telefon osoby {name}. Wystarczy otworzyć link, zainstalować OwnTracks i dotknąć Połącz. Link działa raz i wygasa {when}.",
  "Send to": "Wyślij do",
  "Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.": "Ustawienia &rarr; Aplikacje &rarr; OwnTracks &rarr; Bateria &rarr; <b>Bez ograniczeń</b>.",
+ "Samsung and some other phones also put apps to sleep by themselves. Look for a list of <b>sleeping apps</b> in the battery settings and keep OwnTracks off it.": "Telefony Samsung i niektóre inne same też usypiają aplikacje. Poszukaj w ustawieniach baterii listy <b>uśpionych aplikacji</b> i usuń z niej OwnTracks.",
  "Settings &rarr; OwnTracks &rarr; <b>Background App Refresh</b> on.": "Ustawienia &rarr; OwnTracks &rarr; włącz <b>Odświeżanie w tle</b>.",
  "Settings &rarr; OwnTracks &rarr; Location &rarr; <b>Always</b>, and turn <b>Precise Location</b> on.": "Ustawienia &rarr; OwnTracks &rarr; Lokalizacja &rarr; <b>Zawsze</b> i włącz <b>Dokładna lokalizacja</b>.",
  "Setup link for {name}": "Link konfiguracyjny dla: {name}",

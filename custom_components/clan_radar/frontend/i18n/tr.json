@@ -227,6 +227,7 @@
  "Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.": "Bunu {name} kişisinin telefonuna gönder. Açar, OwnTracks'i yükler ve Bağlan'a dokunur. Bir kez çalışır ve {when} sona erer.",
  "Send to": "Gönderilecek kişiler",
  "Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.": "Ayarlar &rarr; Uygulamalar &rarr; OwnTracks &rarr; Pil &rarr; <b>Kısıtlanmamış</b>.",
+ "Samsung and some other phones also put apps to sleep by themselves. Look for a list of <b>sleeping apps</b> in the battery settings and keep OwnTracks off it.": "Samsung ve bazı diğer telefonlar uygulamaları kendiliğinden de uyku moduna alır. Pil ayarlarında <b>uykudaki uygulamalar</b> listesini bulun ve OwnTracks’i bu listeden çıkarın.",
  "Settings &rarr; OwnTracks &rarr; <b>Background App Refresh</b> on.": "Ayarlar &rarr; OwnTracks &rarr; <b>Arka Planda Uygulama Yenileme</b> açık.",
  "Settings &rarr; OwnTracks &rarr; Location &rarr; <b>Always</b>, and turn <b>Precise Location</b> on.": "Ayarlar &rarr; OwnTracks &rarr; Konum &rarr; <b>Her Zaman</b> ve <b>Kesin Konum</b>'u aç.",
  "Setup link for {name}": "{name} için kurulum bağlantısı",

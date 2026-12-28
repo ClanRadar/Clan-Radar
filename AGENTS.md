@@ -57,6 +57,12 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   starts off. The map opens on everyone, and shows a trip only when one is tapped.
 - **A phone that fell behind never got the settings that would help it (0.9.6, #123).** *Check:* when a rule holds something
   back, ask what happens to the phone that needs it most.
+- **Android phones that fell behind were left out of that fix (0.9.7 to 0.9.8.21, found by a tester).** They kept recording every 2
+  seconds, or every second when another app asked for GPS that often, also for hours at home, so points piled up and
+  the map fell further behind. *Check:* a fix for one kind of phone is tried on the other kind too, with a slow
+  connection (over a second per request), half an hour without signal and another app using GPS. Count what's still queued at home.
+- **Every old point from such a phone wrote every sensor and the whole saved file (0.9.8.21 and older, found by a tester).** *Check:*
+  send a pile of late points and count how often Home Assistant is told and how often the file is saved.
 - **Kid could be set when adding someone but not changed afterwards (#140).** *Check:* whatever can be set can be seen,
   changed and undone later, also for someone without a login.
 - **Phones were missing from a list without a word about why (#140).** *Check:* a list that leaves something out says why, and
