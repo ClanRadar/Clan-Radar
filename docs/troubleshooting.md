@@ -205,8 +205,19 @@ its own. If it still fired, the place may be too large and include a neighbour's
 
 ### A "hasn't arrived by" alert fired on a day they weren't going
 It looks once, at that time, and alerts if they're not at that place. It can't tell that they weren't going that day, or
-that they were there earlier and left again. Pick only the days you expect them there, and tap **Pause** on the alert for
-a week they're somewhere else.
+that they were there earlier and left again. Pick only the days you expect them there.
+
+For school holidays, a closed day or a late start, add **days off** to the place: tap **Saved places** below the
+People list, **Edit** next to the place, then **Days off**. Its "hasn't arrived" alerts stay quiet then and start again by
+themselves. [How to](days-off-and-one-time-alerts.md)
+
+For a week when only one person is somewhere else, tap **Pause** on the alert.
+
+### A "just once" alert didn't go off
+- They have to stay at the place, or away from it, for a minute. Driving past doesn't count.
+- If they were already there when you made it, it goes off the next time they arrive.
+- It goes away without a message when its waiting time is over. Tap **Edit** on the alert to make it wait longer.
+- A small spot is easy to miss. Pick a bigger size for a big place like an airport.
 
 ### How do I test the crash check without crashing?
 Run this from **Developer tools → Actions**:

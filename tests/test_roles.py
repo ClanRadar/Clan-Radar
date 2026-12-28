@@ -296,3 +296,32 @@ async def test_notes_about_a_quiet_phone_stay_in_this_home(hass, hass_ws_client,
     assert not ann.startswith("person.") and not {"silent_hours", "no_battery", "source"} & set(state["attributes"])
     ours = str(fl.clans._my_doc(cid, fl.clans.clans[cid]))
     assert "silent_hours" not in ours and "no_battery" not in ours
+
+
+async def test_days_off_and_one_time_alerts_go_by_the_role(hass, hass_ws_client, home):
+    fl, mom, dad, _kid, _sent = home
+    hass.states.async_set("zone.school", "0", {"friendly_name": "School", "latitude": 40.1, "longitude": -80.1, "radius": 100})
+    mws, dws = await _ws(hass, hass_ws_client, mom), await _ws(hass, hass_ws_client, dad)
+    off = {"type": "clan_radar/days_off/set", "zone": "zone.school", "name": "Break", "start": "2027-03-08", "end": "2027-03-12"}
+    once = {"type": "clan_radar/one_time/set", "people": ["person.kid"], "alert": "arrive", "zone": "zone.school",
+            "subs": {"u": ["mobile_app_dad"]}, "until": int(time.time()) + 86400}
+    for ask in (off, once):
+        assert (await _call(dws, **ask))["error"]["code"] == "unauthorized"
+    r = (await _call(dws, type="clan_radar/members"))["result"]
+    assert r["days_off"] is None and r["one_time"] is None
+    # Dad made an Admin, Mom an Adult: it goes by that, not by Home Assistant's own admin setting.
+    assert (await _role(mws, "dad", "admin"))["success"] and (await _role(dws, "mom", "adult"))["success"]
+    for ask in (off, once):
+        assert (await _call(dws, **ask))["success"]
+        assert (await _call(mws, **ask))["error"]["code"] == "unauthorized"
+    r = (await _call(dws, type="clan_radar/members"))["result"]
+    assert list(r["days_off"]) == ["zone.school"] and len(r["one_time"]) == 1
+    r = (await _call(mws, type="clan_radar/members"))["result"]
+    assert r["days_off"] is None and r["one_time"] is None
+
+
+async def test_no_one_time_alert_for_someone_from_another_home(hass, hass_ws_client, home):
+    ws = await _ws(hass, hass_ws_client, home[1])
+    r = await _call(ws, type="clan_radar/one_time/set", people=["clan.ann"], alert="arrive", zone="zone.home",
+                    subs={"u": ["mobile_app_mom"]}, until=int(time.time()) + 86400)
+    assert r["error"]["code"] == "invalid_format"

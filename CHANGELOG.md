@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.9.9b33
+> [!NOTE]
+> **Test build, not released.**
+
+### 🏫 School holidays: tell Clan Radar when a place is closed
+
+A "hasn't arrived" alert, like "Leo hasn't arrived at School by 8:00 AM", used to go off during school holidays too. A place
+can now have **days off**. Its "hasn't arrived" alerts stay quiet then and **start again by themselves**.
+
+**Updating alone doesn't do it. An admin still has to add the days:**
+
+1. Update Clan Radar, restart Home Assistant and open the map.
+2. Scroll below the People list and tap **Saved places**.
+3. Tap **Edit** next to the place, like School, then **Days off**, then **+ Add days off**.
+4. Pick the **first day off** and the **last day off**. A name like "Winter break" is optional. For one day, leave the last
+   day empty. For a late start or an early finish, tick **Only part of the day** and pick the times.
+5. Tap **Save**. Add as many as you like, for example the whole school year.
+
+Good to know:
+
+- The alerts you already have follow days off too. You don't have to make them again.
+- Everything else still works on a day off: arriving, leaving, "hasn't left" and speeding.
+- While it's a day off, the alert says so in the list, like "off now: Winter break".
+- **Edit** and **Delete** are next to each one. One that's over goes away by itself a day later.
+
+### 📍 An alert that goes off just once
+
+For an airport, a trip or a friend's house: somewhere you don't usually get alerts from.
+
+1. Tap **Alerts**, then **+ New alert**, and pick who it's about.
+2. Under **How often**, pick **Just once**.
+3. Pick **Arrives at a place** or **Leaves a place**.
+4. Pick a saved place, or **A spot on the map, only for this alert**. The spot isn't added to your saved places.
+5. Pick how long it keeps waiting, tick the phones that should get it, and tap **Save alert**.
+
+Good to know:
+
+- It goes off **once for each person** you picked, then removes itself. If nothing happens in time, it goes away without a
+  message. It waits a week unless you pick something else.
+- Someone who's already there when you make it sets it off the next time they arrive.
+- It waits one minute to be sure, so driving past doesn't count.
+- Until then it's in the Alerts list, where you can edit or delete it. It carries on after a restart.
+
+Both are for admins, like all alerts, and for the people of your own home, not for people a clan shares with you. More help:
+[Days off and one-time alerts](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/days-off-and-one-time-alerts.md)
+
+### Also in this update
+
+- The README said alerts skip weeks when someone is somewhere else. That's only true for "hasn't left" alerts, so it no longer
+  says that. For a "hasn't arrived" alert, use days off, or tap **Pause** when only one person is away.
+
 ## 0.9.9b32
 > [!NOTE]
 > **Test build, not released.**

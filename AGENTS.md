@@ -192,6 +192,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   `friendly_name` is the device's name followed by the entity's own, so a tracker called the same as its phone has it twice. The test
   only had short, different names. *Check:* a tracker's name is shown through `_trackerName` in the card, and tried with a tracker
   that's called the same as its device. `tests/test_source_tracker.py` fails without the fix.
+- **Saving days off and one-time alerts would have failed every time (caught by the checks for 0.9.8.22 and 0.9.9b33, never released).** The new
+  commands had a field called `id`, which Home Assistant uses for the number of the message itself. The pictures of the card looked fine,
+  because the made-up backend took it. *Check:* a new command is called through a real websocket in a test, and never has a field
+  called `id`. `test_no_command_calls_a_field_id` fails without the fix.
 - **Instructions were written from memory and named the wrong folder.** *Check:* follow the steps yourself on a test system
   before giving them to anyone.
 
@@ -215,6 +219,7 @@ on the family's own Home Assistant.
     in the card (`labelMotion` / `motionNow`); keep them in step (`tests/test_movement.py` checks this).
   - `driving.py`: drives, speeding, hard braking, rapid acceleration (pure Python).
   - `safety.py`: crash detection.
+  - `days_off.py`: days off for places; `one_time.py`: alerts that go off once (all other alerts are automations the card writes).
   - `forward.py`: location forwarding, a copy of new locations to the family's own OwnTracks Recorder or Dawarich.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.
@@ -361,6 +366,12 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-28: 0.9.9b33, from BETA-RELEASE: days off for places and one-time alerts, the same as 0.9.8.22 on main (its log entry there
+  says how they work). Here who may set them goes by the role (`require_cr_admin`), a one-time message has the person's name and
+  photo like the other alerts, and people from another home can't be picked. A Clan Radar admin who isn't a Home Assistant admin can
+  set both, but the "hasn't arrived" automations are Home Assistant's: older ones get the day-off check once an admin there opens the map.
+  Tests: `tests/test_days_off.py`, `tests/test_one_time.py` (with restarts) and `tests/test_roles.py`. Not tried on a real phone.
 
 - 2026-12-28: 0.9.9b32, from BETA-RELEASE with 0.9.9b31 in it: a restart no longer lets a phone's old points win over a person's other
   tracker. `other_seen` is kept in `.storage/clan_radar.other_trackers` (at most one write per 5 minutes, and when Home Assistant
