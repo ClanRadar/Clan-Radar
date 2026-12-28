@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.30  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.31  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.30';
+  const CARD_VER = '2.29.31';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,8 +25,10 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.21';
+  const NEW_VERSION = '0.9.8.22';
   const NEW_IN = [
+    "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
+    'An alert that goes off just once, then removes itself, also at a spot that isn\u2019t a saved place, like an airport. In New alert, pick Just once under How often.',
     'Someone shows as home but isn\u2019t? If Source names a tracker that stays at home, take it off them in Home Assistant: Settings \u2192 People, tap them, remove that tracker and tap Save.',
     "Walks and bike rides on iPhone: a point about every 30 seconds instead of every few minutes, for the people an admin picks in Settings. It's off until then, and uses more battery while they're out moving.",
     'The Phones list now says when a phone has gone quiet, like \u201cNo report for 4 hr\u201d, and when no battery level comes in.',
@@ -927,6 +929,9 @@
   // An alert for every saved place instead of one.
   const ANY_PLACE = 'any';
   const ANY_TYPES = ['arrive', 'leave', 'arrive_leave'];
+  // True while a place has no day off (school holidays): days_off.py keeps them in this state, in the home's own time. No
+  // state means none saved or Clan Radar isn't running, and then the alert goes off as usual.
+  const NOT_A_DAY_OFF = (zone) => ({ condition: 'template', value_template: "{% set t = now().strftime('%Y-%m-%dT%H:%M') %}{{ (state_attr('clan_radar.days_off', 'places') or {}).get('" + zone + "', []) | selectattr('start', 'le', t) | selectattr('end', 'gt', t) | list | count == 0 }}" });
   // A notification tag Apple accepts: 64 bytes at most, or the notification never arrives on an iPhone (#142). A longer one
   // keeps its start and gets a fingerprint of all of it, so two long ids can't share a tag (as notice_tag in const.py does).
   const TAG_MAX = 64, UTF8 = new TextEncoder();
@@ -1123,6 +1128,33 @@
     if (s.join() === 'sat,sun') return tr('Weekends');
     return s.map((d) => DAY_NAME[d]).join(', ');
   };
+
+  /* ---------- days off and one-time alerts ---------- */
+  // Days off are written as the home's own clock shows them, whatever time zone this phone is in.
+  const two = (n) => String(n).padStart(2, '0');
+  const localStamp = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
+  const homeNow = (h) => {
+    try {
+      const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: h.config.time_zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
+      return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+    } catch (e) { return localStamp(new Date()); }
+  };
+  // A whole day is just its date, and its last day counts too.
+  const dayOffOver = (e, now) => (e.end.length === 10 ? now.slice(0, 10) > e.end : now >= e.end);
+  const dayOffNow = (e, now) => !dayOffOver(e, now) && now >= (e.start.length === 10 ? e.start + 'T00:00' : e.start);
+  const fmtDay = (day) => {
+    const [y, m, d] = day.slice(0, 10).split('-').map(Number), at = new Date(y, m - 1, d), now = new Date();
+    return at.toLocaleDateString(LOC(), { weekday: 'short', month: 'short', day: 'numeric', ...(Math.abs(at - now) > 200 * 864e5 ? { year: 'numeric' } : {}) });
+  };
+  const fmtDayOff = (e) => {
+    const a = e.start.slice(0, 10), b = e.end.slice(0, 10);
+    if (e.start.length === 10) return a === b ? fmtDay(a) : fmtDay(a) + ' – ' + fmtDay(b);
+    const t1 = fmtClock(e.start.slice(11)), t2 = fmtClock(e.end.slice(11));
+    return a === b ? fmtDay(a) + ', ' + t1 + ' – ' + t2 : fmtDay(a) + ', ' + t1 + ' – ' + fmtDay(b) + ', ' + t2;
+  };
+  const fmtWhen = (ts) => { const d = new Date(ts * 1000); return d.toLocaleDateString(LOC(), { weekday: 'short', month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString(LOC(), { hour: 'numeric', minute: '2-digit', hour12: H12() }); };
+  // The form is picking a spot on the map: a new or edited place, or a spot kept only in a one-time alert.
+  const picksSpot = (f) => !!f && (f.kind === 'place' || (f.kind === 'alert' && f.often === 'once' && f.zone === 'spot'));
 
   /* ---------------- Clan Radar page ---------------- */
   const PM_CSS = `
@@ -1357,9 +1389,10 @@
   .picks{display:flex;flex-direction:column;gap:6px;padding:2px 0 4px 26px}
   .geo{display:block;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:13px;line-height:1.35}
   .msg{font-size:13px;color:#ffcf8a;line-height:1.4}
-  .rule{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+  .rule{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
   .rule>ha-icon{color:#4fd1ff;flex:0 0 auto}
-  .rule .rt{flex:1;min-width:0;font-size:14px;font-weight:600}
+  .rule .rt{flex:1 1 130px;min-width:0;font-size:14px;font-weight:600}
+  .rule .rb{display:flex;gap:10px;margin-left:auto}
   .rule.off{opacity:.55}
   .place .btn.small{margin-left:6px}
   .dd{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;margin-top:6px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
@@ -2579,7 +2612,7 @@
         feats.push({ type: 'Feature', properties: { name: a.friendly_name }, geometry: { type: 'Polygon', coordinates: [circle(a.latitude, a.longitude, a.radius || 100)] } });
       }
       const f = this._form;
-      if (f && f.kind === 'place' && f.lat != null) feats.push({ type: 'Feature', properties: { name: 'new' }, geometry: { type: 'Polygon', coordinates: [circle(f.lat, f.lon, +f.radius || 100)] } });
+      if (picksSpot(f) && f.lat != null) feats.push({ type: 'Feature', properties: { name: 'new' }, geometry: { type: 'Polygon', coordinates: [circle(f.lat, f.lon, +f.radius || 100)] } });
       return { type: 'FeatureCollection', features: feats };
     }
 
@@ -2938,7 +2971,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._srcNames = r.source_names || {}; this._homeUpd = r.home_updates || null; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._srcNames = r.source_names || {}; this._homeUpd = r.home_updates || null; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._daysOff = WEB_PORTAL ? null : r.days_off || null; this._oneTime = WEB_PORTAL ? null : r.one_time || null; setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -3677,8 +3710,9 @@
         + '#' + JSON.stringify(PREF) + this._panel + this._person + this._trip + this._hours + this._follow + this._followTrail + JSON.stringify(this._me) + this._hidden.join(',') + I18N.lang
         + (this._follow && this._person ? '#' + ((h.states[this._trk(this._person)] || {}).last_updated || '') : '')
         + '#' + Object.values(this._hist).map((r) => r.fetched + (r.loading ? 'l' : '')).join(',') + '#' + this._ciSig()
-        + '#' + (this._isAdmin() ? this._ruleSigNow() + Object.keys(h.states).filter((z) => z.startsWith('zone.')).join(',') + this._confirm : '');
+        + '#' + (this._isAdmin() ? this._ruleSigNow() + Object.keys(h.states).filter((z) => z.startsWith('zone.')).join(',') + this._confirm + JSON.stringify([this._oneTime, Object.keys(this._daysOff || {}).map((z) => this._offText(z))]) : '');
       if (this._isAdmin() && !this._rulesLoading && this._ruleSigNow() !== this._rulesSig) this._loadRules();
+      if (this._isAdmin()) this._quietRules();
       if (sig === this._sig) return;
       this._sig = sig;
       if (!this._form) this._renderSide();
@@ -3924,7 +3958,7 @@
     }
 
     _ruleText(m) {
-      const who = this._whoText(m), place = this._zoneName(m.zone);
+      const who = this._whoText(m), place = m.spot ? m.spot.name : this._zoneName(m.zone);
       if (m.type === 'speeding') return tr(peopleOf(m).length > 1 ? '{who} are speeding' : '{who} is speeding', { who });
       if (peopleOf(m).length > 1) {
         if (m.type === 'arrive') return tr('{who} arrive at {place}', { who, place });
@@ -3978,14 +4012,16 @@
         return { r, m, subs: subsOf(m) };
       });
       const rows = list.filter(({ m, subs }) => (which === 'others' ? m.owner !== uid && !subs[uid] : m.owner === uid || !!subs[uid]));
+      const once = this._onceHtml(which);
       if (!rows.length) {
-        return which === 'others' ? '' : `<div class="hint">${tr("No alerts yet. Example: get a notification if your child hasn't left a house by 7:30 AM on school days. Only the parents who sign up for an alert get it.")}</div>`;
+        return once || which === 'others' ? once : `<div class="hint">${tr("No alerts yet. Example: get a notification if your child hasn't left a house by 7:30 AM on school days. Only the parents who sign up for an alert get it.")}</div>`;
       }
       return rows.map(({ r, m, subs }) => {
         const on = this._hass.states[r.entity] && this._hass.states[r.entity].state === 'on';
         const mineOwner = m.owner === uid;
         const others = Object.keys(subs).filter((u) => u !== uid).map((u) => this._userName(u));
-        const meta = [daysLabel(m.days)];
+        const meta = [daysLabel(m.days)], off = m.type === 'not_arrived' ? this._offText(m.zone, true) : '';
+        if (off) meta.push(off);
         if (!mineOwner) meta.push(tr('set up by {name}', { name: this._userName(m.owner) }));
         if (which !== 'others' && others.length) meta.push(tr('also {names}', { names: others.join(', ') }));
         if (!on) meta.push(tr('paused'));
@@ -3994,8 +4030,128 @@
         else if (mineOwner) btns = `<button class="btn small ghost" data-act="rule-edit" data-id="${esc(r.entity)}">${tr('Edit')}</button><button class="btn small ghost" data-act="rule-toggle" data-id="${esc(r.entity)}">${on ? tr('Pause') : tr('Resume')}</button>
           <button class="btn small ghost danger" data-act="rule-del" data-id="${esc(r.entity)}">${this._confirm === r.entity ? tr('Tap again') : tr('Delete')}</button>`;
         else btns = `<button class="btn small ghost" data-act="rule-leave" data-id="${esc(r.entity)}">${tr('Stop getting')}</button>`;
-        return `<div class="rule ${on ? '' : 'off'}"><ha-icon icon="${RULE_ICON[m.type] || 'mdi:bell'}"></ha-icon><div class="rt">${esc(this._ruleText(m))}<div class="sub">${esc(meta.join(' · '))}</div></div>${btns}</div>`;
+        return `<div class="rule ${on ? '' : 'off'}"><ha-icon icon="${RULE_ICON[m.type] || 'mdi:bell'}"></ha-icon><div class="rt">${esc(this._ruleText(m))}<div class="sub">${esc(meta.join(' · '))}</div></div><div class="rb">${btns}</div></div>`;
+      }).join('') + once;
+    }
+
+    // Alerts that go off once (one_time.py). Clan Radar keeps and sends these itself, so they aren't automations.
+    _onceHtml(which) {
+      const uid = this._hass.user && this._hass.user.id;
+      return (this._oneTime || []).filter((m) => (which === 'others' ? m.owner !== uid && !(m.subs || {})[uid] : m.owner === uid || !!(m.subs || {})[uid])).map((m) => {
+        const mine = m.owner === uid, others = Object.keys(m.subs || {}).filter((u) => u !== uid).map((u) => this._userName(u));
+        const meta = [tr('Just once'), tr('waits until {when}', { when: fmtWhen(m.until) })];
+        if ((m.done || []).length) meta.push(tr('done for {names}', { names: m.done.map((p) => this._first(p)).join(', ') }));
+        if (!mine) meta.push(tr('set up by {name}', { name: this._userName(m.owner) }));
+        if (which !== 'others' && others.length) meta.push(tr('also {names}', { names: others.join(', ') }));
+        const b = (act, text, cls = 'ghost') => `<button class="btn small ${cls}" data-act="${act}" data-id="${esc(m.id)}">${text}</button>`;
+        const btns = which === 'others' ? b('once-join', tr('Get these too'), '')
+          : mine ? b('once-edit', tr('Edit')) + b('once-del', this._confirm === 'once:' + m.id ? tr('Tap again') : tr('Delete'), 'ghost danger') : b('once-leave', tr('Stop getting'));
+        return `<div class="rule"><ha-icon icon="${RULE_ICON[m.type] || 'mdi:bell'}"></ha-icon><div class="rt">${esc(this._ruleText(m))}<div class="sub">${esc(meta.join(' · '))}</div></div><div class="rb">${btns}</div></div>`;
       }).join('');
+    }
+
+    // The day off a place has now, or else its next one: "off now: Winter break, Dec 21 – Jan 3".
+    _offText(zone, short) {
+      const e = ((this._daysOff || {})[zone] || []).find((x) => !dayOffOver(x, homeNow(this._hass)));
+      if (!e) return '';
+      const now = dayOffNow(e, homeNow(this._hass)), what = short && now && e.name ? e.name : [e.name, fmtDayOff(e)].filter(Boolean).join(', ');
+      return now ? tr('off now: {what}', { what }) : tr('next off: {what}', { what });
+    }
+
+    _daysOffButton(zone) {
+      if (!this._daysOff || !zone || zone === ANY_PLACE) return '';
+      const off = this._offText(zone);
+      return `<div class="row" style="margin-bottom:6px"><button class="btn small ghost" data-act="off-open" data-id="${esc(zone)}"><ha-icon icon="mdi:calendar-remove"></ha-icon>${tr('Days off')}</button><div class="sub">${off ? esc(off) : tr('School holidays, closed days, a late start…')}</div></div>`;
+    }
+
+    _daysOffHtml() {
+      const f = this._form, list = (this._daysOff || {})[f.zone] || [], now = homeNow(this._hass);
+      return `<div class="form">
+        <div class="fh">${tr('Days off for {place}', { place: esc(this._zoneName(f.zone)) })}</div>
+        <div class="hint">${tr("“Hasn't arrived” alerts for this place stay quiet on these days and start again by themselves. All other alerts still work.")}</div>
+        ${list.map((e) => `<div class="rule"><ha-icon icon="mdi:calendar-remove"></ha-icon><div class="rt">${esc(e.name || fmtDayOff(e))}<div class="sub">${esc([e.name ? fmtDayOff(e) : '', dayOffOver(e, now) ? tr('over') : dayOffNow(e, now) ? tr('off now') : ''].filter(Boolean).join(' · '))}</div></div><div class="rb"><button class="btn small ghost" data-act="off-edit" data-id="${esc(e.id)}">${tr('Edit')}</button><button class="btn small ghost danger" data-act="off-del" data-id="${esc(e.id)}">${this._confirm === 'off:' + e.id ? tr('Tap again') : tr('Delete')}</button></div></div>`).join('') || `<div class="sub">${tr('None yet')}</div>`}
+        ${list.length ? `<div class="hint">${tr('Days that are over go away by themselves.')}</div>` : ''}
+        ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        <div class="row"><button class="btn ghost" data-act="off-new">${tr('+ Add days off')}</button><button class="btn" data-act="cancel">${tr('Done')}</button></div>
+      </div>`;
+    }
+
+    _dayOffFormHtml() {
+      const f = this._form;
+      return `<div class="form">
+        <div class="fh">${f.editId ? tr('Edit days off') : tr('Add days off')}</div>
+        <div class="sub">${esc(this._zoneName(f.zone))}</div>
+        <label class="f">${tr('Name (optional)')}</label>
+        <input class="in" name="name" maxlength="60" placeholder="${esc(tr('e.g. Winter break'))}" value="${esc(f.name)}">
+        <label class="f">${tr('First day off')}</label>
+        <input class="in" type="date" name="d1" value="${esc(f.d1)}">
+        <label class="f">${tr('Last day off')}</label>
+        <input class="in" type="date" name="d2" value="${esc(f.d2)}">
+        <div class="hint">${tr('Just one day? Leave the last day empty.')}</div>
+        <label class="chk"><input type="checkbox" name="part" ${f.part ? 'checked' : ''}>${tr('Only part of the day')}</label>
+        ${f.part ? `<label class="f">${tr('Starts on the first day at')}</label><input class="in" type="time" name="t1" value="${esc(f.t1)}">
+        <label class="f">${tr('Ends on the last day at')}</label><input class="in" type="time" name="t2" value="${esc(f.t2)}">
+        <div class="hint">${tr('A late start? Start at {time} and end when school begins.', { time: fmtClock('00:00') })}</div>` : ''}
+        ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="off-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
+      </div>`;
+    }
+
+    async _dayOffSave() {
+      const f = this._form;
+      if (f.saving) return;
+      const last = f.d2 || f.d1;
+      const start = f.part ? f.d1 + 'T' + f.t1 : f.d1, end = f.part ? last + 'T' + f.t2 : last;
+      f.err = !f.d1 ? tr('Pick the first day off.') : f.part && !(f.t1 && f.t2) ? tr('Pick both times.') : last < f.d1 || (f.part && end <= start) ? tr('It has to end after it starts.')
+        : dayOffOver({ start, end }, homeNow(this._hass)) ? tr("That's already over. Pick a later day.") : null;
+      if (f.err) return this._showForm();
+      f.saving = true;
+      this._showForm();
+      try {
+        const r = await this._hass.callWS({ type: 'clan_radar/days_off/set', zone: f.zone, name: String(f.name || '').trim(), start, end, ...(f.editId ? { id: f.editId } : {}) });
+        this._gotDaysOff(r.days_off);
+        if (this._form === f) { this._form = f.back; this._showForm(); }
+        this._quietTried = null;
+        this._quietRules();
+      } catch (e) {
+        f.saving = false;
+        f.err = tr("Couldn't save: {err}", { err: e && e.code === 'too_long' ? tr("that's longer than a year") : errText(e) });
+        if (this._form === f) this._showForm();
+      }
+    }
+
+    _gotDaysOff(all) {
+      this._daysOff = all || {};
+      this._flRevision = (this._flRevision || 0) + 1;  // a family list already on its way still has the old ones
+      this._sig = '';
+    }
+
+    _gotOneTime(all) {
+      this._oneTime = all || [];
+      this._flRevision = (this._flRevision || 0) + 1;
+      this._sig = '';
+    }
+
+    // "Hasn't arrived" alerts made before a place had days off don't look at them yet. Add only that check: the rest,
+    // like the words in another parent's language, stays as it is.
+    async _quietRules() {
+      if (this._quieting || this._rulesLoading || !this._daysOff) return;
+      const tried = this._quietTried = this._quietTried || new Set();
+      const todo = Object.values(this._rules || {}).filter((r) => {
+        const m = r.cfg && r.cfg.variables && r.cfg.variables.cr_rule;
+        return m && m.type === 'not_arrived' && (this._daysOff[m.zone] || []).length && !tried.has(r.id) && !JSON.stringify(r.cfg).includes('clan_radar.days_off')
+          && !(this._form && this._form.editId === r.id);  // being edited: saving it adds the check
+      });
+      if (!todo.length) return;
+      this._quieting = true;
+      for (const r of todo) {
+        tried.add(r.id);
+        const { condition, conditions, ...rest } = r.cfg;
+        const cfg = { ...rest, conditions: [].concat(conditions || condition || [], NOT_A_DAY_OFF(r.cfg.variables.cr_rule.zone)) };
+        try { await this._hass.callApi('POST', 'config/automation/config/' + r.id, cfg); this._keepRule(r.id, cfg); }
+        catch (e) { this._flashNow(tr("“{alert}” couldn't be changed, so it doesn't follow the days off yet: {err}", { alert: this._ruleText(r.cfg.variables.cr_rule), err: alertErr(e) })); }
+      }
+      this._quieting = false;
     }
 
     _userName(uid) {
@@ -4142,6 +4298,7 @@
             msg: notLeft ? tr("{who} hasn't left {place} yet (it's {time})", { who: itemWho, place, time: clock }) : tr("{who} hasn't arrived at {place} yet (it's {time})", { who: itemWho, place, time: clock }) };
         }
       }
+      if (r.type === 'not_arrived') conditions.push(NOT_A_DAY_OFF(r.zone));
       if (r.days.length < 7) conditions.push({ condition: 'time', weekday: r.days });
       const phones = [...new Set(Object.values(subsOf(r)).flat())];
       // Tapping the notification opens the dashboard the alert was made on.
@@ -4183,33 +4340,39 @@
     }
 
     _alertFormHtml() {
-      const f = this._form, h = this._hass, phones = this._myPhones();
-      const types = [['not_left', tr("Hasn't left a place by a certain time")], ['not_arrived', tr("Hasn't arrived at a place by a certain time")], ['arrive', tr('Arrives at a place')], ['leave', tr('Leaves a place')], ['arrive_leave', tr('Arrives at or leaves a place')], ['speeding', tr('Is speeding')]];
+      const f = this._form, h = this._hass, phones = this._myPhones(), once = f.often === 'once';
+      const types = [['not_left', tr("Hasn't left a place by a certain time")], ['not_arrived', tr("Hasn't arrived at a place by a certain time")], ['arrive', tr('Arrives at a place')], ['leave', tr('Leaves a place')], ['arrive_leave', tr('Arrives at or leaves a place')], ['speeding', tr('Is speeding')]].filter(([v]) => !once || v === 'arrive' || v === 'leave');
       const zones = this._zones();
       const spdg = f.type === 'speeding';
       const family = this._familyPhones();
       const box = (p, label) => `<label class="chk"><input type="checkbox" name="notify" value="${esc(p.svc)}" ${f.notify.includes(p.svc) ? 'checked' : ''}>${esc(label)}</label>`;
       // One alert for every place. Not for "hasn't left by": that needs one place to look at.
-      const anyOk = ANY_TYPES.includes(f.type);
+      const anyOk = ANY_TYPES.includes(f.type) && !once;
       if (f.zone === ANY_PLACE && !anyOk && !spdg) f.zone = (zones.find((z) => z.id !== 'zone.home') || zones[0] || { id: 'zone.home' }).id;
       if (anyOk) zones.unshift({ id: ANY_PLACE, name: tr('Any place') });
+      if (once) zones.unshift({ id: 'spot', name: tr('A spot on the map, only for this alert') });
       if (f.zone && !zones.find((z) => z.id === f.zone)) zones.push({ id: f.zone, name: f.zoneLabel || tr('New place') });
       const timed = f.type === 'not_left' || f.type === 'not_arrived';
       return `<div class="form">
-        <div class="fh">${f.editId ? tr('Edit alert') : tr('New alert')}</div>
+        <div class="fh">${f.editId || f.onceId ? tr('Edit alert') : tr('New alert')}</div>
         <label class="f">${tr('Who')}</label>
         <div class="days who">${this._persons.filter((p) => !(this._things || []).some((t) => t.entity_id === p)).map((p) => `<button class="day ${f.people.includes(p) ? 'on' : ''}" data-act="who" data-p="${esc(p)}">${esc(this._first(p))}</button>`).join('')}</div>
         <div class="hint">${tr('Pick one person or several. Everyone you pick shares this one alert.')}</div>
+        ${this._oneTime && !f.editId ? `<label class="f">${tr('How often')}</label>
+        <select class="in" name="often" ${f.onceId ? 'disabled' : ''}><option value="every">${tr('Every time')}</option><option value="once" ${once ? 'selected' : ''}>${tr('Just once')}</option></select>` : ''}
+        ${once ? `<div class="hint">${tr('It goes off once for each person you picked, then it takes itself away. Good for a trip, an airport or a friend’s house.')}</div>` : ''}
         <label class="f">${tr('Alert me when they…')}</label>
         <select class="in" name="type">${types.map(([v, l]) => `<option value="${v}" ${f.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
         ${spdg ? `<div class="hint">${tr('You get this when they drive at {speed} or faster for 10 seconds or more, once per stretch of speeding. That speed is set for the whole family in ⋮ → Settings.', { speed: this._speedingText() })}</div>` : ''}
         <label class="f" ${spdg ? 'style="display:none"' : ''}>${tr('Place')}</label>
-        <div class="row" ${spdg ? 'style="display:none"' : ''}><select class="in" name="zone">${zones.map((z) => `<option value="${esc(z.id)}" ${f.zone === z.id ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}</select><button class="btn small ghost" data-act="new-place">${tr('+ New place')}</button></div>
+        <div class="row" ${spdg ? 'style="display:none"' : ''}><select class="in" name="zone">${zones.map((z) => `<option value="${esc(z.id)}" ${f.zone === z.id ? 'selected' : ''}>${esc(z.name)}</option>`).join('')}</select>${once ? '' : `<button class="btn small ghost" data-act="new-place">${tr('+ New place')}</button>`}</div>
+        ${once ? this._onceFormHtml() : ''}
         ${anyOk && f.zone === ANY_PLACE ? `<div class="hint">${tr('One alert for every saved place, also ones you add later.')}</div>` : ''}
         ${timed ? `<label class="f">${tr('By this time')}</label><input class="in" type="time" name="time" value="${esc(f.time)}">` : ''}
-        <label class="f">${tr('On these days')}</label>
-        <div class="days">${DAYS.map((d) => `<button class="day ${f.days.includes(d) ? 'on' : ''}" data-act="day" data-day="${d}">${DAY_NAME[d]}</button>`).join('')}</div>
+        ${once ? '' : `<label class="f">${tr('On these days')}</label>
+        <div class="days">${DAYS.map((d) => `<button class="day ${f.days.includes(d) ? 'on' : ''}" data-act="day" data-day="${d}">${DAY_NAME[d]}</button>`).join('')}</div>`}
         ${timed ? `<div class="hint">${f.type === 'not_left' ? tr("It only alerts if they're actually at that place at that time, so weeks they're somewhere else are skipped on their own.") : tr("It alerts if they're not at that place at that time, even if they were there earlier or weren't going that day. Pick only the days you expect them there.")}</div>` : ''}
+        ${f.type === 'not_arrived' && this._daysOff ? this._daysOffButton(f.zone) : ''}
         <label class="f">${tr('Send to')}</label>
         ${phones.map((p) => box(p, p.name)).join('')}
         ${family.length ? `<div class="hint">${tr("Other people's phones. They get the alert too, and only an admin can change that.")}</div>${family.map((p) => box(p, String(p.who || '').split(' ')[0] + ' · ' + p.name)).join('')}` : ''}
@@ -4217,17 +4380,120 @@
         <div class="hint">${tr('Only the phones you pick here get this alert. Nobody else is notified.')}</div>
         <div class="hint">${tr("Someone's phone not listed? They need the Home Assistant app, signed in with the login connected to them under Settings → People.")}</div>
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
-        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="save-alert">${f.saving ? tr('Saving…') : f.editId ? tr('Save changes') : tr('Save alert')}</button></div>
+        <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="save-alert">${f.saving ? tr('Saving…') : f.editId || f.onceId ? tr('Save changes') : tr('Save alert')}</button></div>
       </div>`;
     }
 
-    _placeFormHtml() {
+    // The part of the alert form only a one-time alert has: its own spot, and how long it waits.
+    _onceFormHtml() {
+      const f = this._form, at = this._oncePerson(), first = at ? esc(this._first(at)) : '';
+      const waits = [1, 3, 7, 14, 30];
+      return (f.zone === 'spot' ? `${this._findHtml(tr('Find the address'))}
+        ${at ? `<button class="btn ghost" data-act="use-person" data-id="${esc(at)}"><ha-icon icon="mdi:map-marker-account"></ha-icon>${tr('Or use where {name} is now', { name: first })}</button>` : ''}
+        ${f.lat != null ? `<div class="sub">${tr("Spot set. It's shown with the red pin and circle on the map.")}</div>` : ''}
+        <label class="f">${tr('What to call it')}</label>
+        <input class="in" name="name" maxlength="60" placeholder="${esc(tr('e.g. Airport, Emma’s house'))}" value="${esc(f.name)}">
+        <label class="f">${tr('Size')}</label>
+        ${this._sizeHtml()}
+        <div class="hint">${tr("It isn't added to your saved places, and it's gone when the alert is.")}</div>` : '')
+        + `<div class="hint">${f.type === 'leave' ? tr("Not there yet? Then it goes off once they've been there and leave.") : tr('Already there? Then it goes off the next time they arrive.')} ${tr("It waits a minute to be sure, so driving past doesn't count.")}</div>
+        <label class="f">${tr('Keep waiting for')}</label>
+        <select class="in" name="wait">${waits.map((n) => `<option value="${n}" ${+f.wait === n ? 'selected' : ''}>${esc(tn(n, '{n} day', '{n} days'))}</option>`).join('')}</select>
+        <label class="f">${tr('Or until (optional)')}</label>
+        <input class="in" type="datetime-local" name="until" value="${esc(f.until || '')}">
+        <div class="hint">${tr("If it hasn't gone off by then, it goes away without a message.")}</div>`;
+    }
+
+    // Whose spot "where they are now" uses: the first picked person who is on the map.
+    _oncePerson() {
+      return this._form.people.find((p) => this._hass.states[p] && this._hass.states[p].attributes.latitude != null);
+    }
+
+    async _onceSave() {
+      const f = this._form, h = this._hass, spot = f.zone === 'spot', name = String(f.name || '').trim();
+      const until = f.until ? Math.round(new Date(f.until).getTime() / 1000) : Math.round(Date.now() / 1000) + f.wait * 86400;
+      f.err = !f.people.length ? tr('Pick at least one person.') : !f.notify.length ? tr('Pick at least one phone to send the alert to.')
+        : spot && f.lat == null ? tr('Search for the address, or move the map and use the middle of the map.') : spot && !name ? tr('Give the place a name.')
+          : !(until > Date.now() / 1000) ? tr('Pick a time that hasn\u2019t passed yet.') : until > Date.now() / 1000 + 366 * 86400 ? tr('Pick a time within a year.') : null;
+      if (f.err) return this._showForm();
+      f.saving = true;
+      this._showForm();
+      const people = this._persons.filter((p) => f.people.includes(p)).concat(f.people.filter((p) => !this._persons.includes(p)));
+      try {
+        const r = await h.callWS({
+          type: 'clan_radar/one_time/set', ...(f.onceId ? { id: f.onceId } : {}), people, alert: f.type, zone: spot ? null : f.zone,
+          spot: spot ? { name, lat: +f.lat, lon: +f.lon, radius: Math.round(+f.radius) } : null,
+          subs: this._alertSubs(f.notify, f.subs), until, open: f.open || (location.pathname || '/').split('?')[0], lang: I18N.lang,
+        });
+        this._gotOneTime(r.one_time);
+        if (this._form === f) { this._form = null; this._showForm(); }
+      } catch (e) {
+        f.saving = false;
+        f.err = tr("Couldn't save the alert: {err}", { err: e && e.code === 'gone' ? tr('it has already gone off') : errText(e) });
+        if (this._form === f) this._showForm();
+      }
+    }
+
+    async _onceAct(act, id) {
+      const h = this._hass, m = (this._oneTime || []).find((x) => x.id === id);
+      if (!m) return;
+      if (act === 'once-edit') {
+        const s = m.spot || {};
+        this._form = { kind: 'alert', often: 'once', onceId: id, open: m.open, subs: m.subs, people: m.people.slice(), type: m.type, zone: m.zone || 'spot', time: '07:30', days: DAYS.slice(),
+          notify: [...new Set(Object.values(m.subs || {}).flat())], q: '', results: [], name: s.name || '', lat: s.lat == null ? null : s.lat, lon: s.lon, radius: s.radius || 100, wait: '7', until: localStamp(new Date(m.until * 1000)) };
+        if (m.spot && this._mapReady) this._mapObj.flyTo({ center: [s.lon, s.lat], zoom: 16 });
+        return this._showForm();
+      }
+      if (act === 'once-del' && this._askTwice('once:' + id)) return;
+      let msg = { type: 'clan_radar/one_time/remove', id };
+      if (act !== 'once-del') {
+        const phones = act === 'once-join' ? this._myPhones() : [], main = phones.filter((p) => p.main);
+        const pick = (main.length ? main : phones).map((p) => p.svc);
+        if (act === 'once-join' && !pick.length) { this._flash = tr("Your account has no phone with the Home Assistant app signed in, so there's nowhere to send alerts."); this._sig = ''; return this._update(); }
+        msg = { type: 'clan_radar/one_time/phones', id, phones: pick };
+      }
+      try { this._gotOneTime((await h.callWS(msg)).one_time); }
+      catch (e) {
+        if (e && e.code === 'gone') this._gotOneTime(this._oneTime.filter((x) => x.id !== id));
+        else this._flashNow(tr("That didn't work: {err}", { err: errText(e) }));
+      }
+      this._sig = '';
+      this._update();
+    }
+
+    // The first tap on Delete asks for a second one, which has to come within four seconds. True: wait for it.
+    _askTwice(key) {
+      const show = () => { if (this._form) this._showForm(); else { this._sig = ''; this._update(); } };
+      clearTimeout(this._confirmT);
+      if (this._confirm === key) { this._confirm = null; return false; }
+      this._confirm = key;
+      this._confirmT = setTimeout(() => { if (this._confirm === key) { this._confirm = null; if (!this._form || this._form.kind === 'daysoff') show(); } }, 4000);
+      show();
+      return true;
+    }
+
+    // Address search and the middle of the map, for a place and for a one-time alert's own spot.
+    _findHtml(label) {
+      const f = this._form;
+      return `<label class="f">${label}</label>
+        <div class="row"><input class="in" name="q" placeholder="${esc(tr('Street address or place name'))}" value="${esc(f.q)}"><button class="btn small" data-act="search">${tr('Search')}</button></div>
+        ${f.searching ? `<div class="sub">${tr('Searching…')}</div>` : ''}
+        ${(f.results || []).map((r, i) => `<button class="geo" data-act="geo-pick" data-i="${i}">${esc(r.display_name)}</button>`).join('')}
+        <button class="btn ghost" data-act="use-center"><ha-icon icon="mdi:crosshairs"></ha-icon>${tr('Or use the spot in the middle of the map')}</button>`;
+    }
+
+    _sizeHtml() {
       const f = this._form;
       const sizes = U.metric
         ? [[50, tr('Small (about 50 m) – a house')], [100, tr('Medium (about 100 m) – a house and garden')], [200, tr('Large (about 200 m) – a school or shop')], [400, tr('Extra large (about 400 m) – a campus')]]
         : [[50, tr('Small (about 150 ft) – a house')], [100, tr('Medium (about 330 ft) – a house and yard')], [200, tr('Large (about 650 ft) – a school or store')], [400, tr('Extra large (about ¼ mile) – a campus')]];
-      const home = f.edit === 'zone.home';
       if (f.radius && !sizes.some(([v]) => +v === +f.radius)) sizes.push([+f.radius, U.metric ? tr('Current ({n} m)', { n: Math.round(f.radius) }) : tr('Current ({n} ft)', { n: Math.round(f.radius * 3.28084) })]);
+      return `<select class="in" name="radius">${sizes.map(([v, l]) => `<option value="${v}" ${+f.radius === +v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    }
+
+    _placeFormHtml() {
+      const f = this._form;
+      const home = f.edit === 'zone.home';
       if (home) {
         return `<div class="form">
         <div class="fh">${tr('Edit Home')}</div>
@@ -4236,6 +4502,7 @@
         <input class="in" name="addr" placeholder="${esc(tr('e.g. 123 Main St, Springfield'))}" value="${esc(f.addr || '')}">
         <div class="hint">${tr('Leave it empty to use the address looked up from the map.')}</div>
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        ${this._daysOffButton(f.edit)}
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="save-place">${f.saving ? tr('Saving…') : tr('Save changes')}</button></div>
       </div>`;
       }
@@ -4243,18 +4510,15 @@
         <div class="fh">${f.edit ? tr('Edit place') : tr('New place')}</div>
         <label class="f">${tr('Name')}</label>
         <input class="in" name="name" placeholder="${esc(tr("e.g. Dad's house, Lincoln Elementary"))}" value="${esc(f.name)}">
-        <label class="f">${f.edit ? tr('Move it (optional)') : tr('Find the address')}</label>
-        <div class="row"><input class="in" name="q" placeholder="${esc(tr('Street address or place name'))}" value="${esc(f.q)}"><button class="btn small" data-act="search">${tr('Search')}</button></div>
-        ${f.searching ? `<div class="sub">${tr('Searching…')}</div>` : ''}
-        ${(f.results || []).map((r, i) => `<button class="geo" data-act="geo-pick" data-i="${i}">${esc(r.display_name)}</button>`).join('')}
-        <button class="btn ghost" data-act="use-center"><ha-icon icon="mdi:crosshairs"></ha-icon>${tr('Or use the spot in the middle of the map')}</button>
+        ${this._findHtml(f.edit ? tr('Move it (optional)') : tr('Find the address'))}
         ${f.lat != null ? `<div class="sub">${tr("Spot set. It's shown with the red pin and circle on the map.")}</div>` : ''}
         <label class="f">${tr('Size')}</label>
-        <select class="in" name="radius">${sizes.map(([v, l]) => `<option value="${v}" ${+f.radius === +v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${this._sizeHtml()}
         <label class="f">${tr('Address to show (optional)')}</label>
         <input class="in" name="addr" placeholder="${esc(tr('e.g. 123 Main St, Springfield'))}" value="${esc(f.addr || '')}">
         <div class="hint">${tr('Shown instead of the looked-up address while someone is here. Handy when the map gets the house number wrong.')}</div>
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
+        ${f.edit ? this._daysOffButton(f.edit) : ''}
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="save-place">${f.saving ? tr('Saving…') : f.edit ? tr('Save changes') : tr('Save place')}</button></div>
       </div>`;
     }
@@ -4264,18 +4528,18 @@
       if (!this._form) { this._drawPreview(); this._sig = ''; this._update(); return; }
       const k = this._form.kind;
       side.innerHTML = k === 'addr' ? this._addrFormHtml() : k === 'color' ? this._colorFormHtml() : k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
-        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'rename' ? this._renameFormHtml() : this._placeFormHtml();
+        : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'rename' ? this._renameFormHtml() : k === 'daysoff' ? this._daysOffHtml() : k === 'dayoff' ? this._dayOffFormHtml() : this._placeFormHtml();
       this._drawPreview();
     }
 
     _drawPreview() {
       const ch = this._root.querySelector('.crosshair');
       const f = this._form;
-      if (ch) ch.classList.toggle('show', !!(f && f.kind === 'place'));
+      if (ch) ch.classList.toggle('show', picksSpot(f));
       if (!this._mapReady) return;
       this._mapObj.getSource('zones').setData(this._zonesGeo());
       if (this._pins.p) { this._pins.p.remove(); this._pins.p = null; }
-      if (f && f.kind === 'place' && f.lat != null) {
+      if (picksSpot(f) && f.lat != null) {
         const el = document.createElement('div');
         el.className = 'pin b';
         this._pins.p = new this._ml.Marker({ element: el }).setLngLat([f.lon, f.lat]).addTo(this._mapObj);
@@ -4350,7 +4614,7 @@
         f.see = t.checked ? [...new Set([...f.see, t.value])] : f.see.filter((x) => x !== t.value);
         return;
       }
-      if (t.type === 'checkbox') { f[t.name] = t.checked; return; }
+      if (t.type === 'checkbox') { f[t.name] = t.checked; if (t.name === 'part' && e.type === 'change') this._showForm(); return; }
       if (f.kind === 'color' && t.name === 'color') {
         if (!HEX.test(t.value)) return;
         f.color = t.value.toLowerCase();
@@ -4360,6 +4624,13 @@
         return;
       }
       f[t.name] = t.value;
+      if (t.name === 'often' && e.type === 'change') {
+        // Just once knows only arriving and leaving, and starts with a spot of its own.
+        if (t.value === 'once') Object.assign(f, { every: { type: f.type, zone: f.zone }, type: f.type === 'leave' || f.type === 'not_left' ? 'leave' : 'arrive', zone: 'spot', wait: f.wait || '7', q: f.q || '', results: [], name: f.name || '', lat: f.lat == null ? null : f.lat, radius: f.radius || 100 });
+        else Object.assign(f, f.every);
+        f.err = null;
+        return this._showForm();
+      }
       if (e.type === 'change' && (t.name === 'type' || t.name === 'zone' || t.name === 'person' || t.name === 'seemode' || t.name === 'src')) this._showForm();
       if (t.name === 'radius') this._drawPreview();
     }
@@ -4822,7 +5093,7 @@
         if (!r) return;
         f.lat = +r.lat;
         f.lon = +r.lon;
-        if (!f.name && r.name) f.name = r.name;
+        if (!f.name) f.name = r.name || (f.kind === 'alert' ? String(r.display_name || '').split(', ').slice(0, /^\d/.test(r.display_name || '') ? 2 : 1).join(' ').slice(0, 60) : '');
         f.results = [];
         f.err = null;
         if (this._mapReady) this._mapObj.flyTo({ center: [f.lon, f.lat], zoom: 17 });
@@ -4835,6 +5106,35 @@
         f.err = null;
         return this._showForm();
       }
+      if (act === 'use-person' && f) {
+        const [lat, lon] = this._spotOf(el.dataset.id), g = geoCached(lat, lon);
+        f.lat = lat;
+        f.lon = lon;
+        if (!f.name && g && (g.name || g.addr)) f.name = String(g.name || g.addr).slice(0, 60);
+        f.err = null;
+        if (this._mapReady) this._mapObj.flyTo({ center: [lon, lat], zoom: 17 });
+        return this._showForm();
+      }
+      if (act.startsWith('once-')) return this._onceAct(act, el.dataset.id);
+      if (act === 'off-open') { this._form = { kind: 'daysoff', zone: el.dataset.id, back: f || null }; return this._showForm(); }
+      if (act === 'off-new' && f) { this._form = { kind: 'dayoff', zone: f.zone, name: '', d1: '', d2: '', part: false, t1: '', t2: '', back: f }; return this._showForm(); }
+      if (act === 'off-edit' && f) {
+        const o = ((this._daysOff || {})[f.zone] || []).find((x) => x.id === el.dataset.id);
+        if (!o) return this._showForm();
+        this._form = { kind: 'dayoff', zone: f.zone, editId: o.id, name: o.name, d1: o.start.slice(0, 10), d2: o.end.slice(0, 10), part: o.start.length > 10, t1: o.start.slice(11), t2: o.end.slice(11), back: f };
+        return this._showForm();
+      }
+      if (act === 'off-save' && f) return this._dayOffSave();
+      if (act === 'off-del' && f) {
+        const id = el.dataset.id;
+        if (this._askTwice('off:' + id)) return;
+        f.err = null;
+        try { this._gotDaysOff((await h.callWS({ type: 'clan_radar/days_off/remove', zone: f.zone, id })).days_off); }
+        catch (e) { f.err = tr("That didn't work: {err}", { err: errText(e) }); }
+        if (this._form === f) this._showForm();
+        return;
+      }
+      if (act === 'save-alert' && f && f.often === 'once') return f.saving ? undefined : this._onceSave();
       if (act === 'save-alert' && f && !f.saving) {
         const timed = f.type === 'not_left' || f.type === 'not_arrived';
         f.err = !f.people.length ? tr('Pick at least one person.') : !f.notify.length ? tr('Pick at least one phone to send the alert to.') : !f.days.length ? tr('Pick at least one day.') : timed && !f.time ? tr('Pick a time.') : null;
@@ -5030,7 +5330,10 @@
             if (this._rules) delete this._rules[id];
           } else {
             const item = await this._zoneItem(id);
-            if (item) await h.callWS({ type: 'zone/delete', zone_id: item.id });
+            if (item) {
+              await h.callWS({ type: 'zone/delete', zone_id: item.id });
+              if ((this._daysOff || {})[id]) this._gotDaysOff((await h.callWS({ type: 'clan_radar/days_off/remove', zone: id })).days_off);
+            }
             else this._flashNow(tr("This place was set up in Home Assistant's files, so it can't be removed here."));
           }
         } catch (e) {
@@ -5107,7 +5410,7 @@
       return `<button class="dd ${open ? 'open' : ''}" data-act="fold" data-id="${key}" aria-expanded="${open}"><span class="ddt">${title}</span><span class="dds">${esc(sum)}</span><ha-icon icon="mdi:chevron-down"></ha-icon></button>${open ? `<div class="ddb">${body()}</div>` : ''}`;
     }
     _alertsSum() {
-      const n = Object.values(this._rules || {}).filter((r) => r.cfg.variables && r.cfg.variables.cr_rule).length;
+      const n = Object.values(this._rules || {}).filter((r) => r.cfg.variables && r.cfg.variables.cr_rule).length + (this._oneTime || []).length;
       return n ? tn(n, '{n} alert', '{n} alerts') : tr('None yet');
     }
     _placesSum() {
@@ -5675,8 +5978,8 @@
         const admin = this._isAdmin();
         const edit = admin ? `<button class="btn small ghost" data-act="place-edit" data-id="${esc(z)}">${tr('Edit')}</button>` : '';
         const del = admin && z !== 'zone.home' ? `<button class="btn small ghost danger" data-act="place-del" data-id="${esc(z)}">${this._confirm === z ? tr('Tap again') : tr('Remove')}</button>` : '';
-        const addr = this._placeAddress(z);
-        return `<div class="place"><ha-icon icon="${esc(a.icon || 'mdi:map-marker')}"></ha-icon><div class="pn">${esc(z === 'zone.home' ? tr('Home') : a.friendly_name || z)}${addr ? `<div class="sub">${esc(addr)}</div>` : ''}</div><div class="pw">${who.length ? esc(who.join(', ')) : `<span class="dim">${tr('Nobody')}</span>`}</div>${edit}${del}</div>`;
+        const addr = this._placeAddress(z), off = admin ? this._offText(z, true) : '';
+        return `<div class="place"><ha-icon icon="${esc(a.icon || 'mdi:map-marker')}"></ha-icon><div class="pn">${esc(z === 'zone.home' ? tr('Home') : a.friendly_name || z)}${addr ? `<div class="sub">${esc(addr)}</div>` : ''}${off ? `<div class="sub">${esc(off)}</div>` : ''}</div><div class="pw">${who.length ? esc(who.join(', ')) : `<span class="dim">${tr('Nobody')}</span>`}</div>${edit}${del}</div>`;
       }).join('') + `<div class="hint">${tr('Tap a person (or their pin on the map) to jump to where they are and follow them live. Tap one of their trips to see it on the map.')}</div>`;
     }
 

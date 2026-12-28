@@ -11,7 +11,7 @@ from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 
-from . import access, checkin, driving, geocoder, home_updates, spots, valhalla, walks
+from . import access, checkin, days_off, driving, geocoder, home_updates, one_time, spots, valhalla, walks
 from .addresses import NotReachable
 from .const import (
     CONF_PRIVATE_MODE, CONF_SPEEDING_MPH, DOMAIN, INVITE_HOURS, SIGNAL_MEMBER_UPDATED, SOURCE_FINDMY, SOURCE_OWNTRACKS,
@@ -30,6 +30,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         ws_access_list, ws_access_set, ws_hidden_set, ws_color_set, ws_things_set, ws_sources, ws_set_source, ws_set_app_backup, ws_findmy_link, ws_findmy_stop,
         ws_settings_set, ws_home_updates_set, ws_walks_set, ws_places_set, ws_address_set, ws_geocode, ws_roads_match, ws_roads_home, ws_roads_route,
         ws_home_set, ws_travel_set, ws_travel_end, ws_checkin, ws_checkins, ws_checkin_subs,
+        ws_days_off_set, ws_days_off_remove, ws_one_time_set, ws_one_time_phones, ws_one_time_remove,
     ):
         websocket_api.async_register_command(hass, cmd)
 
@@ -104,6 +105,9 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         # Whose phones an admin can send an alert to, besides their own (#140).
         "family_phones": checkin.family_phones(fl, user.id) if user and user.is_admin else [],
         **_checkin_info(fl, user),
+        # Only for whoever sets up alerts, and None for the rest.
+        "days_off": days_off.info(fl) if user and user.is_admin else None,
+        "one_time": fl.one_time.info() if user and user.is_admin and fl.one_time else None,
     })
 
 
@@ -122,7 +126,7 @@ def _checkin_info(fl, user) -> dict[str, Any]:
     }
 
 
-def _refused(connection, msg, err: checkin.Refused) -> None:
+def _refused(connection, msg, err: checkin.Refused | days_off.Refused | one_time.Refused) -> None:
     connection.send_error(msg["id"], err.code, str(err))
 
 
@@ -770,6 +774,116 @@ async def ws_places_set(hass: HomeAssistant, connection, msg: dict[str, Any]) ->
     fl.data["places"] = places
     await fl.async_save()
     connection.send_result(msg["id"], {"places": places})
+
+
+_ZONE = vol.Match(r"^zone\.[a-z0-9_]+$")
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/days_off/set",
+    vol.Required("zone"): _ZONE,
+    vol.Optional("id"): str,  # to change one
+    vol.Optional("name", default=""): vol.All(str, vol.Length(max=200)),
+    vol.Required("start"): str,  # a whole day "2026-12-21", or a moment "2026-12-21T12:00", on the home's clock
+    vol.Required("end"): str,    # the last whole day, or the moment it's over
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_days_off_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Days a place is closed, like school holidays: its "hasn't arrived" alerts stay quiet then (days_off.py)."""
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    if hass.states.get(msg["zone"]) is None:
+        return connection.send_error(msg["id"], "not_found", "Unknown place")
+    try:
+        await days_off.async_save(fl, msg["zone"], days_off.clean(msg["name"], msg["start"], msg["end"]), msg.get("id"))
+    except days_off.Refused as err:
+        return _refused(connection, msg, err)
+    connection.send_result(msg["id"], {"days_off": days_off.info(fl)})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/days_off/remove",
+    vol.Required("zone"): _ZONE,
+    vol.Optional("id"): str,  # left out: all of them, when the place itself is removed
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_days_off_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None:
+        return _not_ready(connection, msg)
+    await days_off.async_remove(fl, msg["zone"], msg.get("id"))
+    connection.send_result(msg["id"], {"days_off": days_off.info(fl)})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/one_time/set",
+    vol.Optional("id"): str,  # to change one
+    vol.Required("people"): vol.All([vol.Match(r"^person\.[a-z0-9_]+$")], vol.Length(min=1, max=50), vol.Unique()),
+    vol.Required("alert"): vol.In([one_time.ARRIVE, one_time.LEAVE]),
+    vol.Optional("zone"): vol.Any(None, _ZONE),
+    vol.Optional("spot"): vol.Any(None, {
+        vol.Required("name"): vol.All(str, vol.Strip, vol.Length(min=1, max=60)),
+        vol.Required("lat"): vol.All(vol.Coerce(float), vol.Range(min=-90, max=90)),
+        vol.Required("lon"): vol.All(vol.Coerce(float), vol.Range(min=-180, max=180)),
+        vol.Required("radius"): vol.All(vol.Coerce(int), vol.Range(min=25, max=5000)),
+    }),
+    vol.Required("subs"): {str: [vol.Match(r"^[a-z0-9_]+$")]},
+    vol.Required("until"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+    vol.Optional("open"): vol.Any(None, vol.All(str, vol.Length(max=200), vol.Match(r"^/(?!/)"))),
+    vol.Optional("lang"): vol.Any(None, vol.All(str, vol.Length(max=20))),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_one_time_set(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """An alert that goes off once, then takes itself away (one_time.py)."""
+    fl = _fl(hass)
+    if fl is None or fl.one_time is None:
+        return _not_ready(connection, msg)
+    alert = {
+        "owner": connection.user.id, "people": msg["people"], "type": msg["alert"], "zone": msg.get("zone"), "spot": msg.get("spot"),
+        "subs": {u: sorted(set(s)) for u, s in msg["subs"].items() if s}, "until": msg["until"], "open": msg.get("open"), "lang": msg.get("lang"),
+    }
+    try:
+        await fl.one_time.async_set(alert, msg.get("id"))
+    except one_time.Refused as err:
+        return _refused(connection, msg, err)
+    connection.send_result(msg["id"], {"one_time": fl.one_time.info()})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/one_time/phones",
+    vol.Required("id"): str,
+    vol.Required("phones"): [vol.Match(r"^[a-z0-9_]+$")],  # none: stop getting it
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_one_time_phones(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    """Get this one too on your own phones, or stop getting it."""
+    fl = _fl(hass)
+    if fl is None or fl.one_time is None:
+        return _not_ready(connection, msg)
+    try:
+        await fl.one_time.async_set_phones(msg["id"], connection.user.id, sorted(set(msg["phones"])))
+    except one_time.Refused as err:
+        return _refused(connection, msg, err)
+    connection.send_result(msg["id"], {"one_time": fl.one_time.info()})
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "clan_radar/one_time/remove",
+    vol.Required("id"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_one_time_remove(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    fl = _fl(hass)
+    if fl is None or fl.one_time is None:
+        return _not_ready(connection, msg)
+    await fl.one_time.async_remove(msg["id"])
+    connection.send_result(msg["id"], {"one_time": fl.one_time.info()})
 
 
 @websocket_api.websocket_command({
