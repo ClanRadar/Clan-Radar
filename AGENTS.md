@@ -63,6 +63,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   connection (over a second per request), half an hour without signal and another app using GPS. Count what's still queued at home.
 - **Every old point from such a phone wrote every sensor and the whole saved file (0.9.8.21, 0.9.9b30 and older, found by a tester).** *Check:*
   send a pile of late points and count how often Home Assistant is told and how often the file is saved.
+- **A restart put someone who was home back on the road (0.8.6 to 0.9.8.21 and 0.9.9b31, found by a tester).** What held our tracker
+  back while another one was newer (`other_seen`) lived in memory only, and the first write after a restart didn't ask at all.
+  *Check:* anything that decides who's newest is tested through a restart in the middle of a phone catching up, with the other
+  tracker newer, older, coming back late and never coming back. `tests/test_restart_catch_up.py` fails without the fix.
 - **Kid could be set when adding someone but not changed afterwards (#140).** *Check:* whatever can be set can be seen,
   changed and undone later, also for someone without a login.
 - **Phones were missing from a list without a word about why (#140).** *Check:* a list that leaves something out says why, and
@@ -357,6 +361,14 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-28: 0.9.9b32, from BETA-RELEASE with 0.9.9b31 in it: a restart no longer lets a phone's old points win over a person's other
+  tracker. `other_seen` is kept in `.storage/clan_radar.other_trackers` (at most one write per 5 minutes, and when Home Assistant
+  stops). A tracker of ours that's overtaken when it's added starts as `unknown`, which the person skips, until its own points are newer.
+  A tracker that isn't back yet counts as where it last was for 5 minutes (`SETTLE_SECONDS`), then it holds nobody.
+  **Still to do: this fix isn't in `main`**, which has the same bug. Beta only for now (Dec 28, 2026). When Jonathan says so, cherry-pick
+  the commits "Test: a restart while a phone is catching up" and "A restart no longer puts someone who's home back on the road" onto a
+  branch from `main`, without the parts about clans (`clans.py` and its test), and give it `main`'s next version and notes. Not tried in a real Home Assistant.
 
 - 2026-12-28: 0.9.9b31, from BETA-RELEASE: Android phones that fall behind get `CATCH_UP_CFG` too (every 15 s until they're live again,
   then `KEEP_UP_CFG` for the rest of that trip), a late point tells Home Assistant at most every 15 s (`_worth_telling`), a location no

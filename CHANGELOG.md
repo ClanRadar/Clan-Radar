@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.9b32
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: someone could go from home to away when Home Assistant restarted**, although they hadn't moved. It happened to people
+  with a second tracker (another location app or the Home Assistant app) while their phone was still sending old locations after a
+  time without signal. Clan Radar forgot during the restart that the other tracker was newer. Now it remembers.
+- **Good to know:** until their phone has caught up, their Clan Radar tracker itself can say **Unknown** after a restart. Their
+  person in Home Assistant and the map go by the other tracker meanwhile.
+- People with one tracker weren't affected, and nothing changes for them.
+
+**What to do:** nothing. It starts to remember once this version is running, so the restart that installs it can still show the
+jump one last time.
+
 ## 0.9.9b31
 > [!NOTE]
 > **Test build, not released.**

@@ -821,5 +821,6 @@
  "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Název telefonu nebo lokátoru se mohl zobrazit dvakrát, třeba u položky Zdroj. Teď je tam jen jednou.",
  "An Android phone that had no signal for a while could stay minutes or hours behind, also after it got home. It now records less until it has caught up.": "Telefon s Androidem, který byl chvíli bez signálu, mohl zůstat pozadu o minuty i hodiny, a to i po návratu domů. Teď zaznamenává méně, dokud to nedožene.",
  "Old locations that a phone sends all at once no longer update Home Assistant thousands of times.": "Staré polohy, které telefon pošle najednou, už neaktualizují Home Assistant tisíckrát.",
- "The setup steps for Android now mention the sleeping apps list, which can stop OwnTracks on Samsung and some other phones.": "Kroky nastavení pro Android teď zmiňují seznam uspaných aplikací, který může na telefonech Samsung a některých dalších zastavit OwnTracks."
+ "The setup steps for Android now mention the sleeping apps list, which can stop OwnTracks on Samsung and some other phones.": "Kroky nastavení pro Android teď zmiňují seznam uspaných aplikací, který může na telefonech Samsung a některých dalších zastavit OwnTracks.",
+ "Someone with more than one tracker could change from home to away after Home Assistant restarted, while their phone was still sending old locations.": "Někdo s více lokátory se mohl po restartu Home Assistanta přepnout z domova na pryč, zatímco jeho telefon ještě posílal staré polohy."
 }
