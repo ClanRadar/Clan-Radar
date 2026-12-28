@@ -434,6 +434,7 @@ async def test_not_picked_any_more_or_off(fl, server):
     await _settle(fl)
     await _set(fl, REC, server.url, ["alex"])
     assert (await _waiting(fl), await _waiting(fl, REC, "alex")) == (0, 1)
+    await _settle(fl)  # the post to the dead server has to finish failing before the retry
     server.mode = "ok"
     fl.forward.retry()
     await _settle(fl)
