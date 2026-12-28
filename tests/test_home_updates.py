@@ -215,6 +215,9 @@ async def test_someone_being_watched_live_isnt_asked(home):
     pop = await home.add_phone("Pop")
     await home.async_set_home_updates(True, 15, ["pop"])
     home.members["pop"]["mode"] = MODE_MOVE
+    # Being watched live is watch_until as well as the mode (watch() itself would queue a reportLocation,
+    # which hello() couldn't tell apart from the ask). Without it a hub tick can end the "drive" mid-test.
+    home.watch_until["pop"] = time.time() + 30 * MIN
     home.now.later(15)
     assert await pop.hello() is False
 
