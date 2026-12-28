@@ -227,6 +227,7 @@
  "Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.": "Invia questo al telefono di {name}. Lo apre, installa OwnTracks e tocca Collega. Funziona una sola volta e scade {when}.",
  "Send to": "Invia a",
  "Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.": "Impostazioni &rarr; App &rarr; OwnTracks &rarr; Batteria &rarr; <b>Senza restrizioni</b>.",
+ "Samsung and some other phones also put apps to sleep by themselves. Look for a list of <b>sleeping apps</b> in the battery settings and keep OwnTracks off it.": "I Samsung e alcuni altri telefoni sospendono le app anche da soli. Cerca un elenco di <b>app in sospensione</b> nelle impostazioni della batteria e non lasciarci OwnTracks.",
  "Settings &rarr; OwnTracks &rarr; <b>Background App Refresh</b> on.": "Impostazioni &rarr; OwnTracks &rarr; <b>Aggiorna app in background</b> attivo.",
  "Settings &rarr; OwnTracks &rarr; Location &rarr; <b>Always</b>, and turn <b>Precise Location</b> on.": "Impostazioni &rarr; OwnTracks &rarr; Posizione &rarr; <b>Sempre</b>, e attiva <b>Posizione esatta</b>.",
  "Setup link for {name}": "Link di configurazione per {name}",
@@ -817,5 +818,8 @@
  "{n} location couldn't be sent and was left out": "{n} posizione non è stata inviata ed è stata tralasciata",
  "{n} locations couldn't be sent and were left out": "{n} posizioni non sono state inviate e sono state tralasciate",
  "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Inoltro delle posizioni, un esperimento per gli amministratori: passa ogni nuova posizione anche al tuo OwnTracks Recorder o a Dawarich. I telefoni inviano sempre una sola volta. Apri ⋮ → Impostazioni → Avanzate. È disattivato finché un amministratore non lo configura.",
- "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Il nome di un telefono o di un localizzatore poteva comparire due volte, ad esempio in Fonte. Ora compare una volta sola."
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Il nome di un telefono o di un localizzatore poteva comparire due volte, ad esempio in Fonte. Ora compare una volta sola.",
+ "An Android phone that had no signal for a while could stay minutes or hours behind, also after it got home. It now records less until it has caught up.": "Un telefono Android rimasto per un po’ senza segnale poteva restare indietro di minuti o ore, anche una volta a casa. Ora registra di meno finché non si è rimesso in pari.",
+ "Old locations that a phone sends all at once no longer update Home Assistant thousands of times.": "Le vecchie posizioni che un telefono invia tutte insieme non aggiornano più Home Assistant migliaia di volte.",
+ "The setup steps for Android now mention the sleeping apps list, which can stop OwnTracks on Samsung and some other phones.": "I passaggi di configurazione per Android ora citano l’elenco delle app in sospensione, che può fermare OwnTracks su Samsung e su alcuni altri telefoni."
 }

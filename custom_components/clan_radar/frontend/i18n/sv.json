@@ -227,6 +227,7 @@
  "Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.": "Skicka detta till {name}s telefon. De öppnar den, installerar OwnTracks och trycker på Anslut. Den fungerar en gång och går ut {when}.",
  "Send to": "Skicka till",
  "Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.": "Inställningar &rarr; Appar &rarr; OwnTracks &rarr; Batteri &rarr; <b>Obegränsad</b>.",
+ "Samsung and some other phones also put apps to sleep by themselves. Look for a list of <b>sleeping apps</b> in the battery settings and keep OwnTracks off it.": "Samsung och vissa andra telefoner försätter också appar i viloläge på egen hand. Leta efter en lista med <b>appar i viloläge</b> i batteriinställningarna och ta bort OwnTracks från den.",
  "Settings &rarr; OwnTracks &rarr; <b>Background App Refresh</b> on.": "Inställningar &rarr; OwnTracks &rarr; <b>Bakgrundsuppdatering</b> på.",
  "Settings &rarr; OwnTracks &rarr; Location &rarr; <b>Always</b>, and turn <b>Precise Location</b> on.": "Inställningar &rarr; OwnTracks &rarr; Plats &rarr; <b>Alltid</b>, och slå på <b>Exakt plats</b>.",
  "Setup link for {name}": "Installationslänk för {name}",
@@ -817,5 +818,8 @@
  "{n} location couldn't be sent and was left out": "{n} plats kunde inte skickas och utelämnades",
  "{n} locations couldn't be sent and were left out": "{n} platser kunde inte skickas och utelämnades",
  "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Vidarebefordran av platser, ett experiment för administratörer: skicka även varje ny plats vidare till din egen OwnTracks Recorder eller Dawarich. Telefonerna skickar fortfarande bara en gång. Öppna ⋮ → Inställningar → Avancerat. Det är av tills en administratör ställer in det.",
- "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Namnet på en telefon eller spårare kunde visas två gånger, till exempel under Källa. Nu visas det bara en gång."
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Namnet på en telefon eller spårare kunde visas två gånger, till exempel under Källa. Nu visas det bara en gång.",
+ "An Android phone that had no signal for a while could stay minutes or hours behind, also after it got home. It now records less until it has caught up.": "En Android-telefon som varit utan signal ett tag kunde ligga minuter eller timmar efter, även när den kommit hem. Nu registrerar den mindre tills den har kommit ikapp.",
+ "Old locations that a phone sends all at once no longer update Home Assistant thousands of times.": "Gamla platser som en telefon skickar på en gång uppdaterar inte längre Home Assistant tusentals gånger.",
+ "The setup steps for Android now mention the sleeping apps list, which can stop OwnTracks on Samsung and some other phones.": "Stegen för Android nämner nu listan över vilande appar, som kan stoppa OwnTracks på Samsung och en del andra telefoner."
 }

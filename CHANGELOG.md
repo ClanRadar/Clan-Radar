@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.9.9b31
+> [!NOTE]
+> **Test build, not released.**
+
+- **Fixed: an Android phone could show up minutes or hours late** after it had no signal or a slow connection, also when it was
+  already home. It kept recording every second or two, faster than it could send. A phone that's more than 5 minutes behind now
+  records a location every 15 seconds until it has caught up, and then goes back to live by itself. iPhones already did this.
+- **Fixed: old locations flooded Home Assistant.** A phone that's catching up can send thousands of them, and each one updated all
+  of that person's sensors. Now that's about every 15 seconds, and right away when someone arrives at or leaves a saved place.
+  Every location still ends up in the trip.
+- With the **Home Assistant app as a backup**, that app now keeps showing where someone is while OwnTracks is still sending old
+  locations, instead of stopping at the first one.
+- **Good to know:** while a phone is catching up, that part of the trip has fewer points and the crash check doesn't work until
+  it's live again. Phones that keep up aren't affected.
+- OwnTracks always sends the oldest location first, so after a long time without signal the map still needs some time to
+  catch up.
+
+**What to do:** nothing for the fix, phones get it by themselves. If OwnTracks on a **Samsung** sends nothing until you open it:
+
+1. On that phone, open **Settings → Battery** (on some phones **Battery and device care → Battery**).
+2. Tap **Background usage limits**, then **Never sleeping apps**.
+3. Tap **+** and add **OwnTracks**.
+
 ## 0.9.9b30
 > [!NOTE]
 > **Test build, not released.**

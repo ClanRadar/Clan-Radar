@@ -36,6 +36,7 @@ ANDROID_PERMS = (
     "When asked about location, choose <b>Allow all the time</b> and keep <b>Use precise location</b> on.",
     "Allow <b>notifications</b> (Android needs this to keep tracking in the background).",
     "Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.",
+    "Samsung and some other phones also put apps to sleep by themselves. Look for a list of <b>sleeping apps</b> in the battery settings and keep OwnTracks off it.",
     "Don't want the OwnTracks notification showing all the time? Settings &rarr; Apps &rarr; OwnTracks &rarr; Notifications &rarr; turn off <b>Ongoing</b> (and <b>Errors</b> if you like). Tracking keeps running.",
     "Done. You never need to open OwnTracks again.",
 )

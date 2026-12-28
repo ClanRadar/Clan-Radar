@@ -227,6 +227,7 @@
  "Send this to {name}'s phone. They open it, install OwnTracks, and tap Connect. It works once and expires {when}.": "Lähetä tämä puhelimeen ({name}). Hän avaa sen, asentaa OwnTracksin ja napauttaa Yhdistä. Linkki toimii kerran ja vanhenee {when}.",
  "Send to": "Vastaanottajat",
  "Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.": "Asetukset &rarr; Sovellukset &rarr; OwnTracks &rarr; Akku &rarr; <b>Ei rajoituksia</b>.",
+ "Samsung and some other phones also put apps to sleep by themselves. Look for a list of <b>sleeping apps</b> in the battery settings and keep OwnTracks off it.": "Samsung ja jotkin muut puhelimet laittavat sovelluksia lepotilaan myös itsestään. Etsi akun asetuksista luettelo <b>lepotilassa olevista sovelluksista</b> ja poista OwnTracks siitä.",
  "Settings &rarr; OwnTracks &rarr; <b>Background App Refresh</b> on.": "Asetukset &rarr; OwnTracks &rarr; <b>Appien päivitys taustalla</b> päälle.",
  "Settings &rarr; OwnTracks &rarr; Location &rarr; <b>Always</b>, and turn <b>Precise Location</b> on.": "Asetukset &rarr; OwnTracks &rarr; Sijainti &rarr; <b>Aina</b>, ja laita <b>Tarkka sijainti</b> päälle.",
  "Setup link for {name}": "Asennuslinkki: {name}",
@@ -817,5 +818,8 @@
  "{n} location couldn't be sent and was left out": "{n} sijaintia ei voitu lähettää, ja se jätettiin pois",
  "{n} locations couldn't be sent and were left out": "{n} sijaintia ei voitu lähettää, ja ne jätettiin pois",
  "Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open ⋮ → Settings → Advanced. It’s off until an admin sets it up.": "Sijaintien välitys, kokeilu ylläpitäjille: välitä jokainen uusi sijainti myös omaan OwnTracks Recorderiisi tai Dawarichiin. Puhelimet lähettävät edelleen vain kerran. Avaa ⋮ → Asetukset → Lisäasetukset. Se on pois päältä, kunnes ylläpitäjä määrittää sen.",
- "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Puhelimen tai paikantimen nimi saattoi näkyä kahteen kertaan, esimerkiksi Lähde-kohdassa. Nyt se näkyy vain kerran."
+ "The name of a phone or tracker could show twice, for example under Source. It’s there once now.": "Puhelimen tai paikantimen nimi saattoi näkyä kahteen kertaan, esimerkiksi Lähde-kohdassa. Nyt se näkyy vain kerran.",
+ "An Android phone that had no signal for a while could stay minutes or hours behind, also after it got home. It now records less until it has caught up.": "Android-puhelin, joka oli ollut hetken ilman verkkoa, saattoi jäädä minuutteja tai tunteja jälkeen, myös kotiin tultua. Nyt se tallentaa vähemmän, kunnes on saanut viiveen kiinni.",
+ "Old locations that a phone sends all at once no longer update Home Assistant thousands of times.": "Vanhat sijainnit, jotka puhelin lähettää kerralla, eivät enää päivitä Home Assistantia tuhansia kertoja.",
+ "The setup steps for Android now mention the sleeping apps list, which can stop OwnTracks on Samsung and some other phones.": "Androidin käyttöönotto-ohjeissa mainitaan nyt lepotilassa olevien sovellusten luettelo, joka voi pysäyttää OwnTracksin Samsungissa ja joissakin muissa puhelimissa."
 }

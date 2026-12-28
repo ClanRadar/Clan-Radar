@@ -106,17 +106,23 @@ from .i18n import from_accept_language, tr
 from .page import render_page
 from .addresses import AddressBook
 from .spots import GOOD_ACC_M, LOOKBACK_S, STILL_MPH, parked_spot
-from .stay import StayTracker, Zone, replay
+from .stay import StayTracker, Zone, replay, zone_at
 from .zone_sync import ZoneSync, android_zone_plan, zone_plan
 
 _LOGGER = logging.getLogger(__name__)
 
 KMH_TO_MPH = 0.621371
 
+# Android: when another app (a navigator, another family locator) asks for GPS every second, OwnTracks gets and sends all
+# of those points too, whatever interval we gave it. This option of OwnTracks makes it stick to its own interval. An
+# iPhone doesn't know it and skips it.
+STICK_TO_INTERVAL = "pegLocatorFastestIntervalToInterval"
+
 SIGNIFICANT_CFG = {
     "monitoring": MODE_SIGNIFICANT,
     "locatorInterval": 120,       # Android: fix every 2 min (balanced power)
     "locatorDisplacement": 50,
+    STICK_TO_INTERVAL: False,     # another app's points cost nothing here and tell us sooner that a drive began
 }
 # iPhone only gives OwnTracks a "move" fix every few minutes while you drive, because
 # iOS wakes the app only on a significant change. A region named "+follow" is moved by
@@ -135,16 +141,24 @@ MOVE_CFG = {
     # iPhone: it also sends after this many metres. Keep it above what a car covers in locatorInterval,
     # or the extra points bring the queue back. Android doesn't use it in move mode.
     "locatorDisplacement": 100,
+    STICK_TO_INTERVAL: False,       # a point a second from another app makes the crash check surer, if the phone keeps up
 }
-# iPhone, live, and more than BACKFILL_SECONDS behind: record a lot less until it has caught up. It still sends one
-# point a second, so the pile shrinks quickly; MOVE_CFG comes back by itself when it's nearly live again.
-CATCH_UP_CFG = {**MOVE_CFG, "locatorInterval": 15, "locatorDisplacement": 500}
+# Live, and more than BACKFILL_SECONDS behind: record a lot less until it has caught up. Both apps send one point per
+# request, oldest first, so the pile only shrinks while they record fewer than they send. The crash check already skips
+# points this late. The normal live settings come back by themselves when it's nearly live again.
+CATCH_UP_CFG = {
+    **MOVE_CFG, "moveModeLocatorInterval": 15, STICK_TO_INTERVAL: True, "locatorInterval": 15, "locatorDisplacement": 500,
+}
+# Android, live, and it fell behind earlier on this trip: every 2 s as always, but not every second along with another
+# app, or it falls behind again. An iPhone gets MOVE_CFG.
+KEEP_UP_CFG = {**MOVE_CFG, STICK_TO_INTERVAL: True}
 # iPhone, live on foot (walks.py): in live mode it reports after this many seconds or meters, whichever comes first.
 # GPS runs just the same in between, so this only saves sending; from 15 mph it's MOVE_CFG as for everyone.
 WALK_CFG = {**MOVE_CFG, "moveModeLocatorInterval": 30, "locatorInterval": 30, "locatorDisplacement": 50}
 # Battery state in the Home Assistant app: Android's words and the iPhone's ("Not Charging"). Anything else
 # ("unknown") says nothing about the charger.
 APP_CHARGING = {"charging": True, "full": True, "discharging": False, "not_charging": False}
+LATE_TELL_SECONDS = 15   # a phone sending old points one by one: Home Assistant hears of it this often, not every time
 CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets them again, at most this often
 
 
@@ -162,6 +176,7 @@ class ClanRadar:
         "_unreachable", "_contact", "_batt_at", "drive", "_driving_q",
         "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
         "_stays", "_stays_dirty", "_zone_sync", "checkin_last", "_held_spots", "_home_asked", "_phone_mode",
+        "_fell_behind", "_late_told",
     )
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -178,6 +193,8 @@ class ClanRadar:
         self._pending: dict[str, list[dict[str, Any]]] = {}
         self._behind: dict[str, tuple[bool, bool, int]] = {}  # sending late points? recorded in live mode? newest point
         self._cfg_at: dict[str, float] = {}
+        self._fell_behind: set[str] = set()  # Android phones that fell far behind on this trip (_keep_settings)
+        self._late_told: dict[str, float] = {}  # when Home Assistant last heard of a late point (_worth_telling)
         self.watch_until: dict[str, float] = {}
         self._zone_sync: dict[str, ZoneSync] = {}  # HA zones -> OwnTracks regions
         self._rechecked: dict[str, float] = {}   # when we last woke the phone's Home Assistant app
@@ -1800,10 +1817,12 @@ class ClanRadar:
         if any(isinstance(msg, dict) for msg in msgs):
             self._contact[mid] = time.time()
         ua = request.headers.get("User-Agent", "")
+        changed = False   # something that's kept in the saved data
         if not m.get("platform"):
             m["platform"] = "ios" if ("iOS" in ua or "Darwin" in ua or "CFNetwork" in ua) else ("android" if "ndroid" in ua else None)
+            changed = m["platform"] is not None
 
-        changed = False
+        moved = False     # something the map and the sensors show
         fresh_location = False
         zone_commands: list[dict[str, Any]] = []
         for msg in msgs:
@@ -1818,8 +1837,8 @@ class ClanRadar:
                 if not self.is_owntracks(m):
                     continue  # someone switched this person to another tracker; the OwnTracks phone is ignored
                 before = self.last.get(mid)
-                if await self._add_point(mid, msg):
-                    changed = True
+                if await self._add_point(mid, msg) and self._worth_telling(mid, msg, before):
+                    moved = True
                 if not active():
                     return web.json_response([])
                 if t == "transition" and msg.get("event") == "leave" and int(time.time()) - self._told_at(mid, msg) < BACKFILL_SECONDS:
@@ -1857,7 +1876,8 @@ class ClanRadar:
                     await self._drop_invite(token)
             changed = True
         if changed:
-            await self._save()
+            await self._save()   # not for a location: those are in the database, and this writes the whole file
+        if changed or moved:
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         if not active():
             return web.json_response([])
@@ -1893,6 +1913,21 @@ class ClanRadar:
             # OwnTracks (iOS and the Recorder) expect ONE {"_type":"encrypted"} object here, not a list holding it.
             return web.json_response({"_type": "encrypted", "data": encrypt_payload(key, json.dumps(out, separators=(",", ":")))})
         return web.json_response([] if hosted else out)
+
+    def _worth_telling(self, mid: str, msg: dict[str, Any], before: dict[str, Any] | None) -> bool:
+        """Whether Home Assistant should hear of this point right away. Always when it's live, or when it puts them in or
+        out of a saved place. A phone that was out of signal can send thousands of old ones, one by one: those are all
+        in the trip, but the map and the sensors only need one now and then (async_housekeeping shows the last one)."""
+        now, p = time.time(), self.last.get(mid)
+        tst = msg.get("tst")
+        if not isinstance(tst, (int, float)) or now - tst <= BACKFILL_SECONDS:
+            return True
+        crossed = p is not before and p is not None and before is not None and (
+            zone_at(p, self._stay_zones) != zone_at(before, self._stay_zones))
+        if not crossed and 0 <= now - self._late_told.get(mid, 0) < LATE_TELL_SECONDS:
+            return False
+        self._late_told[mid] = now
+        return True
 
     async def _add_point(self, mid: str, msg: dict[str, Any]) -> bool:
         who = self.members.get(mid)
@@ -1937,8 +1972,8 @@ class ClanRadar:
                 self.findmy.on_owntracks_point(mid, p)
             if not p["backfilled"] or p["tst"] >= (self._ot_seen.get(mid) or {}).get("tst", 0):
                 self._ot_seen[mid] = p
-            if mid in self._app_active:
-                self._app_stop(mid)   # OwnTracks is back: the app can rest again
+            if mid in self._app_active and not self._ot_quiet(mid, now):
+                self._app_stop(mid)   # OwnTracks is back: the app can rest again. Not while it's still sending old points
         if p["batt"] is not None:
             self._batt_at[mid] = max(p["tst"], self._batt_at.get(mid, 0))
         prev = self.last.get(mid)
@@ -2291,8 +2326,9 @@ class ClanRadar:
 
     def _note_behind(self, mid: str, msgs: list[Any]) -> None:
         """Is this phone sending points from a while ago, and were they recorded in live mode (seconds apart)?"""
+        # A hello ("p") repeats the last location, old time and all, so it says nothing about being behind.
         stamps = sorted(int(x["tst"]) for x in msgs if isinstance(x, dict) and x.get("_type") == "location"
-                        and isinstance(x.get("tst"), (int, float)))
+                        and isinstance(x.get("tst"), (int, float)) and x.get("t") != "p")
         if not stamps:
             return
         before = self._behind.get(mid, (False, False, 0))[2]
@@ -2301,16 +2337,24 @@ class ClanRadar:
     def _keep_settings(self, mid: str) -> None:
         """Make sure the phone has the settings it should have now, not only when its mode changes.
 
-        _auto_mode doesn't look at late points, so an iPhone far enough behind never got new settings, kept recording
-        too much and stayed behind (#123). This also brings settings changed by an update to every phone.
+        _auto_mode doesn't look at late points, so a phone far enough behind never got new settings, kept recording
+        too much and stayed behind (#123), on Android even for hours after they got home. This also brings settings
+        changed by an update to every phone.
         """
         m = self.members[mid]
         if not self.is_owntracks(m):
             return
         late, live_points, _tst = self._behind.get(mid, (False, False, 0))
-        late = late and m.get("platform") == "ios"
+        late = late and m.get("platform") in ("ios", "android")
         live = m.get("mode") == MODE_MOVE
-        cfg = (WALK_CFG if m.get("on_foot") else CATCH_UP_CFG if late else MOVE_CFG) if live else SIGNIFICANT_CFG
+        if not live:
+            self._fell_behind.discard(mid)
+        elif late and m.get("platform") == "android":
+            self._fell_behind.add(mid)
+        cfg = SIGNIFICANT_CFG
+        if live:
+            cfg = (WALK_CFG if m.get("on_foot") else CATCH_UP_CFG if late
+                   else KEEP_UP_CFG if mid in self._fell_behind else MOVE_CFG)
         ignored = late and live_points and time.time() - self._cfg_at.get(mid, 0) > CFG_AGAIN_SECONDS
         if m.get("cfg_sent") != self._cfg_sig(cfg) or ignored or self._wrong_mode(mid):
             self._queue_settings(mid, cfg)

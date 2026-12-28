@@ -74,6 +74,23 @@ async def test_android_gets_high_accuracy_on_then_off_when_owntracks_is_back(has
     assert sent[-1] == {"message": "command_high_accuracy_mode", "data": {"command": "turn_off"}}
 
 
+async def test_stays_on_while_owntracks_only_sends_old_points(hass):
+    """Back in signal after an hour: OwnTracks sends its oldest points first, so the app still knows best for a while."""
+    fl, sent = await _jake(hass, os_name="android")
+    await fl.async_set_app_backup("jake", APP)
+    await _ot(fl, 60 * 60)
+    _app(hass, 41.43, -82.20)
+    await hass.async_block_till_done()
+    assert "jake" in fl._app_active
+    await _ot(fl, 59 * 60, 41.401, -82.20)
+    await hass.async_block_till_done()
+    assert "jake" in fl._app_active and fl.last["jake"]["lat"] == 41.43   # and the pin doesn't go back
+    assert sent[-1]["message"] == "request_location_update"
+    await _ot(fl, -1, 41.431, -82.20)      # caught up
+    await hass.async_block_till_done()
+    assert "jake" not in fl._app_active
+
+
 async def test_ignored_while_owntracks_is_reporting(hass):
     fl, sent = await _jake(hass)
     await fl.async_set_app_backup("jake", APP)
