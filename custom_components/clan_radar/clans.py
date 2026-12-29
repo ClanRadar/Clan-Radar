@@ -360,10 +360,16 @@ class Clans:
             "home_name_ha": (clan_wire.clean_name(self.hass.config.location_name) or "") if admin else None,
             # Whom this login may put in a clan: an admin or an adult anyone in the home, a kid only themselves.
             "clan_pick": [{"id": mid, "name": m["name"]} for mid, m in self.fl.members.items() if admin or adult or mid in own],
-            "clan_states": [self._state(pid, p) for pid, p in self.people.items() if self.can_view(user, pid)] + self._app_states(user),
+            "clan_states": [self._state(pid, p) for pid, p in self.people.items() if self.can_view(user, pid)] + self._app_states(user) + self._cloud_states(user),
             # App sharing controls are for admins only; invite links stay out of other logins.
             "app": self.fl.app_clans.card_info(user) if admin and getattr(self.fl, "app_clans", None) else None,
+            "cloud": self.fl.cloud_clans.card_info(user) if getattr(self.fl, "cloud_clans", None) else None,
         }
+
+    def _cloud_states(self, user: User | None) -> list[dict[str, Any]]:
+        """App people and other-home people from linked app clans, as card-only synthetic states."""
+        cloud = getattr(self.fl, "cloud_clans", None)
+        return cloud.states(user) if cloud else []
 
     def _app_states(self, user: User | None) -> list[dict[str, Any]]:
         """App users who joined this home's clans, where their phone last reported (card-only synthetic states)."""
