@@ -1062,6 +1062,26 @@ async def test_cloud_actions_from_the_card(hass, hass_ws_client, home):
     assert cloud.s["phase"] == "off"
 
 
+def test_cloud_card_texts_and_actions():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).parents[1] / "custom_components/clan_radar/frontend"
+    src = (root / "clan-radar.js").read_text(encoding="utf-8")
+    for action in ("cloud_link_start", "cloud_link_poll", "cloud_link_confirm", "cloud_link_cancel",
+                   "cloud_link_remove", "cloud_share", "cloud_sync"):
+        assert f"action: '{action}'" in src, action
+    for act in ("clan-cloud-start", "clan-cloud-poll", "clan-cloud-confirm", "clan-cloud-cancel",
+                "clan-cloud-remove", "clan-cloud-sync", "clan-cloud-save", "clan-cloud-stop"):
+        assert f"'{act}'" in src, act
+    keys = ["Link to Clan Radar", "Yes, they match", "Save shared people", "Stop sharing",
+            "Open this link on the phone with the Clan Radar app. It works once, until {time}."]
+    for k in keys:
+        assert f"tr('{k}'" in src, k
+        for f in (root / "i18n").glob("*.json"):
+            assert json.loads(f.read_text(encoding="utf-8")).get(k), (f.stem, k)
+
+
 async def test_the_card_shows_app_users_where_their_phone_last_was(hass, home):
     """An app user in a local clan is a card-only synthetic tracker, shown to admins and people in that clan."""
     from custom_components.clan_radar.app_clans import _new_state

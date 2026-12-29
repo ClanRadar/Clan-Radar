@@ -397,6 +397,16 @@
     app_off: 'App sharing is off for this home. Turn it on first.',
     app_full: 'This home has reached its limit of app users.',
     no_clan: "That clan isn't here any more.",
+    not_linked: 'Link this home to Clan Radar first.',
+    no_link: 'Start a link first.',
+    link_expired: 'That link code ran out. Start a new link.',
+    bad_device: "That link answer didn't match. Start a new link.",
+    already_linked: 'This home is already linked. Remove the link first.',
+    already_pending: 'A link is already in progress.',
+    cut_off: 'This Home Assistant was cut off from the account. Link it again.',
+    waiting: 'Waiting for a phone in the clan to make a new key.',
+    compare: 'Waiting for a phone to compare the clan keys.',
+    stopped: "The server's answer didn't match the clan rules. Nothing is read or sent for this clan.",
   };
   const placeName = (st) => (st === 'home' ? tr('Home') : st === 'not_home' ? tr('Away') : (st === 'unknown' || st === 'unavailable') ? tr('No location yet') : st);
   const initials = (n) => String(n).split(/\s+/).map((x) => x[0] || '').slice(0, 2).join('').toUpperCase();
@@ -1720,10 +1730,14 @@
       this._clans = r.clans || [];
       this._clanPick = r.clan_pick || [];
       if ('app' in r) this._clanApp = r.app || null;
+      if ('cloud' in r) this._clanCloud = r.cloud || null;
       if ('home_name' in r) { this._homeName = r.home_name; this._homeNameHa = r.home_name_ha; }
       // A home that just joined: look again soon, so its people show up as soon as they arrive.
       clearTimeout(this._clanWait);
       if (this._clans.some((c) => c.links.some((l) => l.waiting))) this._clanWait = setTimeout(() => { if (this.isConnected) { this._flAt = 0; this._flPoll(); } }, 4000);
+      // A pending phone link checks by itself until the phone approves or the code runs out.
+      clearTimeout(this._cloudPollT);
+      if (this._clanCloud && this._clanCloud.phase === 'pending_phone') this._cloudPollT = setTimeout(() => { if (this.isConnected) this._cloudPoll(); }, 4000);
       const cs = r.clan_states || [];
       if (JSON.stringify(cs) !== JSON.stringify(this._clanStates || [])) { this._clanStates = cs; if (this._raw) this._hass = this._view(this._raw); }
     }
@@ -5658,7 +5672,14 @@
       return Object.keys(h.states).filter((id) => id.startsWith('person.') && h.states[id].attributes.user_id === uid).map((p) => this._flMemberOf(p)).filter(Boolean);
     }
     _myClans() { return WEB_PORTAL ? [] : (this._clans || []).filter((c) => c.mine || this._realAdmin()); }
-    _clanNow() { return (this._clan && this._myClans().find((c) => c.id === this._clan)) || null; }
+    _myCloudClans() { return WEB_PORTAL ? [] : ((this._clanCloud && this._clanCloud.clans) || []); }
+    _cloudClanView(c) {
+      return { ...c, cloud: true, mine: true, seen: true, can_delete: false, can_rename: false, can_invite: false,
+        people: (c.shared || []).map((x) => ({ id: x.member, name: x.name, ok: true, own: false })),
+        remote: [], links: [], invites: [] };
+    }
+    _clanList() { return [...this._myClans(), ...this._myCloudClans().map((c) => this._cloudClanView(c))]; }
+    _clanNow() { return (this._clan && this._clanList().find((c) => c.id === this._clan)) || null; }
     _inClan(pid, c) {
       if (this._isRemote(pid)) return this._hass.states[pid].attributes.fl_clan === c.id;
       const mid = this._flMemberOf(pid);
@@ -5666,7 +5687,7 @@
     }
     // The switcher above the list. Nothing about clans shows until there's one to pick.
     _clanBarHtml() {
-      const list = this._myClans();
+      const list = this._clanList();
       if (!list.length) return '';
       const cur = this._clanNow();
       const b = (id, label, on) => `<button class="${on ? 'on' : ''}" data-act="clan-pick" data-id="${esc(id)}">${esc(label)}</button>`;
@@ -5675,6 +5696,10 @@
     _clanNote() {
       const c = this._clanNow();
       if (!c) return '';
+      if (c.cloud) {
+        const code = c.trouble || (c.state !== 'ok' ? c.state : null);
+        return code ? `<div class="hint">${esc(tr(CLAN_ERR[code] || CLAN_ERR.app_unreachable))}</div>` : '';
+      }
       const old = c.links.find((l) => l.paused);
       if (old) return `<div class="hint">${this._pausedHtml(c, old)}</div>`;
       if (c.seen && c.links.some((l) => l.waiting)) return this._clanWaitHtml();
@@ -5689,6 +5714,54 @@
         tr('Sharing with that home in {clan} is paused until it updates to Clan Radar {need} or newer. Nothing is deleted.', { clan: esc(c.name), need: esc(l.need) })];
     }
     _pausedHtml(c, l) { const [b, s] = this._pausedText(c, l); return `<b>${b}</b> ${s}`; }
+    _cloudHtml(admin, pick, busy) {
+      const cloud = this._clanCloud;
+      if (!admin || !cloud) return '';
+      const confirm = (key, label, again) => this._confirm === key ? again : label;
+      const trouble = cloud.trouble ? `<div class="hint">${esc(tr(CLAN_ERR[cloud.trouble] || CLAN_ERR.app_unreachable))}</div>` : '';
+      const phase = cloud.phase || 'off';
+      let html = `<div class="sech"><div class="sec">${tr('Clan Radar account')}</div></div>`;
+      if (phase === 'off') {
+        html += `<div class="appbox"><div class="hint">${tr('Link this Home Assistant to your Clan Radar account to see app-started clans and share people into them.')}</div>${trouble}`
+          + `<div class="row acts"><button class="btn small" data-act="clan-cloud-start" ${busy}>${tr('Link to Clan Radar')}</button></div></div>`;
+      } else if (phase === 'pending_phone') {
+        const when = new Date((cloud.expires || 0) * 1000).toLocaleString(LOC(), { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: H12() });
+        html += `<div class="appbox"><div class="hint">${tr('Open this link on the phone with the Clan Radar app. It works once, until {time}.', { time: when })}</div>${trouble}`
+          + `<input readonly value="${esc(cloud.link || '')}" aria-label="${esc(tr('Link code'))}"><div class="row">`
+          + `<button class="btn small" data-act="clan-cloud-copy" data-link="${esc(cloud.link || '')}">${tr('Copy')}</button>`
+          + (navigator.share ? `<button class="btn small ghost" data-act="clan-cloud-share" data-link="${esc(cloud.link || '')}">${tr('Share')}</button>` : '')
+          + `<button class="btn small ghost" data-act="clan-cloud-poll" ${busy}>${tr('Check again')}</button>`
+          + `<button class="btn small ghost" data-act="clan-cloud-cancel" ${busy}>${tr('Cancel link')}</button></div></div>`;
+      } else if (phase === 'pending_confirm') {
+        html += `<div class="appbox"><div class="hint">${tr('Check that these 20 digits match the phone. Only then tap Yes.')}</div>${trouble}`
+          + `<div class="clanh"><b style="font-size:1.25rem;letter-spacing:.04em">${esc(cloud.digits || '')}</b></div>`
+          + `<div class="row acts"><button class="btn small" data-act="clan-cloud-confirm" ${busy}>${tr('Yes, they match')}</button>`
+          + `<button class="btn small ghost" data-act="clan-cloud-cancel" ${busy}>${tr('Cancel')}</button></div></div>`;
+      } else {
+        html += `<div class="appbox"><div class="apph"><span class="chip go">${tr('Linked')}</span>${cloud.account ? `<span class="dds">${esc(cloud.account)}</span>` : ''}</div>${trouble}`
+          + `<div class="row acts"><button class="btn small ghost" data-act="clan-cloud-sync" ${busy}>${tr('Check now')}</button>`
+          + `<button class="btn small ghost" data-act="clan-cloud-remove" ${busy}>${confirm('clancloudrm', tr('Remove link'), tr('Tap again: removes this link and its clan keys'))}</button></div></div>`;
+        for (const cc of cloud.clans || []) {
+          const shared = new Set((cc.shared || []).map((s) => s.member));
+          const stateCode = cc.trouble || (cc.state !== 'ok' ? cc.state : null);
+          html += `<div class="clanbox"><div class="clanh"><b>${esc(cc.name || tr('Clan Radar app'))}</b>`
+            + `<span class="dds">${tn((cc.people || []).length + (cc.app || []).length, '{n} person', '{n} people')}</span></div>`;
+          if (stateCode) html += `<div class="hint">${esc(tr(CLAN_ERR[stateCode] || CLAN_ERR.app_unreachable))}</div>`;
+          if ((cc.app || []).length) html += `<div class="clanrow"><span class="cn">${esc((cc.app || []).map((a) => a.name).join(', '))}</span><span class="chip dim">${tr('Clan Radar app')}</span></div>`;
+          for (const p of cc.people || []) html += `<div class="clanrow"><span class="cn">${esc(p.name)}</span><span class="chip dim">${esc(homeName(p.home))}</span></div>`;
+          if (!(cc.shared || []).length) html += `<div class="hint">${tr('Nobody from this home is shared into this clan.')}</div>`;
+          if (pick.length) {
+            html += `<div class="hint">${tr('Pick who this home shares into {clan}.', { clan: esc(cc.name) })}</div>`;
+            for (const m of pick) html += `<label class="clanrow"><input type="checkbox" name="clanshare-${esc(cc.id)}" value="${esc(m.id)}" ${shared.has(m.id) ? 'checked' : ''}><span class="cn">${esc(m.name)}</span></label>`;
+          }
+          html += `<div class="row acts">` + (pick.length ? `<button class="btn small" data-act="clan-cloud-save" data-id="${esc(cc.id)}" ${busy}>${tr('Save shared people')}</button>` : '')
+            + ((cc.shared || []).length ? `<button class="btn small ghost" data-act="clan-cloud-stop" data-id="${esc(cc.id)}" ${busy}>${confirm('clancloudstop:' + cc.id, tr('Stop sharing'), tr('Tap again: stops sharing with app users'))}</button>` : '')
+            + `</div></div>`;
+        }
+        if (!(cloud.clans || []).length) html += `<div class="hint">${tr('No app-started clans yet. Start or join one in the Clan Radar app.')}</div>`;
+      }
+      return html;
+    }
     _clansHtml() {
       const admin = this._realAdmin(), pick = this._clanPick || [], f = this._clanForm || {};
       const busy = this._clanBusy ? 'disabled' : '';
@@ -5700,7 +5773,8 @@
       const app = admin ? this._clanApp : null;
       let html = `<div class="sech"><div class="sec">${tr('Clans')}</div></div>
         <div class="hint">${tr('A clan is a group of people who see each other on the map. It can include someone from another home with their own Home Assistant: send them an invite link. Your home stays as it is, and the map shows a clan only when you pick it above the list.')}</div>`
-        + (this._clanMsg ? `<div class="msg">${esc(this._clanMsg)}${this._clanNew && this._myClans().some((c) => c.id === this._clanNew) ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="clan-pick" data-id="${esc(this._clanNew)}">${tr('Show clan')}</button></div>` : ''}</div>` : '');
+        + (this._clanMsg ? `<div class="msg">${esc(this._clanMsg)}${this._clanNew && this._clanList().some((c) => c.id === this._clanNew) ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="clan-pick" data-id="${esc(this._clanNew)}">${tr('Show clan')}</button></div>` : ''}</div>` : '')
+        + this._cloudHtml(admin, pick, busy);
       if (app && app.enabled) {
         html += `<div class="appbox"><div class="apph"><span class="chip go">${tr('Clan Radar app')}</span><span class="dds">${esc(tr('App sharing: {used} of {limit} places used.', { used: app.used || 0, limit: app.limit || 0 }))}</span></div>`
           + (app.trouble ? `<div class="hint">${esc(tr(CLAN_ERR[app.trouble] || CLAN_ERR.app_unreachable))}</div>` : '')
@@ -5802,9 +5876,17 @@
         } catch (e) { if (act === 'clan-copy') this._clanMsg = tr("Couldn't copy here. Hold on the link to copy it yourself."); }
         return redraw();
       }
+      if (act === 'clan-cloud-copy' || act === 'clan-cloud-share') {
+        try {
+          if (act === 'clan-cloud-share') await navigator.share({ text: tr('Link my Home Assistant to Clan Radar: {link}', { link: d.link }) });
+          else { await navigator.clipboard.writeText(d.link); this._clanMsg = tr('Copied. Open it on the phone with the Clan Radar app.'); }
+        } catch (e) { if (act === 'clan-cloud-copy') this._clanMsg = tr("Couldn't copy here. Hold on the link to copy it yourself."); }
+        return redraw();
+      }
       // Removing, leaving, turning off app sharing and deleting ask for a second tap.
       const twice = { 'clan-remove': 'clanrm:' + d.id + d.m, 'clan-unlink': 'clanul:' + d.l, 'clan-delete': 'clandel:' + d.id,
-        'clan-app-off': 'clanappoff', 'clan-app-remove': 'clanapprm:' + d.id + d.a }[act];
+        'clan-app-off': 'clanappoff', 'clan-app-remove': 'clanapprm:' + d.id + d.a,
+        'clan-cloud-remove': 'clancloudrm', 'clan-cloud-stop': 'clancloudstop:' + d.id }[act];
       if (twice && this._confirm !== twice) { this._confirm = twice; return redraw(); }
       this._clanNew = null;
       const msg = {
@@ -5825,6 +5907,14 @@
         'clan-app-cancel': () => ({ action: 'app_cancel', clan: d.id }),
         'clan-app-remove': () => ({ action: 'app_remove', clan: d.id, account: d.a }),
         'clan-app-trips': () => ({ action: 'app_trips', clan: d.id, account: d.a, allowed: d.v === '1' }),
+        'clan-cloud-start': () => ({ action: 'cloud_link_start' }),
+        'clan-cloud-poll': () => ({ action: 'cloud_link_poll' }),
+        'clan-cloud-confirm': () => ({ action: 'cloud_link_confirm' }),
+        'clan-cloud-cancel': () => ({ action: 'cloud_link_cancel' }),
+        'clan-cloud-remove': () => ({ action: 'cloud_link_remove' }),
+        'clan-cloud-sync': () => ({ action: 'cloud_sync' }),
+        'clan-cloud-save': () => ({ action: 'cloud_share', clan: d.id, members: [...side.querySelectorAll(`input[name="clanshare-${d.id}"]:checked`)].map((x) => x.value) }),
+        'clan-cloud-stop': () => ({ action: 'cloud_share', clan: d.id, members: [] }),
       }[act];
       if (!msg) return;
       const m = msg();
@@ -5837,7 +5927,15 @@
         if (act === 'clan-join' || act === 'clan-new') this._clanNew = r.clan;
         this._clanMsg = act === 'clan-join' ? tr('You joined {name}.', { name: ((r.clans || []).find((c) => c.id === r.clan) || {}).name || '' })
           : act === 'clan-new' ? tr('Clan made. Now invite people.') : act === 'clan-homename' ? tr('Home name saved.')
-          : act === 'clan-app-on' ? tr('App sharing is on.') : act === 'clan-app-invite' ? tr('Invite link ready.') : null;
+          : act === 'clan-app-on' ? tr('App sharing is on.') : act === 'clan-app-invite' ? tr('Invite link ready.')
+          : act === 'clan-cloud-start' ? tr('Link code ready. Open it on the phone with the Clan Radar app.')
+          : act === 'clan-cloud-poll' ? tr('Link checked.')
+          : act === 'clan-cloud-confirm' ? tr('Linked. Syncing your app clans…')
+          : act === 'clan-cloud-cancel' ? tr('Link cancelled.')
+          : act === 'clan-cloud-remove' ? tr('Link removed.')
+          : act === 'clan-cloud-sync' ? tr('Checked for new app people.')
+          : act === 'clan-cloud-save' ? tr('Shared people saved.')
+          : act === 'clan-cloud-stop' ? tr('Sharing stopped.') : null;
         if (act === 'clan-rename') this._clanForm = null;
         if (act === 'clan-delete' && this._clan === d.id) this._clan = null;
       } catch (e) {
@@ -5847,6 +5945,20 @@
       this._flAt = 0;
       redraw();
       this._flPoll();
+    }
+    async _cloudPoll() {
+      if (this._clanBusy || !this.isConnected) return;
+      this._clanBusy = true;
+      try {
+        const r = await this._hass.callWS({ type: 'clan_radar/clans', action: 'cloud_link_poll' });
+        this._setClans(r);
+        this._clanMsg = r.cloud && r.cloud.phase === 'pending_confirm' ? tr('Code checked. Compare the 20 digits.') : null;
+      } catch (e) {
+        this._clanMsg = tr(CLAN_ERR[e && e.code] || "Couldn't do that: {err}", { err: (e && (e.message || e.code)) || '' });
+      }
+      this._clanBusy = false;
+      this._clanMsg = this._clanMsg || null;
+      this._sig = ''; this._userRender = true; this._update();
     }
 
     _renderSide() {
