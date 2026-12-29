@@ -392,6 +392,11 @@
     too_many_people: 'A clan can have up to 30 people from one home.',
     not_found: "That clan or person isn't there any more.",
     missing: 'Fill that in first.',
+    offline: "Couldn't reach the Clan Radar app service. Try again when it's online.",
+    app_unreachable: "Couldn't reach the Clan Radar app service. Clan Radar will try again.",
+    app_off: 'App sharing is off for this home. Turn it on first.',
+    app_full: 'This home has reached its limit of app users.',
+    no_clan: "That clan isn't here any more.",
   };
   const placeName = (st) => (st === 'home' ? tr('Home') : st === 'not_home' ? tr('Away') : (st === 'unknown' || st === 'unavailable') ? tr('No location yet') : st);
   const initials = (n) => String(n).split(/\s+/).map((x) => x[0] || '').slice(0, 2).join('').toUpperCase();
@@ -1464,6 +1469,9 @@
   .clanform input,.clanform select{flex:1 1 150px;min-width:0;box-sizing:border-box;font:inherit;font-size:14px;padding:7px;border-radius:6px}
   .clanform .btn{flex:0 0 auto}
   .clanrow .lnk{background:none;border:0;padding:4px 2px;font:inherit;font-size:13px;color:#4fd1ff;text-decoration:underline;cursor:pointer;touch-action:manipulation}
+  .appbox{border:1px dashed rgba(34,211,238,.45);border-radius:8px;padding:8px 10px;margin-top:8px}
+  .appbox .apph{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .appbox .claninv{margin-top:4px}
   .claninv input,.side textarea[name=clanlink]{width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:7px;border-radius:6px;margin:4px 0}
   .form{display:flex;flex-direction:column;gap:9px;padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(79,209,255,.25)}
   .fh{font-size:18px;font-weight:700}
@@ -1711,6 +1719,7 @@
       if (WEB_PORTAL) return;
       this._clans = r.clans || [];
       this._clanPick = r.clan_pick || [];
+      if ('app' in r) this._clanApp = r.app || null;
       if ('home_name' in r) { this._homeName = r.home_name; this._homeNameHa = r.home_name_ha; }
       // A home that just joined: look again soon, so its people show up as soon as they arrive.
       clearTimeout(this._clanWait);
@@ -5688,9 +5697,15 @@
       const ordered = [...pick.filter((m) => mine.includes(m.id)), ...pick.filter((m) => !mine.includes(m.id))];
       const sel = (name, list, none) => (list.length > 1 || none) ? `<select name="${name}">${list.map((m) => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}${none ? `<option value="">${esc(none)}</option>` : ''}</select>` : '';
       const conf = (key, label, again) => this._confirm === key ? again : label;
+      const app = admin ? this._clanApp : null;
       let html = `<div class="sech"><div class="sec">${tr('Clans')}</div></div>
         <div class="hint">${tr('A clan is a group of people who see each other on the map. It can include someone from another home with their own Home Assistant: send them an invite link. Your home stays as it is, and the map shows a clan only when you pick it above the list.')}</div>`
         + (this._clanMsg ? `<div class="msg">${esc(this._clanMsg)}${this._clanNew && this._myClans().some((c) => c.id === this._clanNew) ? `<div class="row" style="margin-top:8px"><button class="btn small" data-act="clan-pick" data-id="${esc(this._clanNew)}">${tr('Show clan')}</button></div>` : ''}</div>` : '');
+      if (app && app.enabled) {
+        html += `<div class="appbox"><div class="apph"><span class="chip go">${tr('Clan Radar app')}</span><span class="dds">${esc(tr('App sharing: {used} of {limit} places used.', { used: app.used || 0, limit: app.limit || 0 }))}</span></div>`
+          + (app.trouble ? `<div class="hint">${esc(tr(CLAN_ERR[app.trouble] || CLAN_ERR.app_unreachable))}</div>` : '')
+          + `<div class="row acts"><button class="btn small ghost" data-act="clan-app-off" ${busy}>${conf('clanappoff', tr('Turn off app sharing'), tr('Tap again: stops sharing with all app users'))}</button></div></div>`;
+      }
       for (const c of this._myClans()) {
         const inIt = new Set(c.people.map((x) => x.id));
         const addable = pick.filter((m) => !inIt.has(m.id));
@@ -5720,6 +5735,27 @@
         for (const inv of c.invites) {
           html += `<div class="claninv"><div class="hint">${tr('Send this link to the person you invite. It works once, until {time}. They paste it in their own Clan Radar: ⋮ → Clans → Join with a link.', { time: new Date(inv.expires * 1000).toLocaleString(LOC(), { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: H12() }) })}</div>
             <input readonly value="${esc(inv.link)}" aria-label="${esc(tr('Invite link'))}"><div class="row"><button class="btn small" data-act="clan-copy" data-link="${esc(inv.link)}">${tr('Copy')}</button>${navigator.share ? `<button class="btn small ghost" data-act="clan-share" data-link="${esc(inv.link)}">${tr('Share')}</button>` : ''}<button class="btn small ghost" data-act="clan-cancel" data-id="${esc(c.id)}" ${busy}>${tr('Cancel invite')}</button></div></div>`;
+        }
+        if (admin && app) {
+          const ac = (app.clans || {})[c.id];
+          if (!ac) {
+            html += `<div class="appbox"><div class="hint">${tr('Let people using the Clan Radar app join this clan. They need the app; people in your Home Assistant stay as they are.')}</div><div class="row acts"><button class="btn small ghost" data-act="clan-app-on" data-id="${esc(c.id)}" ${busy}>${tr('Share with the Clan Radar app')}</button></div></div>`;
+          } else {
+            html += `<div class="appbox"><div class="apph"><span class="chip go">${tr('Clan Radar app')}</span></div>`;
+            for (const inv of ac.invites || []) {
+              html += `<div class="claninv"><div class="hint">${tr('Send this link to the person you invite. It works once, until {time}. They open it in the Clan Radar app.', { time: new Date(inv.expires * 1000).toLocaleString(LOC(), { weekday: 'short', hour: 'numeric', minute: '2-digit', hour12: H12() }) })}</div>
+                <input readonly value="${esc(inv.link)}" aria-label="${esc(tr('Invite link'))}"><div class="row"><button class="btn small" data-act="clan-copy" data-link="${esc(inv.link)}">${tr('Copy')}</button>${navigator.share ? `<button class="btn small ghost" data-act="clan-share" data-link="${esc(inv.link)}">${tr('Share')}</button>` : ''}<button class="btn small ghost" data-act="clan-app-cancel" data-id="${esc(c.id)}" ${busy}>${tr('Cancel invite')}</button></div></div>`;
+            }
+            if (!(ac.users || []).length) html += `<div class="hint">${tr('No app users yet.')}</div>`;
+            for (const u of ac.users || []) {
+              html += `<div class="clanrow"><span class="cn">${esc(u.name)}</span>`
+                + (u.trips ? `<span class="chip go">${tr('Trips')}</span>` : '')
+                + (u.ready ? '' : `<span class="chip dim">${tr('Waiting to join')}</span>`)
+                + `<button class="lnk" data-act="clan-app-trips" data-id="${esc(c.id)}" data-a="${esc(u.id)}" data-v="${u.trips ? '0' : '1'}" ${busy}>${u.trips ? tr('Turn off trips') : tr('Turn on trips')}</button>`
+                + `<button class="lnk" data-act="clan-app-remove" data-id="${esc(c.id)}" data-a="${esc(u.id)}" ${busy}>${conf('clanapprm:' + c.id + u.id, tr('Remove'), tr('Tap again'))}</button></div>`;
+            }
+            html += `<div class="row acts"><button class="btn small ghost" data-act="clan-app-invite" data-id="${esc(c.id)}" ${busy}><ha-icon icon="mdi:account-plus-outline"></ha-icon>${tr('Invite app user')}</button></div></div>`;
+          }
         }
         if (f.rename === c.id) {
           html += `<div class="row clanform"><input name="clanrename" maxlength="60" value="${esc(c.name)}" aria-label="${esc(tr('Clan name'))}"><button class="btn small" data-act="clan-rename" data-id="${esc(c.id)}" ${busy}>${tr('Save')}</button><button class="btn small ghost" data-act="clan-rename-cancel">${tr('Cancel')}</button></div>`;
@@ -5766,8 +5802,9 @@
         } catch (e) { if (act === 'clan-copy') this._clanMsg = tr("Couldn't copy here. Hold on the link to copy it yourself."); }
         return redraw();
       }
-      // Removing, leaving and deleting ask for a second tap.
-      const twice = { 'clan-remove': 'clanrm:' + d.id + d.m, 'clan-unlink': 'clanul:' + d.l, 'clan-delete': 'clandel:' + d.id }[act];
+      // Removing, leaving, turning off app sharing and deleting ask for a second tap.
+      const twice = { 'clan-remove': 'clanrm:' + d.id + d.m, 'clan-unlink': 'clanul:' + d.l, 'clan-delete': 'clandel:' + d.id,
+        'clan-app-off': 'clanappoff', 'clan-app-remove': 'clanapprm:' + d.id + d.a }[act];
       if (twice && this._confirm !== twice) { this._confirm = twice; return redraw(); }
       this._clanNew = null;
       const msg = {
@@ -5782,6 +5819,12 @@
         'clan-cancel': () => ({ action: 'cancel_invites', clan: d.id }),
         'clan-rename': () => ({ action: 'rename', clan: d.id, name: val('clanrename') }),
         'clan-homename': () => ({ action: 'home_name', name: val('clanhome') }),
+        'clan-app-on': () => ({ action: 'app_on', clan: d.id }),
+        'clan-app-off': () => ({ action: 'app_off' }),
+        'clan-app-invite': () => ({ action: 'app_invite', clan: d.id }),
+        'clan-app-cancel': () => ({ action: 'app_cancel', clan: d.id }),
+        'clan-app-remove': () => ({ action: 'app_remove', clan: d.id, account: d.a }),
+        'clan-app-trips': () => ({ action: 'app_trips', clan: d.id, account: d.a, allowed: d.v === '1' }),
       }[act];
       if (!msg) return;
       const m = msg();
@@ -5793,7 +5836,8 @@
         this._setClans(r);
         if (act === 'clan-join' || act === 'clan-new') this._clanNew = r.clan;
         this._clanMsg = act === 'clan-join' ? tr('You joined {name}.', { name: ((r.clans || []).find((c) => c.id === r.clan) || {}).name || '' })
-          : act === 'clan-new' ? tr('Clan made. Now invite people.') : act === 'clan-homename' ? tr('Home name saved.') : null;
+          : act === 'clan-new' ? tr('Clan made. Now invite people.') : act === 'clan-homename' ? tr('Home name saved.')
+          : act === 'clan-app-on' ? tr('App sharing is on.') : act === 'clan-app-invite' ? tr('Invite link ready.') : null;
         if (act === 'clan-rename') this._clanForm = null;
         if (act === 'clan-delete' && this._clan === d.id) this._clan = null;
       } catch (e) {

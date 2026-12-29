@@ -910,3 +910,89 @@ def test_the_card_shows_the_other_homes_name():
     assert "this._homeLabel(id)" in chip and "tr('Another home')" not in chip
     row = card[card.index("for (const lid of [...new Set(c.remote.map((r) => r.link))])"):][:700]
     assert "homeName(r.home)" in row
+
+
+async def test_app_sharing_actions_from_the_card(hass, hass_ws_client, home):
+    """Card controls call the six app-sharing WebSocket actions, admin-only, and refresh the status they show."""
+    from pathlib import Path
+
+    from custom_components.clan_radar.app_clans import _new_state
+
+    fl, mom, dad, kid, _sent = home
+    app = fl.app_clans
+    app.s = _new_state()
+    cid = await fl.clans.async_create(mom, "Lake", None)
+    server = {"members": {}, "trips": False}
+
+    async def api(method, path, body, token):
+        if method == "POST" and path == "/v1/homes":
+            return 200, {"id": "home-1", "token": "tok", "limit": 16}
+        if method == "POST" and path == "/v1/home/clans":
+            return 200, {"id": "sid1", "epoch": 1}
+        if method == "PUT" and path == "/v1/home/clans/sid1":
+            return 200, {}
+        if method == "GET" and path == "/v1/home":
+            members = [{**m, "trips": server["trips"]} for m in server["members"].values()]
+            return 200, {"used": len(members), "limit": 16, "clans": [{"id": "sid1", "members": members, "hellos": []}]}
+        if method == "GET" and path.startswith("/v1/home/clans/sid1/envelopes"):
+            return 200, {"envelopes": []}
+        if method == "POST" and path == "/v1/home/clans/sid1/envelopes":
+            return 200, {}
+        if method == "POST" and path == "/v1/home/clans/sid1/links":
+            return 200, {"id": "inv1", "link": "lookup1", "expires": int(time.time()) + 3600}
+        if method == "DELETE" and path == "/v1/home/clans/sid1/links":
+            return 200, {}
+        if method == "PUT" and path == "/v1/home/clans/sid1/members/acct1/trips":
+            server["trips"] = bool(body["allowed"])
+            return 200, {}
+        if method == "DELETE" and path == "/v1/home/clans/sid1/members/acct1":
+            server["members"].pop("acct1", None)
+            return 200, {}
+        if method == "DELETE" and path == "/v1/home":
+            return 200, {}
+        return 404, {"error": "not_found"}
+
+    app._api = api
+    dws = await _ws(hass, hass_ws_client, mom)
+    kws = await _ws(hass, hass_ws_client, kid)
+    assert (await _call(kws, type="clan_radar/clans", action="app_on", clan=cid))["error"]["code"] == "not_allowed"
+    assert (await _call(dws, type="clan_radar/clans", action="app_on", clan=cid))["success"]
+    r = await _call(dws, type="clan_radar/clans", action="app_invite", clan=cid)
+    assert r["success"] and "/join/inv1#" in r["result"]["link"]
+    assert len(r["result"]["app"]["clans"][cid]["invites"]) == 1
+    # The app joins, then the card turns trips on and removes the user again.
+    server["members"]["acct1"] = {"account": "acct1", "username": "Ann", "devices": []}
+    r = await _call(dws, type="clan_radar/clans", action="app_trips", clan=cid, account="acct1", allowed=True)
+    assert r["success"] and r["result"]["app"]["clans"][cid]["users"][0]["trips"] is True
+    assert (await _call(dws, type="clan_radar/clans", action="app_cancel", clan=cid))["success"]
+    r = await _call(dws, type="clan_radar/clans", action="app_remove", clan=cid, account="acct1")
+    assert r["success"] and r["result"]["app"]["clans"][cid]["users"] == []
+    assert (await _call(dws, type="clan_radar/clans", action="app_off"))["success"]
+    assert app.s["enabled"] is False and app.info() is None
+    # Non-admins get neither controls nor invite links.
+    mr = await _call(kws, type="clan_radar/members")
+    assert mr["success"] and mr["result"]["app"] is None
+    card = (Path(__file__).parents[1] / "custom_components/clan_radar/frontend/clan-radar.js").read_text(encoding="utf-8")
+    for action in ("app_on", "app_off", "app_invite", "app_cancel", "app_remove", "app_trips"):
+        assert f"action: '{action}'" in card
+
+
+async def test_the_card_shows_app_users_where_their_phone_last_was(hass, home):
+    """An app user in a local clan is a card-only synthetic tracker, shown to admins and people in that clan."""
+    from custom_components.clan_radar.app_clans import _new_state
+
+    fl, mom, dad, _kid, _sent = home
+    app = fl.app_clans
+    app.s = _new_state()
+    cid = await fl.clans.async_create(mom, "Lake", None)
+    now = int(time.time())
+    app.s.update(enabled=True, clans={"sid1": {
+        "local": cid, "accounts": {"acct1": {"username": "Ann"}}, "phones": {"acct1": {"dev1": {"i": "i", "x": "x"}}},
+    }}, seen={"acct1": {"name": "Ann", "lat": 41.6, "lon": -82.3, "tst": now, "state": "home"}})
+    st = next(s for s in fl.clans.card_info(mom)["clan_states"] if s["attributes"].get("member_id") == "acct1")
+    assert st["entity_id"] == "device_tracker.clan_radar_app_acct1"
+    assert st["state"] == "home" and st["attributes"]["fl_remote"] is True and st["attributes"]["fl_clan"] == cid
+    assert st["attributes"]["latitude"] == 41.6 and st["attributes"]["longitude"] == -82.3
+    assert st["attributes"]["fl_home"] == "Clan Radar app"
+    assert all(s["attributes"].get("member_id") != "acct1" for s in fl.clans.card_info(dad)["clan_states"])
+    app.s = _new_state()

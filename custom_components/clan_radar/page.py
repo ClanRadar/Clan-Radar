@@ -88,6 +88,8 @@ def render_page(
 <div class="note">{T("If OwnTracks says &ldquo;You need to setup your own OwnTracks server&rdquo;, just tap <b>Continue</b>. Your family's Home Assistant is the server, and the button below sets it up.")}</div></div>
 <div style="margin-top:10px">{T("Then come back here and tap the button. OwnTracks opens and sets itself up. If it asks to import a configuration, tap <b>Import</b> / <b>OK</b>.")}</div>
 <a class="btn go" id="go" href="{link_attr}">{T("Connect my phone")}</a>
+<div class="note" id="app-note" style="display:none">{T("Have the Clan Radar app? Install it, then open this setup link in the app. You sign in to Home Assistant once.")}</div>
+<a class="btn alt" id="goapp" href="#" style="display:none">{T("Open in Clan Radar app")}</a>
 <div class="note" id="lock" style="display:none">&#128274; {T("Your phone encrypts location reports for your family's Home Assistant. If web sharing is enabled, signed-in household viewers can see your location through Clan Radar. Only join if you agree to share your location.")}</div>
 <div class="note">{T("This link is just for you. It stops working once your phone connects.")}</div>
 </div>
@@ -113,6 +115,9 @@ document.getElementById('tc'+k).classList.toggle('on',k===w)}}}}</script>
             f"var c={cfg_js};if(!k)return;c.encryptionKey=k;"
             "var b=btoa(unescape(encodeURIComponent(JSON.stringify(c))));"
             "document.getElementById('go').href='owntracks:///config?inline='+encodeURIComponent(b);"
+            "document.getElementById('goapp').href='clanradar://setup?inline='+encodeURIComponent(b);"
+            "document.getElementById('goapp').style.display='block';"
+            "document.getElementById('app-note').style.display='block';"
             "document.getElementById('lock').style.display='block';})();</script>"
         )
     return _doc(T("Join Clan Radar"), body, lang)
