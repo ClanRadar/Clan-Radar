@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.32  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.33  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.32';
+  const CARD_VER = '2.30.33';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -26,7 +26,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b33';
+  const NEW_VERSION = '0.9.9b34';
   const NEW_IN = [
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
     'An alert that goes off just once, then removes itself, also at a spot that isn\u2019t a saved place, like an airport. In New alert, pick Just once under How often.',
@@ -109,6 +109,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.9b34', ['Someone parked at home could show as away for a second or two when their phone woke after a quiet spell, so "left home" alerts could go off. One rough location on its own is now held back.']],
     ['0.9.9b32', ['Someone with more than one tracker could change from home to away after Home Assistant restarted, while their phone was still sending old locations.']],
     ['0.9.9b31', ['An Android phone that had no signal for a while could stay minutes or hours behind, also after it got home. It now records less until it has caught up.',
       'Old locations that a phone sends all at once no longer update Home Assistant thousands of times.',
