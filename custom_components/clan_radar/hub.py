@@ -104,7 +104,7 @@ from .one_time import OneTimeAlerts
 from .page import render_page
 from .addresses import AddressBook
 from .spots import GOOD_ACC_M, LOOKBACK_S, STILL_MPH, parked_spot
-from .stay import StayTracker, Zone, replay
+from .stay import BLIP_S, MARK_S, StayTracker, Zone, replay, work_out
 from .zone_sync import ZoneSync, android_zone_plan, zone_plan
 
 _LOGGER = logging.getLogger(__name__)
@@ -147,6 +147,8 @@ CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets th
 
 
 MAP_PIECE_MAX = 24 * 1024 * 1024
+QUICK_POINTS = 2000  # this many of someone's newest locations are looked at while starting; the rest after it (#223)
+MARKS_MAX = STAY_DAYS * 86400 // MARK_S + 1  # copies of a stay kept to go on from after a late point
 HELD_MAX = 50  # sure readings of the current stay kept for the parked pin
 RECENT_MAX = 700  # over 20 minutes of live-mode points: enough to tell a traffic jam from a walk
 
@@ -159,7 +161,7 @@ class ClanRadar:
         "last", "_recent", "_pending", "_behind", "_cfg_at", "watch_until", "_rechecked",
         "_unreachable", "_contact", "_batt_at", "drive", "_driving_q",
         "_ot_seen", "held", "_app_active", "_app_pinged", "_ev_last", "week_stats", "_stats_at", "_stats_dirty",
-        "_stays", "_stays_dirty", "_zone_sync", "checkin_last", "_held_spots", "_home_asked", "_phone_mode",
+        "_stays", "_stays_dirty", "_stays_new", "_stays_marks", "_stays_partly", "_zone_sync", "checkin_last", "_held_spots", "_home_asked", "_phone_mode",
     )
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -214,8 +216,13 @@ class ClanRadar:
         self._stats_dirty: set[str] = set(self.data["members"])
         # Where everyone is staying and since when (stay.py), and who has to be worked out again.
         self._stays: dict[str, StayTracker] = {}
-        self._stays_dirty: set[str] = set()
+        self._stays_dirty: dict[str, int] = {}   # from when on: 0 is all of it
+        self._stays_new: dict[str, list[dict[str, Any]]] = {}    # came in while they're being worked out
+        self._stays_marks: dict[str, list[StayTracker]] = {}     # copies to go on from after a late point
+        self._stays_partly: dict[str, int] = {}  # only looked at from here on so far: the whole month comes next
         self._stay_zones: list[Zone] = []
+        self._stays_lock = asyncio.Lock()
+        self._stays_task: asyncio.Task[None] | None = None
 
     # ---------- settings ----------
     @property
@@ -370,7 +377,7 @@ class ClanRadar:
         for mid, m in self.members.items():
             self._register_member_hook(mid, m)
             latest = await self.hass.async_add_executor_job(self.db.latest, mid)
-            if latest:
+            if latest and latest["tst"] >= self.last.get(mid, latest)["tst"]:  # not when a newer one just came in
                 self.last[mid] = latest
                 self._batt_at[mid] = await self.hass.async_add_executor_job(
                     self.db.last_battery, mid, latest["tst"] - QUIET_NOTE_ANDROID) or 0
@@ -381,7 +388,7 @@ class ClanRadar:
                 self._ot_seen[mid] = ot[-1]
             elif latest and latest.get("trig") not in ("findmy", "tracker"):
                 self._ot_seen[mid] = latest
-        await self._refresh_stays()
+        await self._quick_stays()
         self.checkin_last = self._checkin_ids_of_members(await self.hass.async_add_executor_job(self.db.latest_checkin_ids))
         now = time.time()
         self._stats_dirty = set(self.members)  # sensors get this week's totals on the first tick
@@ -412,6 +419,9 @@ class ClanRadar:
             webhook.async_unregister(self.hass, m["webhook_id"])
         for token in self.data["invites"]:
             webhook.async_unregister(self.hass, _invite_hook_id(token))
+        if self._stays_task:
+            self._stays_task.cancel()
+            await asyncio.wait([self._stays_task])  # it reads the points file
         await self.hass.async_add_executor_job(self.db.close)
         await self.hass.async_add_executor_job(self.addresses.close)
 
@@ -489,7 +499,7 @@ class ClanRadar:
                 if not self._is_moving(mid):
                     walking = self._still_walking(mid)
                     self._set_mode(mid, MODE_MOVE if walking else MODE_SIGNIFICANT, walking)
-        await self._refresh_stays()
+        self.start_stays()
         if self.safety:
             self.safety.tick(now)
         if self.findmy:
@@ -856,6 +866,8 @@ class ClanRadar:
                 raise
             if self.members.get(mid) is m and mid not in self._removing:
                 self._stats_dirty.add(mid)
+                if added:
+                    self._stays_again(mid, min(p["tst"] for p in rows))
         return {"found": len(rows), "added": added}
 
     def _checkin_ids_of_members(self, latest: dict[str, int]) -> dict[str, int]:
@@ -1511,6 +1523,7 @@ class ClanRadar:
 
     @callback
     def _register_member_hook(self, mid: str, m: dict[str, Any]) -> None:
+        webhook.async_unregister(self.hass, m["webhook_id"])  # one left by a start that broke off would stop this one (#223)
         webhook.async_register(
             self.hass, DOMAIN, f"Clan Radar: {m['name']}", m["webhook_id"],
             self._handle_location_hook, local_only=False, allowed_methods=("POST", "PUT"),
@@ -1518,6 +1531,7 @@ class ClanRadar:
 
     @callback
     def _register_invite_hook(self, token: str) -> None:
+        webhook.async_unregister(self.hass, _invite_hook_id(token))
         webhook.async_register(
             self.hass, DOMAIN, "Clan Radar setup link", _invite_hook_id(token),
             self._handle_invite_hook, local_only=False, allowed_methods=("GET", "HEAD"),
@@ -1818,9 +1832,9 @@ class ClanRadar:
         prev = self.last.get(mid)
         if prev is None or p["tst"] >= prev["tst"]:
             self.last[mid] = p
-            self._stays.setdefault(mid, StayTracker()).add(p, self._stay_zones)
+            self._stay_point(mid, p)
         else:
-            self._stays_dirty.add(mid)   # sent late: it may change when they arrived (and its sure readings, spot)
+            self._stays_again(mid, p["tst"])   # sent late: it may change when they arrived (and its sure readings, spot)
         self._unreachable.pop(mid, None)   # we just heard from it
         self._rechecked.pop(mid, None)
         if not p["backfilled"]:
@@ -2225,44 +2239,137 @@ class ClanRadar:
             out.append(Zone(st.entity_id, float(a["latitude"]), float(a["longitude"]), float(a.get("radius", 100))))
         return sorted(out, key=lambda z: z.id)
 
-    async def _refresh_stays(self) -> None:
-        """Work stays out again from the saved points where needed: at startup, after late points, when a place changes."""
+    @callback
+    def _stay_point(self, mid: str, p: dict[str, Any]) -> None:
+        """A location newer than all others."""
+        stay = self._stays.setdefault(mid, StayTracker())
+        stay.add(p, self._stay_zones)
+        if mid in self._stays_new:
+            self._stays_new[mid].append(p)
+        elif mid not in self._stays_dirty and mid not in self._stays_partly:
+            marks = self._stays_marks.setdefault(mid, [])
+            if not marks or stay.last - marks[-1].last >= MARK_S:
+                marks.append(stay.copy())
+                del marks[:-MARKS_MAX]
+
+    @callback
+    def _stays_again(self, mid: str, since: int = 0) -> None:
+        """Work out someone's stay again, from this time on (0: all of it). Copies from after that don't count anymore."""
+        self._stays_dirty[mid] = min(since, self._stays_dirty.get(mid, since))
+        self._stays_marks[mid] = [t for t in self._stays_marks.get(mid, ()) if t.last < since]
+
+    @callback
+    def _look_at_zones(self) -> None:
         zones = self._zones()
         if zones != self._stay_zones:
             self._stay_zones = zones
-            self._stays_dirty.update(self.members)
-        self._stays_dirty.update(mid for mid in self.last if mid not in self._stays)
-        for mid in list(self._stays_dirty):
-            self._stays_dirty.discard(mid)
-            who = self.members.get(mid)
-            if who is None or mid in self._removing:
-                self._stays.pop(mid, None)
-                continue
-            now = int(time.time())
+            for mid in self.members:
+                self._stays_again(mid)
+        for mid in self.last:
+            if mid not in self._stays:
+                self._stays_again(mid)
 
-            def _work(mid: str = mid) -> tuple[StayTracker, list[dict[str, Any]]]:
-                pts = self.db.driving_points(mid, now - STAY_DAYS * 86400, now + 60)
-                tracker = replay(pts, zones)
-                # The sure readings of this stay, for the steady parked pin (spot). _recent only has the last
-                # 15 minutes after a restart and never has late ones, so a pin could fall back to one rough reading.
-                since = tracker.now.since - LOOKBACK_S if tracker.now else None
-                held = [q for q in pts if since is not None and q["tst"] >= since and q.get("acc") is not None
-                        and q["acc"] <= GOOD_ACC_M and (q.get("vel") or 0) * KMH_TO_MPH < STILL_MPH]
-                return tracker, held[-HELD_MAX:]
+    async def _quick_stays(self) -> None:
+        """While starting: just everyone's newest locations, so the pins are steady and the map can show at once. For
+        most that's the whole month already. With a longer history the rest follows in the background: reading it here
+        once kept Clan Radar from starting at all (#223)."""
+        async with self._stays_lock:
+            self._look_at_zones()
+            for mid in list(self.last):
+                await self._work_out_stay(mid, quick=True)
 
-            tracker, held = await self.hass.async_add_executor_job(_work)
-            if self.members.get(mid) is not who or mid in self._removing:
-                continue
-            self._held_spots[mid] = held
-            last = self.last.get(mid)
-            if last and (tracker.now is None or last["tst"] > tracker.now.last):
-                tracker.add(last, zones)  # came in while we were reading
-            self._stays[mid] = tracker
+    @callback
+    def start_stays(self) -> None:
+        """Work stays out again in the background where needed: the first full look after starting, after late points,
+        when a place changes. Nothing waits for it, and there's never more than one at a time."""
+        if self._stays_task is None or self._stays_task.done():
+            self._stays_task = self.entry.async_create_background_task(
+                self.hass, self._refresh_stays(), "clan_radar_stays")
 
-    def stay_since(self, mid: str) -> int | None:
-        """When they arrived where they are now."""
+    async def _refresh_stays(self) -> None:
+        async with self._stays_lock:
+            self._look_at_zones()
+            for mid in list(self._stays_dirty):
+                try:
+                    done = await self._work_out_stay(mid)
+                except Exception:  # noqa: BLE001 - one person's trouble never keeps the others waiting
+                    _LOGGER.exception("Clan Radar: couldn't work out since when %s is where they are", mid)
+                    continue
+                if done:
+                    async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+
+    async def _work_out_stay(self, mid: str, quick: bool = False) -> bool:
+        """One person's stay, from the saved points. quick: only the newest of them."""
+        who = self.members.get(mid)
+        if who is None or mid in self._removing:
+            for seen in (self._stays, self._stays_dirty, self._stays_marks, self._stays_partly):
+                seen.pop(mid, None)
+            return False
+        zones, now = self._stay_zones, int(time.time())
+        start, end = now - STAY_DAYS * 86400, now + 60
+        since = self._stays_dirty.pop(mid, 0)
+        marks = [t for t in self._stays_marks.get(mid, ()) if t.last < since]
+        stopped = False
+
+        def _work() -> tuple[StayTracker, list[StayTracker], list[dict[str, Any]], int] | None:
+            partly = 0
+            if quick:
+                pts = self.db.newest_points(mid, start, end, QUICK_POINTS)
+                tracker, more = replay(pts, zones), []
+                if len(pts) == QUICK_POINTS:
+                    partly = pts[0]["tst"]
+            else:
+                worked = work_out(lambda a, b, n: self.db.driving_points(mid, a, b, n), zones, start, end,
+                                  marks[-1] if marks else None, lambda: stopped)
+                if worked is None:
+                    return None
+                tracker, more = worked
+            # The sure readings of this stay, for the steady parked pin (spot). _recent only has the last
+            # 15 minutes after a restart and never has late ones, so a pin could fall back to one rough reading.
+            held = self.db.sure_points(mid, max(start, tracker.now.since - LOOKBACK_S), end, GOOD_ACC_M,
+                                       STILL_MPH / KMH_TO_MPH, HELD_MAX) if tracker.now else []
+            return tracker, more, held, partly
+
+        self._stays_new[mid] = []
+        job = self.hass.async_add_executor_job(_work)
+        try:
+            worked = await asyncio.shield(job)
+        except asyncio.CancelledError:
+            # A thread can't be interrupted, but it looks at this between two bits. Closing the points file waits for it.
+            stopped = True
+            await asyncio.wait([job])
+            raise
+        except Exception:
+            self._stays_again(mid, since)
+            raise
+        finally:
+            came_in = self._stays_new.pop(mid, [])
+        if worked is None or self.members.get(mid) is not who or mid in self._removing:
+            return False
+        tracker, more, held, partly = worked
+        last = self.last.get(mid)
+        for p in [*came_in, *([last] if last else [])]:
+            tracker.add(p, zones)  # the ones it has seen already don't count twice
+        self._stays[mid], self._held_spots[mid] = tracker, held
+        if partly:
+            self._stays_partly[mid] = partly
+            self._stays_again(mid)
+        else:
+            self._stays_partly.pop(mid, None)
+        # Another late one may have come in meanwhile: no copies from after it either.
+        late = self._stays_dirty.get(mid)
+        self._stays_marks[mid] = [t for t in [*marks, *more] if late is None or t.last < late][-MARKS_MAX:]
+        return True
+
+    def _staying_from(self, mid: str) -> int | None:
+        """When they arrived where they are now, as far as looked at yet."""
         t, p = self._stays.get(mid), self.last.get(mid)
         return t.now.since if t and t.now and p and t.now.last == p["tst"] else None
+
+    def stay_since(self, mid: str) -> int | None:
+        """When they arrived where they are now. Nothing yet while that may still turn out to be earlier."""
+        since, partly = self._staying_from(mid), self._stays_partly.get(mid)
+        return None if since is None or (partly and since <= partly + BLIP_S) else since
 
     def _settled(self, mid: str, p: dict[str, Any]) -> bool:
         """Last heard from staying somewhere, not on the way. A phone that isn't moving has nothing to report, so
@@ -2270,7 +2377,7 @@ class ClanRadar:
         mph = self._mph(p)
         if self.in_zone(p):
             return mph < DRIVING_MPH
-        since = self.stay_since(mid)
+        since = self._staying_from(mid)
         return mph < 2 or (mph < 5 and since is not None and p["tst"] - since >= STOP_MINUTES * 60)
 
     # ---------- status ----------
@@ -2356,7 +2463,7 @@ class ClanRadar:
     def spot(self, mid: str) -> dict[str, float] | None:
         """Where they're parked, steadier than the last reading (spots.py). The pin, the address and Home Assistant's
         zone all go by it, so a rough reading near the house never puts them next door."""
-        p, since = self.last.get(mid), self.stay_since(mid)
+        p, since = self.last.get(mid), self._staying_from(mid)
         if not p or since is None or self._mph(p) >= 3:
             return None
         recent = [*self._held_spots.get(mid, ()), *self._recent.get(mid, ())]

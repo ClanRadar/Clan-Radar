@@ -16,6 +16,7 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized, UnknownUser
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.service import async_register_admin_service
 
@@ -147,25 +148,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     choice = hass.data.pop(BRING_BACK, None)
     brought_back = bool(choice) and await async_bring_back(hass)
     fl = ClanRadar(hass, entry)
-    await fl.async_load()
-    hass.data[DOMAIN] = fl
-    entry.runtime_data = fl
-    tell_old_cards(hass, CARD_VERSION, just_moved=moved or brought_back)
-
-    async def _minute(_now) -> None:
-        await fl.async_housekeeping()
-
-    async def _daily(_now) -> None:
-        await fl.async_prune()
-
-    entry.async_on_unload(async_track_time_interval(hass, _minute, timedelta(seconds=30)))
-    entry.async_on_unload(async_track_time_interval(hass, _daily, timedelta(hours=24)))
-    entry.async_on_unload(entry.add_update_listener(_reload))
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    if brought_back:
-        await async_after_bring_back(hass, fl.members)
-    await async_offer(hass, entry, declined=choice is False)
+    try:
+        await _async_start(hass, entry, fl, moved or brought_back)
+        if brought_back:
+            await async_after_bring_back(hass, fl.members)
+        await async_offer(hass, entry, declined=choice is False)
+    except BaseException:
+        # Also when Home Assistant ran out of patience and cancelled it. What was already set up, like the phones'
+        # connections, has to go, or the next try ends in "Handler is already defined!" (#223).
+        await _async_clean_up(hass, entry, fl)
+        raise
     hass.async_create_task(fl.async_prune())
+    fl.start_stays()  # the rest of a long history, in the background
     fl.relay_client = start_relay(fl)
     try:
         # HA 2025.1 has the panel registry but not async_panel_exists.
@@ -181,6 +175,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception:
         _LOGGER.exception("Could not register Clan Radar sidebar; manual cards still work")
     return True
+
+
+async def _async_start(hass: HomeAssistant, entry: ConfigEntry, fl: ClanRadar, just_moved: bool) -> None:
+    await fl.async_load()
+    hass.data[DOMAIN] = fl
+    entry.runtime_data = fl
+    tell_old_cards(hass, CARD_VERSION, just_moved=just_moved)
+
+    async def _minute(_now) -> None:
+        await fl.async_housekeeping()
+
+    async def _daily(_now) -> None:
+        await fl.async_prune()
+
+    entry.async_on_unload(async_track_time_interval(hass, _minute, timedelta(seconds=30)))
+    entry.async_on_unload(async_track_time_interval(hass, _daily, timedelta(hours=24)))
+    entry.async_on_unload(entry.add_update_listener(_reload))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+
+async def _async_clean_up(hass: HomeAssistant, entry: ConfigEntry, fl: ClanRadar) -> None:
+    """Undo a start that broke off, however far it got."""
+    hass.data.pop(DOMAIN, None)
+    try:
+        for platform in [p for p in async_get_platforms(hass, DOMAIN) if p.config_entry is entry]:
+            await hass.config_entries.async_forward_entry_unload(entry, platform.domain)
+    finally:
+        await fl.async_unload()
 
 
 async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
