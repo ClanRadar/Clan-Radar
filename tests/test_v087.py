@@ -14,7 +14,7 @@ from custom_components.clan_radar.const import (
     DOMAIN, SIGNAL_MEMBER_UPDATED, STATUS_LOCATION_OFF, STATUS_NO_SIGNAL, STATUS_STATIONARY,
 )
 
-HOME, SCHOOL, FRIEND = (41.0, -81.0), (41.05, -81.08), (41.10, -81.20)
+HOME, SCHOOL, FRIEND = (41.0, -101.0), (41.05, -101.08), (41.10, -101.20)
 M = 1 / 111_320  # a metre, in degrees of latitude
 ZONES = [stay.Zone("zone.school", *SCHOOL, 200)]
 T0 = 1_800_000_000

@@ -44,7 +44,7 @@ class Phone:
 
     async def owntracks(self, bs, ago, batt=89, trig="u"):
         assert await self.fl._add_point("pop", {
-            "_type": "location", "tst": int(self.now - ago), "lat": 41.4, "lon": -82.2, "acc": 10,
+            "_type": "location", "tst": int(self.now - ago), "lat": 41.4, "lon": -102.2, "acc": 10,
             "batt": batt, "bs": bs, "t": trig})
 
     def restart(self):
@@ -258,7 +258,7 @@ async def test_a_newer_reading_from_another_tracker(phone, attribute, charging):
     """Google Maps says "not charging" out loud. A tracker that says nothing leaves it to the app."""
     phone.says("charging", ago=2 * HOUR)
     phone.hass.states.async_set("device_tracker.google_maps_1", "not_home", {
-        "latitude": 41.4, "longitude": -82.2, "gps_accuracy": 20, "battery_level": 64, **attribute})
+        "latitude": 41.4, "longitude": -102.2, "gps_accuracy": 20, "battery_level": 64, **attribute})
     await phone.fl._tracker_point("pop", phone.hass.states.get("device_tracker.google_maps_1"), "google")
     assert phone.fl.last["pop"]["batt"] == 64
     assert phone.charging is charging
@@ -267,7 +267,7 @@ async def test_a_newer_reading_from_another_tracker(phone, attribute, charging):
 @pytest.mark.parametrize(("status", "bs"), [("Charging", 2), ("NotCharging", 1), ("Unknown", None), (None, None)])
 def test_find_my_says_not_charging_too(monkeypatch, status, bs):
     device = {"id": "x", "batteryLevel": 0.5, "batteryStatus": status,
-              "location": {"latitude": 41.4, "longitude": -82.2, "timeStamp": 1_700_000_000_000}}
+              "location": {"latitude": 41.4, "longitude": -102.2, "timeStamp": 1_700_000_000_000}}
     monkeypatch.setattr(findmy, "_lib", lambda: (None, _Errors))
     monkeypatch.setattr(findmy, "_iter_devices", lambda api: [device])
     monkeypatch.setattr(findmy, "_data", lambda d: d)
@@ -304,7 +304,7 @@ class _Api:
 ])
 def test_find_my_unknown_battery_isnt_zero(monkeypatch, level, status, batt):
     device = {"id": "x", "batteryLevel": level, "batteryStatus": status,
-              "location": {"latitude": 41.4, "longitude": -82.2, "timeStamp": 1_700_000_000_000}}
+              "location": {"latitude": 41.4, "longitude": -102.2, "timeStamp": 1_700_000_000_000}}
     monkeypatch.setattr(findmy, "_lib", lambda: (None, _Errors))
     monkeypatch.setattr(findmy, "_iter_devices", lambda api: [device])
     monkeypatch.setattr(findmy, "_data", lambda d: d)

@@ -35,7 +35,7 @@ def _driving_then_quiet(fl, quiet_s: float, kmh: float) -> float:
     now = time.time()
     fl.members["sam"]["mode"] = MODE_MOVE
     fl._pending.pop("sam", None)
-    fl.last["sam"] = {"tst": int(now - quiet_s), "lat": 41.4, "lon": -82.2, "vel": kmh}
+    fl.last["sam"] = {"tst": int(now - quiet_s), "lat": 41.4, "lon": -102.2, "vel": kmh}
     return now
 
 

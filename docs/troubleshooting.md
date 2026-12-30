@@ -22,9 +22,9 @@ older, add it to HACS as a custom repository (see the [README](../README.md#inst
 **Settings → Devices & services → Add integration → Clan Radar**.
 
 ### "Clan Radar needs your Home Assistant to be reachable from outside your home"
-Phones on cellular data have to reach your Home Assistant. Turn on Home Assistant Cloud (Nabu Casa) remote
-access, or set up a Cloudflare Tunnel or Tailscale. See [remote-access.md](remote-access.md), then add Family
-Locator again.
+Phones on cellular data have to reach your Home Assistant. Turn on remote access in Home Assistant Link
+(formerly Home Assistant Cloud), or set up a Cloudflare Tunnel or Tailscale. See
+[remote-access.md](remote-access.md), then add Clan Radar again.
 
 ### The map card says "Custom element doesn't exist: people-map-card"
 The card's file hasn't loaded yet. Refresh the page (on a computer: Ctrl+F5, or Cmd+Shift+R on a Mac). In the
@@ -254,8 +254,8 @@ person, then **Add Find My backup** (or **Reconnect Find My**) for a new link.
 
 ### Find My keeps signing out (every day or so)
 Apple now ends a sign-in that has no password behind it within hours. Since 0.8.1 the Find My link has a **Keep me
-signed in** box: in **Phones**, tap the person, **Reconnect Find My**, send the link, and have them tick it. Family
-Locator then signs back in by itself; a code is only needed again about every two months. Their row shows
+signed in** box: in **Phones**, tap the person, **Reconnect Find My**, send the link, and have them tick it. Clan
+Radar then signs back in by itself; a code is only needed again about every two months. Their row shows
 "stays signed in" when it's on.
 
 ### Their row says "Apple sign-in expired"

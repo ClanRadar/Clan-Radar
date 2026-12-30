@@ -42,7 +42,7 @@ class Phone:
     async def send(self, tst=None, kmh=100):
         tst = self.queue.pop(0) if tst is None else tst
         key = self.fl.members[self.m]["enc_key"]
-        loc = {"_type": "location", "lat": 41 + (tst % 86400) * 0.0002, "lon": -82.0, "tst": tst, "acc": 5, "vel": kmh}
+        loc = {"_type": "location", "lat": 41 + (tst % 86400) * 0.0002, "lon": -102.0, "tst": tst, "acc": 5, "vel": kmh}
         body = {"_type": "encrypted", "data": encrypt_payload(key, json.dumps(loc))}
         r = await self.fl._handle_location_hook(self.hass, self.fl.members[self.m]["webhook_id"], _Req(body, self.ua))
         reply = json.loads(r.text)

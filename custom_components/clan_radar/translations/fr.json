@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Votre adresse publique Home Assistant",
-        "description": "Les téléphones en données mobiles ont besoin d'une adresse qui atteint ce Home Assistant depuis l'extérieur, et Home Assistant n'en connaît pas encore.\n\nSi vous utilisez déjà un Cloudflare Tunnel, un proxy inverse ou une autre adresse distante, saisissez-la ici, par exemple {example}. (Vous pouvez aussi la définir dans Home Assistant sous Paramètres → Système → Réseau → URL de Home Assistant → Internet.)\n\nPas encore d'accès à distance ? Activez Home Assistant Cloud (Nabu Casa), ou configurez un Cloudflare Tunnel ou Tailscale : {guide_url}",
+        "description": "Les téléphones en données mobiles ont besoin d'une adresse qui atteint ce Home Assistant depuis l'extérieur, et Home Assistant n'en connaît pas encore.\n\nSi vous utilisez déjà un Cloudflare Tunnel, un proxy inverse ou une autre adresse distante, saisissez-la ici, par exemple {example}. (Vous pouvez aussi la définir dans Home Assistant sous Paramètres → Système → Réseau → URL de Home Assistant → Internet.)\n\nPas encore d'accès à distance ? Activez Home Assistant Link (anciennement Home Assistant Cloud), ou configurez un Cloudflare Tunnel ou Tailscale : {guide_url}",
         "data": {
           "public_url": "Adresse publique (commence par https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar est déjà configuré.",
-      "no_remote_access": "Clan Radar a besoin que votre Home Assistant soit accessible depuis l'extérieur de votre domicile, pour que les téléphones en données mobiles puissent envoyer leur position.\n\nLe plus simple : activez l'accès à distance de Home Assistant Cloud (Nabu Casa). Alternatives gratuites : un tunnel Cloudflare avec votre propre domaine, ou Tailscale. Consultez le guide de configuration : {guide_url}\n\nPuis ajoutez à nouveau Clan Radar."
+      "no_remote_access": "Clan Radar a besoin que votre Home Assistant soit accessible depuis l'extérieur de votre domicile, pour que les téléphones en données mobiles puissent envoyer leur position.\n\nLe plus simple : activez l'accès à distance de Home Assistant Link (anciennement Home Assistant Cloud). Alternatives gratuites : un tunnel Cloudflare avec votre propre domaine, ou Tailscale. Consultez le guide de configuration : {guide_url}\n\nPuis ajoutez à nouveau Clan Radar."
     },
     "error": {
       "bad_url": "Utilisez l'adresse https complète que les téléphones atteignent depuis l'extérieur, comme {example} (pas une adresse IP ni un nom en .local).",

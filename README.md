@@ -63,6 +63,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🔐 **Permissions per login** | Choose who each login can see, whether they see trip history, and whether they can follow someone live. |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
 | 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any tracker you've added to Home Assistant with its own integration, like a Tile or the car. |
+| 🐕 **Short walks** | Optional: a walk around the block or with the dog counts as a trip too, any time someone leaves home and comes back. Turn it on for yourself in ⋮ → Settings. [Guide](docs/short-walks.md) |
 | 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
 | ⚙️ **Your own settings** | The ⋮ menu has settings just for you (miles or kilometres, clock, language, map style, who the map opens on), a check of your family's phones, and what's new. |
 | 🔒 **End-to-end encrypted** | With OwnTracks, each location is encrypted on the phone and unlocked by your Home Assistant. |
@@ -86,7 +87,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 ## How private is it?
 
 - **Your location history is kept on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that).
-- **You don't need a Clan Radar account.** Phones can reach your home through Home Assistant Cloud, a Cloudflare Tunnel or Tailscale. If you'd rather not set one of those up, there's an optional connection through clanradar.net. That one does need a household account.
+- **You don't need a Clan Radar account.** Phones can reach your home through Home Assistant Link (formerly Home Assistant Cloud), a Cloudflare Tunnel or Tailscale. If you'd rather not set one of those up, there's an optional connection through clanradar.net. That one does need a household account.
 - **End-to-end encryption with OwnTracks.** Each location is encrypted on the phone (libsodium secretbox, XSalsa20-Poly1305) before it leaves. Whoever passes it along, clanradar.net included, can't read it. Find My, Google Maps sharing and other trackers don't have this encryption.
 - **The key never goes through a server.** It travels in the part of the setup link after `#`, which browsers never send anywhere. Every new setup link gets a new key.
 - **No downgrades.** Once a phone sends encrypted data, unencrypted messages in its name are refused.
@@ -134,7 +135,7 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 
 1. **Home Assistant 2025.1 or newer.**
 2. **A way for phones to reach your Home Assistant from outside your home.** You need one of these:
-   - **Home Assistant Cloud (Nabu Casa).** This is the easiest: Clan Radar uses it automatically. Phones talk to it through private, random cloud addresses.
+   - **Home Assistant Link (formerly Home Assistant Cloud).** This is the easiest: Clan Radar uses it automatically. Phones talk to it through private, random cloud addresses.
    - **A Cloudflare Tunnel** (free) with your own domain.
    - **Tailscale** (free VPN) using its secure ts.net address.
 
@@ -297,7 +298,7 @@ Both are under the People list. Tap **Alerts** or **Saved places** to open them.
 
 See **[docs/crash-detection.md](docs/crash-detection.md)** for how it decides and how to test it.
 
-In short: if a phone goes from **25+ mph to almost stopped within about 6 seconds** with a strong slowdown (around 0.9 g), and is still stopped a minute later, that phone gets a loud alarm and a spoken "Are you OK?". It works even on silent (iPhone needs Critical Alerts allowed for the Home Assistant app). Traffic jams, normal hard braking, dropped phones and bad GPS don't set it off.
+In short: if a phone goes from **25+ mph to almost stopped, harder than brakes can manage** (0.9 g or more, which from 25 mph means in about 1 second), and is still stopped a minute later, that phone gets a loud alarm and a spoken "Are you OK?". It works even on silent (iPhone needs Critical Alerts allowed for the Home Assistant app). Traffic jams, normal hard braking, dropped phones and bad GPS don't set it off.
 
 If nobody taps **I'm OK** within 60 seconds, the other adults get an alert with the location. **Need help** alerts them immediately.
 

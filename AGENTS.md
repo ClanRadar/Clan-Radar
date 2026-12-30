@@ -114,8 +114,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   the fix, and the card's copy (`motionRun`) must give the same answers.
 - **People inside a house showed the house next door's number (0.9.8.10 and older).** The address was the closest Overture
   address point, and county points sit at the curb, so the next house's point was 12 m away and their own 14 m. The card also
-  kept each answer for an 11 m square (`toFixed(4)`), which can cover two houses. *Check:* test addresses with real map
-  data for the street, not made-up rows, and stand in every house on it (`tests/test_house_outline.py` uses a real street's shapes, moved and renamed). Never commit a real family's spot or address.
+  kept each answer for an 11 m square (`toFixed(4)`), which can cover two houses. *Check:* test addresses on a street laid
+  out like a real one (address points at the curb, houses set back) and stand in every house on it (`tests/test_house_outline.py`,
+  made-up shapes). Tests and docs use made-up people and made-up places only: never a real family's name, spot, street or address.
   Any change to how an address is picked also forgets what the card saved (`GEO` prefix) and re-downloads kept
   neighbourhoods (`AREA_VER`).
 - **Tapping a live trip drew the person's whole 1, 3 or 7 days (0.9.8.12 and older, found by a tester).** Show all movement took
@@ -273,6 +274,18 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-30: 0.9.8.27, from main: #238, **Short walks**, a setting each login has for itself (`PREF.shortWalks`, off by default, saved like the
+  others with `frontend/set_user_data`). `detectTrips` is unchanged, and with the setting off nothing else runs. With it on `_tripsOf` hands
+  its trips to `addShortWalks`, which only adds what lies between two readings at Home: readings that are surely outside, at walking
+  speed or, without a speed, moving along from one to the next. The numbers are in `SW` in the card, and the phone app has to use the
+  same ones. Points now carry `err` (how far off, in meters); not `acc`, because `labelMotion` would go by that and change Show all
+  movement. A short walk has `short: true`, says Short Walk in the trip list and on the open trip (`shortWalkChip`;
+  ordinary trips never do), and isn't sent to a road service. driving.py, reports and alerts don't know about them, and
+  phones report as before, so a very short walk with nothing sent on the way can't show. Not in it: distances and times to set per
+  person or clan, which the issue asked for too. Tests: `tests/short-walks.cjs`. Not tried on real phones. Draft until Jonathan has
+  seen the pictures. Also: texts say Home Assistant Link (Home Assistant Cloud's name since 2026.12; its domain is still
+  `cloud`), and the crash guide says the 0.9 g first, the 6 seconds is only the longest gap between two readings.
 
 - 2026-12-30: 0.9.8.26, from main: #223, the second half: high accuracy GPS stayed on. `backup_gps.py` keeps the phones it's on for in the store
   (`backup_gps`, by the tracker's registry id) and `async_sync` brings them in line with who needs it: the backup is active and they

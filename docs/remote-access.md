@@ -6,10 +6,10 @@ You do **not** need to open any ports on your router for either one.
 
 ---
 
-## Option 1: Home Assistant Cloud (Nabu Casa). This is the easiest.
+## Option 1: Home Assistant Link (formerly Home Assistant Cloud). This is the easiest.
 
-1. In Home Assistant go to **Settings → Home Assistant Cloud** and sign up or log in.
-2. Make sure **Remote control** is on.
+1. In Home Assistant go to **Settings → Home Assistant Link** and sign up or log in. Before Home Assistant 2026.12 it was called **Home Assistant Cloud**, so look for that name on an older version.
+2. Make sure **Remote access** is on. Some older versions call it **Remote control**.
 3. Add Clan Radar (**Settings → Devices & services → Add integration**).
 
 That's it. Each phone gets its own private, random cloud address, created automatically. The subscription also supports the Home Assistant project.
@@ -80,7 +80,7 @@ works for Clan Radar, with two conditions:
   (Nginx Proxy Manager or Caddy) with a domain name that points at the ZeroTier address and a certificate from a DNS
   challenge (Let's Encrypt). Then set that https address as the **Internet** URL under Settings → System → Network.
 
-If that's more than you want to set up, Tailscale's "funnel" (no app on the phones) or Home Assistant Cloud is simpler.
+If that's more than you want to set up, Tailscale's "funnel" (no app on the phones) or Home Assistant Link is simpler.
 (#18)
 
 ---

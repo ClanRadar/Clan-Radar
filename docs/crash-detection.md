@@ -7,7 +7,8 @@
 While someone is driving, their phone sends a GPS fix every few seconds. Clan Radar looks for the pattern of a crash, not just a hard stop:
 
 1. The car was going **25 mph or faster**.
-2. Within **about 6 seconds** it's down to **5 mph or less**, which means a slowdown of at least **0.9 g**. Normal hard braking is usually 0.3–0.6 g.
+2. **It lost its speed harder than brakes can manage:** down to **5 mph or less**, with a slowdown of at least **0.9 g**. From 25 mph that takes about 1 second, from 60 mph about 3. Normal hard braking is usually 0.3–0.6 g.
+   Clan Radar works that out from two GPS readings that are at most **6 seconds** apart. With a longer gap it can't tell how hard the stop was, so it doesn't count.
 3. The GPS reading was good (within 40 m).
 4. **The phone had really been driving:** it's now somewhere it wasn't half a minute earlier (or, on a phone that reports seldom, somewhere other than its last report). A short drive counts too, right from leaving home or pulling away from a light.
 5. **A minute later the phone is still stopped and within 100 m.** People who brake hard and drive on are never asked.

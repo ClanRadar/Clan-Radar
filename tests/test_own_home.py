@@ -34,8 +34,8 @@ async def _setup(hass):
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    _zone(hass, "home", "Home", 41.0, -82.0)
-    _zone(hass, "gma", "Gma's house", 42.0, -83.0)
+    _zone(hass, "home", "Home", 41.0, -102.0)
+    _zone(hass, "gma", "Gma's house", 42.0, -103.0)
     _zone(hass, "cabin", "Cabin", 44.0, -85.0)
     return hass.data[DOMAIN]
 
@@ -108,8 +108,8 @@ async def test_the_drive_home_goes_to_their_own_home(hass, monkeypatch):
     await hass.async_block_till_done()
     await fl.async_set_home(m["id"], "zone.gma")  # the old drive is dropped and worked out again
     await hass.async_block_till_done()
-    assert asked == [(41.0, -82.0), (42.0, -83.0)]
-    fl.last[m["id"]] = {"lat": 42.0, "lon": -83.0, "tst": int(time.time())}  # at their own Home: no drive home
+    assert asked == [(41.0, -102.0), (42.0, -103.0)]
+    fl.last[m["id"]] = {"lat": 42.0, "lon": -103.0, "tst": int(time.time())}  # at their own Home: no drive home
     fl.drive[m["id"]] = {"lat": 0, "lon": 0, "at": 0, "miles": 1, "minutes": 1}
     fl._maybe_drive_home(m["id"], time.time())
     assert m["id"] not in fl.drive
@@ -178,8 +178,8 @@ console.log(JSON.stringify({ status: r.status, cls: r.cls, atHome: r.atHome, tra
 
 
 ZONES = {
-    "zone.home": {"state": "0", "attributes": {"friendly_name": "Sterner house", "latitude": 41.0, "longitude": -82.0, "radius": 100}},
-    "zone.gma": {"state": "0", "attributes": {"friendly_name": "Gma's house", "latitude": 42.0, "longitude": -83.0, "radius": 100}},
+    "zone.home": {"state": "0", "attributes": {"friendly_name": "Family house", "latitude": 41.0, "longitude": -102.0, "radius": 100}},
+    "zone.gma": {"state": "0", "attributes": {"friendly_name": "Gma's house", "latitude": 42.0, "longitude": -103.0, "radius": 100}},
     "zone.cabin": {"state": "0", "attributes": {"friendly_name": "Cabin", "latitude": 44.0, "longitude": -85.0, "radius": 100}},
 }
 
@@ -194,12 +194,12 @@ def _person(state, lat, lon, **trk):
 
 @needs_node
 @pytest.mark.parametrize(("state", "lat", "lon", "trk", "want"), [
-    ("home", 41.0, -82.0, {}, ("Home", "home", True, False)),  # nobody picked a Home: as before
-    ("Gma's house", 42.0, -83.0, {"home_zone": "zone.gma"}, ("Home", "home", True, False)),
-    ("home", 41.0, -82.0, {"home_zone": "zone.gma"}, ("Sterner house", "zone", False, False)),  # visiting the family
+    ("home", 41.0, -102.0, {}, ("Home", "home", True, False)),  # nobody picked a Home: as before
+    ("Gma's house", 42.0, -103.0, {"home_zone": "zone.gma"}, ("Home", "home", True, False)),
+    ("home", 41.0, -102.0, {"home_zone": "zone.gma"}, ("Family house", "zone", False, False)),  # visiting the family
     ("Cabin", 44.0, -85.0, {"home_zone": "zone.cabin", "travel_zone": "zone.cabin", "travel_until": "2999-01-01T00:00:00+00:00"},
      ("Home (Cabin)", "home", True, True)),
-    ("Gma's house", 42.0, -83.0, {"home_zone": "zone.cabin", "travel_zone": "zone.cabin", "travel_until": "2999-01-01T00:00:00+00:00"},
+    ("Gma's house", 42.0, -103.0, {"home_zone": "zone.cabin", "travel_zone": "zone.cabin", "travel_until": "2999-01-01T00:00:00+00:00"},
      ("Gma's house", "zone", False, True)),
 ])
 def test_the_card_says_home_for_their_own_home(state, lat, lon, trk, want):
@@ -231,12 +231,12 @@ async def test_a_drive_to_the_old_home_isnt_kept(hass, monkeypatch, socket_enabl
     fl.last[m["id"]] = {"lat": 43.0, "lon": -84.0, "tst": int(time.time())}
     fl._maybe_drive_home(m["id"], time.time())
     await asyncio.sleep(0)
-    assert asked == [(41.0, -82.0)]
+    assert asked == [(41.0, -102.0)]
     await fl.async_set_home(m["id"], "zone.gma")
-    answers[(41.0, -82.0)].set_result(None)  # the old answer comes in late
+    answers[(41.0, -102.0)].set_result(None)  # the old answer comes in late
     await asyncio.sleep(0.01)
-    assert m["id"] not in fl.drive and asked == [(41.0, -82.0), (42.0, -83.0)]
-    answers[(42.0, -83.0)].set_result(None)
+    assert m["id"] not in fl.drive and asked == [(41.0, -102.0), (42.0, -103.0)]
+    answers[(42.0, -103.0)].set_result(None)
     await hass.async_block_till_done()
     assert fl.drive[m["id"]]["miles"] == 5.0
 
@@ -244,34 +244,34 @@ async def test_a_drive_to_the_old_home_isnt_kept(hass, monkeypatch, socket_enabl
 @needs_node
 def test_the_card_uses_a_persons_home_without_clan_radar():
     """Someone on the Home Assistant app only: no Clan Radar tracker, their Home comes with the member list."""
-    states = {**ZONES, "person.sheila": {"state": "Gma's house", "attributes": {"latitude": 42.0, "longitude": -83.0}}}
-    r = _status(states, "person.sheila", {"person.sheila": {"home": "zone.gma", "home_zone": "zone.gma", "travel": None}})
+    states = {**ZONES, "person.betty": {"state": "Gma's house", "attributes": {"latitude": 42.0, "longitude": -103.0}}}
+    r = _status(states, "person.betty", {"person.betty": {"home": "zone.gma", "home_zone": "zone.gma", "travel": None}})
     assert (r["status"], r["cls"], r["atHome"]) == ("Home", "home", True)
-    r = _status(states, "person.sheila", {"person.sheila": {"home": None, "home_zone": "zone.gma", "travel": {"zone": "zone.gma", "until": 32503680000}}})
+    r = _status(states, "person.betty", {"person.betty": {"home": None, "home_zone": "zone.gma", "travel": {"zone": "zone.gma", "until": 32503680000}}})
     assert (r["status"], r["atHome"], r["travel"]) == ("Home (Gma's house)", True, True)
-    assert _status(states, "person.sheila")["atHome"] is False
+    assert _status(states, "person.betty")["atHome"] is False
 
 
 async def test_people_clan_radar_doesnt_track_get_a_home_too(hass, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
-    sheila = await hass.auth.async_create_user("Sheila", group_ids=["system-users"])
-    hass.states.async_set("person.sheila", "home", {"user_id": sheila.id, "device_trackers": ["device_tracker.pixel"]})
+    betty = await hass.auth.async_create_user("Betty", group_ids=["system-users"])
+    hass.states.async_set("person.betty", "home", {"user_id": betty.id, "device_trackers": ["device_tracker.pixel"]})
     hass.states.async_set("person.alan", "home", {"device_trackers": ["device_tracker.alan_iphone"]})
     admin = await _client(hass, hass_ws_client, hass_admin_user)
     r = await _call(admin, type="clan_radar/home/set", member="person.alan", zone="zone.gma")
     assert r["success"] and r["result"] == {"home": "zone.gma", "home_zone": "zone.gma", "travel": None}
     assert (await _call(admin, type="clan_radar/home/set", member="person.nobody", zone="zone.gma"))["error"]["code"] == "not_found"
 
-    ws = await _client(hass, hass_ws_client, sheila)
+    ws = await _client(hass, hass_ws_client, betty)
     assert (await _call(ws, type="clan_radar/home/set", member="person.alan", zone="zone.cabin"))["error"]["code"] == "unauthorized"
-    r = await _call(ws, type="clan_radar/travel/set", member="person.sheila", zone="zone.cabin", hours=2)
-    assert r["success"] and fl.home_of("person.sheila") == "zone.cabin"
+    r = await _call(ws, type="clan_radar/travel/set", member="person.betty", zone="zone.cabin", hours=2)
+    assert r["success"] and fl.home_of("person.betty") == "zone.cabin"
     homes = (await _call(admin, type="clan_radar/members"))["result"]["person_homes"]
-    assert homes["person.alan"]["home_zone"] == "zone.gma" and homes["person.sheila"]["travel"]["zone"] == "zone.cabin"
+    assert homes["person.alan"]["home_zone"] == "zone.gma" and homes["person.betty"]["travel"]["zone"] == "zone.cabin"
 
-    fl.data["person_homes"]["person.sheila"]["travel"]["until"] = time.time() - 1
+    fl.data["person_homes"]["person.betty"]["travel"]["until"] = time.time() - 1
     await fl.async_housekeeping()
-    assert "person.sheila" not in fl.data["person_homes"]  # nothing left to keep
+    assert "person.betty" not in fl.data["person_homes"]  # nothing left to keep
     await _call(admin, type="clan_radar/home/set", member="person.alan", zone=None)
     assert fl.data["person_homes"] == {}
 
@@ -289,7 +289,7 @@ async def test_the_drive_home_can_go_to_their_own_home(hass, hass_ws_client, has
     admin = await _client(hass, hass_ws_client, hass_admin_user)
     assert (await _call(admin, type="clan_radar/roads/home", lat=43.0, lon=-84.0))["success"]
     assert (await _call(admin, type="clan_radar/roads/home", lat=43.0, lon=-84.0, zone="zone.gma"))["success"]
-    assert asked == [(41.0, -82.0), (42.0, -83.0)]
+    assert asked == [(41.0, -102.0), (42.0, -103.0)]
 
 
 async def test_unshared_person_home_and_outage_are_not_sent_to_limited_login(hass, hass_ws_client, hass_admin_user):

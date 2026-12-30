@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Din publika Home Assistant-adress",
-        "description": "Telefoner på mobildata behöver en adress som når den här Home Assistant utifrån, och Home Assistant känner inte till någon än.\n\nOm du redan använder en Cloudflare Tunnel, en omvänd proxy eller en annan fjärradress skriver du den här, till exempel {example}. (Du kan också ange den i Home Assistant under Inställningar → System → Nätverk → Home Assistant-URL → Internet.)\n\nIngen fjärråtkomst än? Slå på Home Assistant Cloud (Nabu Casa), eller konfigurera en Cloudflare Tunnel eller Tailscale: {guide_url}",
+        "description": "Telefoner på mobildata behöver en adress som når den här Home Assistant utifrån, och Home Assistant känner inte till någon än.\n\nOm du redan använder en Cloudflare Tunnel, en omvänd proxy eller en annan fjärradress skriver du den här, till exempel {example}. (Du kan också ange den i Home Assistant under Inställningar → System → Nätverk → Home Assistant-URL → Internet.)\n\nIngen fjärråtkomst än? Slå på Home Assistant Link (tidigare Home Assistant Cloud), eller konfigurera en Cloudflare Tunnel eller Tailscale: {guide_url}",
         "data": {
           "public_url": "Publik adress (börjar med https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar är redan konfigurerat.",
-      "no_remote_access": "Clan Radar behöver att din Home Assistant går att nå utanför hemmet, så att telefoner på mobildata kan skicka sin plats.\n\nEnklast: slå på fjärråtkomst i Home Assistant Cloud (Nabu Casa). Gratis alternativ: en Cloudflare Tunnel med en egen domän, eller Tailscale. Se installationsguiden: {guide_url}\n\nLägg sedan till Clan Radar igen."
+      "no_remote_access": "Clan Radar behöver att din Home Assistant går att nå utanför hemmet, så att telefoner på mobildata kan skicka sin plats.\n\nEnklast: slå på fjärråtkomst i Home Assistant Link (tidigare Home Assistant Cloud). Gratis alternativ: en Cloudflare Tunnel med en egen domän, eller Tailscale. Se installationsguiden: {guide_url}\n\nLägg sedan till Clan Radar igen."
     },
     "error": {
       "bad_url": "Använd den fullständiga https-adress som telefonerna når utifrån, till exempel {example} (inte en IP-adress eller ett .local-namn).",
