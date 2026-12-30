@@ -197,6 +197,16 @@ async def test_phones_it_never_switched_on_are_left_alone(hass, os_name, filled)
     assert _gps(sent) == []
 
 
+async def test_filling_in_since_the_start_is_not_an_older_version(hass):
+    """Someone at home the whole time never had it on: the one-time look must not send them a command."""
+    fl, sent = await _sam(hass, os_name="android")
+    await fl.async_set_app_backup("sam", APP)
+    await fl._add_point("sam", {"tst": int(fl._started) + 1, "lat": 45.0, "lon": -100.0, "t": "tracker"})
+    await _ot(fl, -2)
+    await _later(hass, fl, 4)
+    assert _gps(sent) == []
+
+
 async def _with_sensor(hass, state):
     """The phone's own "High accuracy mode" sensor, on the same device as its tracker."""
     fl, sent = await _sam(hass, os_name="android")
