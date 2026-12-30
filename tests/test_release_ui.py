@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components/clan_radar"
@@ -35,6 +36,17 @@ def test_release_metadata_is_consistent():
     assert CANONICAL + "/releases" in CARD
     assert CANONICAL + "/issues" in CARD
     assert CANONICAL + "/blob/main/docs/remote-access.md" in (COMPONENT / "config_flow.py").read_text()
+
+
+@pytest.mark.parametrize("name,size", [("icon.png", 256), ("icon@2x.png", 512)])
+def test_the_icon_is_the_radar_logo(name, size):
+    """Home Assistant and HACS want these sizes. The old green pin stayed here after the logo changed."""
+    with Image.open(COMPONENT / "brand" / name) as img:
+        assert img.format == "PNG" and img.size == (size, size)
+        icon = img.convert("RGBA")
+    assert icon.getpixel((0, 0))[3] == 0                                      # rounded corners, see-through
+    assert icon.getpixel((size // 2, size // 32)) == (11, 20, 37, 255)        # the logo's dark square
+    assert icon.getpixel((size // 2, size // 2)) == (255, 255, 255, 255)      # the white dot in the middle
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")

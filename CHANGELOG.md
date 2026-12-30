@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.9b39
+> [!NOTE]
+> **Test build, not released.**
+
+**What to do:**
+
+1. Update Clan Radar in HACS and restart Home Assistant.
+2. In Home Assistant, open **Settings → Devices & services** and look for Clan Radar. It should show the radar. Still the green pin?
+   Reload the page.
+
+- **New icon: the radar from our logo.** Clan Radar still had the old green pin as its icon in Home Assistant. Now it's the radar,
+  with lines that stay clear when it's small. You need Home Assistant 2026.3 or newer to see it there.
+- **On alerts too.** An alert shows the Clan Radar icon when someone has no photo. A phone can keep the old picture for up to a day.
+- **[Clans guide](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/clans.md) corrected:** only an admin can invite another home, and only an admin or whoever started the clan can remove one.
+  The guide said more people could. Nothing changes in how clans work.
+
 ## 0.9.9b38
 > [!NOTE]
 > **Test build, not released.**

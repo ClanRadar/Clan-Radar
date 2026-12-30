@@ -20,7 +20,7 @@ only when you pick it above the People list.
    link and tap **Join**.
 3. Each home sees the other's people on the map within a few seconds. Until then the clan says **Connecting to the other home…**
 
-Kids can't invite another home: an adult in the clan or an admin can.
+Only an admin can invite another home, because that home then sees everyone in the clan.
 
 Both homes need the same version of Clan Radar. If they don't, joining says **The other home has a different version of
 Clan Radar**. Update both, then use a new invite.
@@ -66,8 +66,7 @@ Other homes see your home's name next to your people. It's your Home Assistant's
 ## Leaving
 
 - **Leave:** you're out of the clan, and other homes delete what they had of you, history too.
-- **Remove their home:** an admin, whoever started the clan, or whoever invited that home can remove it. Its people and their
-  history are deleted here.
+- **Remove their home:** an admin or whoever started the clan can remove it. Its people and their history are deleted here.
 - **Delete clan:** your home leaves the clan and tells the others. The clan carries on between the other homes.
 
 When the last person in your home leaves a clan, your home leaves it too.
