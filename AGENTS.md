@@ -26,6 +26,9 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **Every new pull request sent Jonathan a "Run failed at startup" notice (Dec 29, 2026).** The project board workflow started on
+  `pull_request_target`, which GitHub blocks on public repositories since December 2, 2026. *Check:* use `pull_request` in
+  workflows, and after adding one, look at the result of its first run for each thing that starts it.
 - **The crash check asked "Are you OK?" at home (0.9.8.15 and older, found by a tester).** It trusted one GPS speed: 105 km/h
   indoors, then a normal reading, looked like a 1.3 g stop. *Check:* a rule about driving is tested with one wrong speed
   while the phone lies still, and with real drives: short ones, seldom reports, unknown speeds.
