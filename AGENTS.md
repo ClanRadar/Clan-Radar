@@ -404,7 +404,7 @@ of the buttons as they appear in the card.
   load nothing from outside. `images/screens/join.jpg`, `images/setup.jpg`, `images/findmy.jpg` and both demo videos have the
   radar put in where the pin was, and nothing else in them changed (in the videos only the 17 seconds around the two pages were
   encoded again). The other README pictures, the videos and `demo-preview.gif` still have the plain blue-green square beside the
-  name. Draft until Jonathan has seen the pictures and videos. Test: `tests/test_release_ui.py`.
+  name. Test: `tests/test_release_ui.py`.
 
 - 2026-12-30: 0.9.9b39, from beta: **the icon is the radar logo** (`brand/icon.png` 256 px, `brand/icon@2x.png` 512 px), no longer the green pin. It's the
   radar from the logo on its dark square, same colors, with thicker lines and slightly bigger dots so it's clear at 24 to 64 px. Home
