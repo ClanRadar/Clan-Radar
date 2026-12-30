@@ -21,6 +21,7 @@ from urllib.parse import quote
 import aiohttp
 from aiohttp import web
 
+from homeassistant.auth.models import User
 from homeassistant.components import webhook
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfLength
 from homeassistant.config_entries import ConfigEntry
@@ -581,7 +582,9 @@ class ClanRadar:
         await days_off.async_tidy(self)
         if self.one_time:
             await self.one_time.async_tick(now)
-        if any([self._keep_app_charging(m) for m in self.members.values()]):  # a list: look at everyone
+        changed = [self._keep_app_charging(m) for m in self.members.values()]  # a list: look at everyone
+        changed += [access.note_logins(self, mid) for mid in self.members]  # also for a phone that's quiet for days
+        if any(changed):
             await self._save()
         for mid, m in self.members.items():
             self._maybe_end_drive(mid, m, now)
@@ -1358,6 +1361,8 @@ class ClanRadar:
         m = self.members[mid]
         if isinstance(changes.get("name"), str):
             changes["name"] = changes["name"].strip() or None  # a blank name keeps the old one
+        if changes.get("person") and changes["person"] != m.get("person"):
+            m.pop("logins", None)  # someone else's phone now, so not the last one's login either (access.note_logins)
         for key in ("name", "kid", "person"):
             if key in changes and changes[key] is not None:
                 m[key] = changes[key]
@@ -1951,16 +1956,19 @@ class ClanRadar:
                     inv["used"] = True
                     await self._drop_invite(token)
             changed = True
+        if active() and access.note_logins(self, mid):
+            changed = True
         if changed:
             await self._save()   # not for a location: those are in the database, and this writes the whole file
         if changed or moved:
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        logins, _why = await access.async_phone_logins(self, mid) if active() else ([], "")
         if not active():
             return web.json_response([])
         self._note_behind(mid, msgs)
         self._keep_settings(mid)
         self._maybe_ask_home(mid)
-        out = self._reply(mid)
+        out = self._reply(mid, logins)
         sent = next((c["configuration"] for c in out if c.get("action") == "setConfiguration"), None)
         if sent:
             m["cfg_sent"] = self._cfg_sig(sent)
@@ -2443,11 +2451,11 @@ class ClanRadar:
         if not any(c.get("action") == "reportLocation" for c in q):
             q.append({"_type": "cmd", "action": "reportLocation"})
 
-    def _reply(self, mid: str) -> list[dict[str, Any]]:
+    def _reply(self, mid: str, logins: list[User] | None) -> list[dict[str, Any]]:
         out = self._pending.pop(mid, [])
-        # Share everyone else's latest position so the OwnTracks map shows the family too.
+        # Share the others' latest position so the OwnTracks map shows the family too: only who this phone's login may see.
         for other, om in self.members.items():
-            if other == mid or other in self._removing or other not in self.last:
+            if other == mid or other in self._removing or other not in self.last or not access.phone_gets(self, logins, other):
                 continue
             lp = self.last[other]
             topic = f"owntracks/{other}/phone"
