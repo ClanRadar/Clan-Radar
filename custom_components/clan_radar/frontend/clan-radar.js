@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.36  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.37  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.36';
+  const CARD_VER = '2.30.37';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -26,8 +26,9 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b37';
+  const NEW_VERSION = '0.9.9b38';
   const NEW_IN = [
+    'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
     'An alert that goes off just once, then removes itself, also at a spot that isn\u2019t a saved place, like an airport. In New alert, pick Just once under How often.',
     'Location forwarding, an experiment for admins: pass each new location on to your own OwnTracks Recorder or Dawarich as well. Phones still send only once. Open \u22ee \u2192 Settings \u2192 Advanced. It\u2019s off until an admin sets it up.',
@@ -528,7 +529,7 @@
     return e && e.platform === 'mobile_app' ? v : null;
   };
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
-  const PREF_DEFAULT = { units: 'auto', allMove: false, speedZones: null, speedGradient: false, fullMap: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
+  const PREF_DEFAULT = { units: 'auto', allMove: false, shortWalks: false, speedZones: null, speedGradient: false, fullMap: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
   // Holiday decorations, every year, by the phone's own date. Nothing to release or undo: Christmas December 1 to 26,
   // New Year's December 31 and January 1, Valentine's Day February 14.
@@ -875,6 +876,62 @@
       if (!L.open && L.b < pts.length - 1) mk(L.b, pts.length - 1, L.t1, last.t, true, false);
     }
     return trips.reverse();
+  }
+
+  // Only trips that addShortWalks added say what they are.
+  const shortWalkChip = (t) => (t.short ? `<span class="chip walk"><ha-icon icon="mdi:walk"></ha-icon>${tr('Short Walk')}</span>` : '');
+
+  // Short walks (Settings, off by default, #238): left home and came back also counts as a trip when it's too short for
+  // the rule above, which stays as it is: this only adds what it left out. The phone app uses the same rule.
+  //  - Home is the Home place, at least 100 m around its middle.
+  //  - Away needs a reading that's surely outside: sure to within 50 m, and outside even if it's off by that much.
+  //  - One such reading isn't proof: a phone lying at home places itself down the street now and then. They must have
+  //    been moving: walking speed in a reading, or, from a phone that sends no speed, at least two steps of 50 m or more
+  //    from one reading to the next, in half of the steps or more. A phone that sits at a wrong spot doesn't do that.
+  //  - A phone that often jumps out and back (3 or more times within 12 hours) must have shown walking speed twice.
+  //  - The route isn't sent to a road service: it's drawn from the phone's own points.
+  // pts: { t: ms, lat, lon, spd: m/s or null, err: how far off it may be in meters, or null }, oldest first.
+  // homes: [{ lat, lon, r: meters }]. trips: what detectTrips found. Gives those back with the short ones, newest first.
+  const SW = { HOME_M: 100, HOME_ERR: 100, ERR: 50, WALK: 0.7, WALK_ERR: 30, STEP: 50, STEP_T: 10 * 60e3, STEPS: 2, OUT: 60e3, AWAY: 3 * 60e3, JUMPS: 3, NEAR: 12 * 3600e3, PACE: 3 };
+  function addShortWalks(pts, homes, trips) {
+    const M = 1609.344, outings = [];
+    for (const h of homes) {
+      const R = Math.max(h.r || 0, SW.HOME_M);
+      let left = -1, out = [];
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i], d = mi(h, p) * M;
+        if (d <= R && (p.err == null || p.err <= SW.HOME_ERR)) {
+          if (left >= 0 && out.length) outings.push({ i0: left, i1: i, out });
+          left = i;
+          out = [];
+        } else if (p.err != null && p.err <= SW.ERR && d - p.err > R) out.push(p);
+      }
+    }
+    const jumps = [], maybe = [];
+    for (const o of outings) {
+      const away = despike([pts[o.i0], ...o.out, pts[o.i1]]).slice(1, -1);
+      const walked = away.filter((p) => p.spd >= SW.WALK && p.err <= SW.WALK_ERR).length;
+      const moves = away.filter((p, i) => i && p.t - away[i - 1].t <= SW.STEP_T && mi(away[i - 1], p) * M - Math.max(p.err, away[i - 1].err) >= SW.STEP).length;
+      const back = pts[o.i1].t;
+      if (!walked && !(moves >= SW.STEPS && moves * 2 >= away.length - 1)) jumps.push(pts[o.i0 + 1].t);
+      else if (back - pts[o.i0].t >= SW.AWAY && back - away[0].t >= SW.OUT) maybe.push({ ...o, away, walked });
+    }
+    const found = [];
+    for (const o of maybe) {
+      const first = o.away[0], from = pts[o.i0], to = pts[o.i1];
+      if (o.walked < 2 && jumps.filter((t) => Math.abs(t - first.t) < SW.NEAR).length >= SW.JUMPS) continue;
+      // A phone that was quiet at home says nothing until they're on their way: count back at walking pace.
+      const t0 = first.t - from.t > 5 * 60e3 ? Math.max(from.t, Math.round(first.t - (mi(from, first) / SW.PACE) * 3600e3 - 60e3)) : from.t;
+      const t1 = to.t;
+      if (trips.some((t) => t.t0 < t1 && t.t1 > t0) || found.some((t) => t.t0 < t1 && t.t1 > t0)) continue;
+      const seg = [from, ...pts.slice(o.i0 + 1, o.i1).filter((p) => p.err != null && p.err <= SW.ERR), to];
+      const clean = despike(seg);
+      let d = 0;
+      for (let k = 1; k < clean.length; k++) d += mi(clean[k - 1], clean[k]);
+      const avgMph = d / (Math.max(60e3, t1 - t0) / 3600e3);
+      found.push({ pts: seg, t0, t1, dist: d, maxMph: topSpeed(seg, avgMph), avgMph, live: false, partial: false, short: true, from, to });
+    }
+    return found.length ? trips.concat(found).sort((a, b) => b.t0 - a.t0) : trips;
   }
 
   /* ---------- road snapping (public OSRM servers; never used in private mode) ---------- */
@@ -1430,6 +1487,7 @@
   .chip ha-icon{--mdc-icon-size:14px}
   .chip.srcc{max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}.chip.srcc ha-icon{flex:none}
   .chip.moving{background:rgba(79,209,255,.22);color:#fff}.chip.low{background:rgba(255,90,90,.2);color:#ffb3b3}.chip.dim{color:#8aa3b8}
+  .chip.walk{background:rgba(61,220,132,.16);color:#3ddc84}
   .chip.go{background:rgba(79,209,255,.14);color:#4fd1ff}
   .chip.bad{background:rgba(255,90,90,.18);color:#ffb3b3}
   .dweek{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center;padding:4px 0}
@@ -2137,6 +2195,7 @@
       const w = openWanted(this._config.focus, this._startSearch != null ? this._startSearch : location.search, PREF.open);
       if (w.person) this._focusWanted = w.person;  // ?member= itself is handled by _ciFromUrl
       if (this._raw) this.hass = this._raw;
+      if (PREF.shortWalks) this._retrip();
       this._sig = '';
       this._update();
     }
@@ -2203,6 +2262,7 @@
         ${row(tr('Units'), tr('Automatic uses the units your Home Assistant is set to.'), sel('units', [['auto', tr('Automatic')], ['imperial', tr('Miles and mph')], ['metric', tr('Kilometres and km/h')]]))}
         ${row(tr('Holiday decorations'), tr("Christmas from December 1 to 26, New Year's on December 31 and January 1, and Valentine's Day."), `<input type="checkbox" data-pref="holiday" ${PREF.holiday !== false ? 'checked' : ''}>`)}
         ${row(tr('Show all movement'), tr('Draw every saved point as a line, walks included, not just trips. Handy for retracing steps.'), `<input type="checkbox" data-pref="allMove" ${PREF.allMove ? 'checked' : ''}>`)}
+        ${row(tr('Short walks'), tr('Count it as a trip any time someone leaves home and comes back, even if it’s just a few blocks.'), `<input type="checkbox" data-pref="shortWalks" ${PREF.shortWalks ? 'checked' : ''}>`)}
         ${row(tr('Colour routes by speed'), '', `<input type="checkbox" data-pref="speedGradient" ${PREF.speedGradient ? 'checked' : ''}>`)}
         ${row(tr('Driving')+' · km/h', '🟢 🟡 🟠 🔴 → 🟣<br>30, 55, 80, 130', `<input type="text" style="width:125px;padding:7px;border-radius:6px" data-pref="speedZones" aria-label="km/h" placeholder="${esc(tr('Automatic'))}" value="${cardZones(this._config).join(', ')}">`)}
         ${row(tr('Driving line colour'), '', `<input type="color" data-pref="cDrive" value="${esc(PREF.cDrive)}">`)}
@@ -3330,7 +3390,7 @@
       this._fetchHist(trk, pid).then(({ pts, geo }) => {
         rec.pts = pts;
         rec.geo = geo;
-        rec.trips = detectTrips(pts);
+        rec.trips = this._tripsOf(pid, pts);
         rec.ok = true;
         this._snapTrips(rec);
         rec.err = null;
@@ -3722,8 +3782,36 @@
         .finally(() => { rec.loading = false; rec.at = Date.now(); this._sig = ''; this._update(); });
     }
 
+    // Someone's trips, with their short walks when that's turned on in Settings.
+    _tripsOf(pid, pts) {
+      const trips = detectTrips(pts);
+      if (!PREF.shortWalks) return trips;
+      // In travel mode the place they're staying counts as Home, and so does the house they left.
+      const ids = new Set([this._homeOf(pid)]);
+      if (this._travelOf(pid)) {
+        const fm = this._flMemberOf(pid), m = fm ? (this._fl || []).find((x) => x.id === fm) : (this._personHomes || {})[pid];
+        ids.add((m && m.home) || 'zone.home');
+      }
+      const homes = [...ids].map((z) => this._hass.states[z]).filter((z) => z && z.attributes.latitude != null)
+        .map((z) => ({ lat: +z.attributes.latitude, lon: +z.attributes.longitude, r: +z.attributes.radius || 100 }));
+      return addShortWalks(pts, homes, trips);
+    }
+
+    // Short walks was turned on or off: go over the points that are already here again.
+    _retrip() {
+      for (const [pid, rec] of Object.entries(this._hist)) {
+        if (!rec.ok || !this._hass.states[pid]) continue;
+        rec.trips = this._tripsOf(pid, rec.pts);
+        rec.drawn = null;
+        this._snapTrips(rec);
+      }
+      // A short walk that was open on the map goes with the setting.
+      if (this._trip != null && !this._selTrip()) this._trip = null;
+    }
+
     _snapTrips(rec) {
       for (const t of rec.trips) {
+        if (t.short) continue;
         snapTrip(t).then((s) => {
           if (!s || !s.coords) return;
           t.snap = s.coords;
@@ -3765,7 +3853,7 @@
       const fl = [];
       for (const row of r.points) {
         if (row[iA] != null && row[iA] > 250) continue;
-        const p = { t: row[iT] * 1000, lat: row[iLa], lon: row[iLo], spd: row[iV] != null && row[iV] >= 0 ? row[iV] / 3.6 : null, bf: !!row[iB] };
+        const p = { t: row[iT] * 1000, lat: row[iLa], lon: row[iLo], spd: row[iV] != null && row[iV] >= 0 ? row[iV] / 3.6 : null, bf: !!row[iB], err: row[iA] != null ? row[iA] : null };
         const q = fl[fl.length - 1];
         if (q) {
           const d = mi(q, p), hrs = Math.max((p.t - q.t) / 3600e3, 1 / 3600);
@@ -3810,7 +3898,7 @@
         if (a.latitude == null || a.longitude == null) continue;
         if (a.gps_accuracy != null && +a.gps_accuracy > 250) continue;
         const spd = msOk && a.speed != null && !isNaN(+a.speed) && +a.speed >= 0 ? +a.speed : null;
-        raw.push({ t, lat: +a.latitude, lon: +a.longitude, spd });
+        raw.push({ t, lat: +a.latitude, lon: +a.longitude, spd, err: a.gps_accuracy != null ? +a.gps_accuracy : null });
       }
       raw.sort((x, y) => x.t - y.t);
       const pts = [];
@@ -4848,6 +4936,7 @@
         if (k === 'lang') { const h = this._raw; loadLang(PREF.lang !== 'auto' ? PREF.lang : this._config.language && this._config.language !== 'auto' ? this._config.language : (h.locale && h.locale.language) || h.language, () => this._langReady()); }
         if (k === 'map' && PREF.map !== 'auto') this._setMode(PREF.map);
         if (k === 'units' || k === 'clock') { this.hass = this._raw; }
+        if (k === 'shortWalks') this._retrip();
         Object.values(this._hist).forEach((r) => { r.drawn = null; });
         this._sig = '';
         this._update();
@@ -4989,7 +5078,7 @@
         this._sig = ''; return this._update();
       }
       if (act === 'holiday-off') { PREF.holiday = false; this._savePrefs(); this._sig = ''; this._update(); this._drawLive(true); return; }
-      if (act === 'pref-reset') { const seen = PREF.holidayIntro; Object.assign(PREF, PREF_DEFAULT); PREF.holidayIntro = seen; this._savePrefs(); this.hass = this._raw; this._sig = ''; this._update(); this._draw(false); return; }
+      if (act === 'pref-reset') { const seen = PREF.holidayIntro; Object.assign(PREF, PREF_DEFAULT); PREF.holidayIntro = seen; this._savePrefs(); this.hass = this._raw; this._retrip(); this._sig = ''; this._update(); this._draw(false); return; }
       if (act === 'help-goto') {
         const to = el.dataset.to;
         this._panel = 'people'; this._person = null;
@@ -7008,7 +7097,7 @@
         return `<button class="trip ${t.live ? 'live' : ''} ${this._trip === t.t0 || (this._followTrail && t === this._liveDrive()) ? 'sel' : ''}" data-trip="${t.t0}">
           <div class="tt"><span>${fmtTime(t.t0)} – ${t.live ? tr('now') : fmtTime(t.t1)}</span>${t.live ? `<span class="lv">● ${tr('Live')}</span>` : ''}</div>
           <div class="route"><span>${esc(from)}</span><ha-icon icon="mdi:arrow-right"></ha-icon><span>${esc(to)}</span></div>
-          <div class="chips">${t.live ? `<span class="chip follow-go"><ha-icon icon="mdi:crosshairs-gps"></ha-icon>${tr('Tap to see the route so far')}</span>` : ''}<span class="chip"><ha-icon icon="mdi:map-marker-distance"></ha-icon>${dist(t.dist)}</span><span class="chip"><ha-icon icon="mdi:timer-outline"></ha-icon>${fmtDur(t.t1 - t.t0)}</span>${t.avgMph >= 2 ? `<span class="chip"><ha-icon icon="mdi:speedometer"></ha-icon>${tr('avg {speed}', { speed: spd(t.avgMph) + ' ' + spdU() })}</span>` : ''}${t.maxMph >= 5 && spd(t.maxMph) > spd(t.avgMph) ? `<span class="chip"><ha-icon icon="mdi:speedometer-medium"></ha-icon>${tr('top {unit}', { unit: spd(t.maxMph) + ' ' + spdU() })}</span>` : ''}${t.pts.some((p) => p.bf) ? `<span class="chip dim"><ha-icon icon="mdi:signal-off"></ha-icon>${tr('Filled in after no signal')}</span>` : ''}</div>
+          <div class="chips">${shortWalkChip(t)}${t.live ? `<span class="chip follow-go"><ha-icon icon="mdi:crosshairs-gps"></ha-icon>${tr('Tap to see the route so far')}</span>` : ''}<span class="chip"><ha-icon icon="mdi:map-marker-distance"></ha-icon>${dist(t.dist)}</span><span class="chip"><ha-icon icon="mdi:timer-outline"></ha-icon>${fmtDur(t.t1 - t.t0)}</span>${t.avgMph >= 2 ? `<span class="chip"><ha-icon icon="mdi:speedometer"></ha-icon>${tr('avg {speed}', { speed: spd(t.avgMph) + ' ' + spdU() })}</span>` : ''}${t.maxMph >= 5 && spd(t.maxMph) > spd(t.avgMph) ? `<span class="chip"><ha-icon icon="mdi:speedometer-medium"></ha-icon>${tr('top {unit}', { unit: spd(t.maxMph) + ' ' + spdU() })}</span>` : ''}${t.pts.some((p) => p.bf) ? `<span class="chip dim"><ha-icon icon="mdi:signal-off"></ha-icon>${tr('Filled in after no signal')}</span>` : ''}</div>
         </button>`;
       });
     }
@@ -7317,6 +7406,7 @@
       const to = t.live ? this._moveLabel(this._person, t) : this._place(t.to, t.t1, rec.geo);
       tc.innerHTML = `<button class="tclose" title="${esc(tr('Close trip'))}"><ha-icon icon="mdi:close"></ha-icon></button>
         <div class="route big"><span class="dot a"></span><span>${esc(from)}</span><ha-icon icon="mdi:arrow-right"></ha-icon><span class="dot b"></span><span>${esc(to)}</span></div>
+        ${t.short ? `<div class="chips">${shortWalkChip(t)}</div>` : ''}
         <div class="sub">${esc(dayLabel(t.t0))} · ${fmtTime(t.t0)} – ${t.live ? tr('now') : fmtTime(t.t1)}</div>
         <div class="stats"><div><b>${distNum(t.dist).toFixed(1)}</b><span>${U.metric ? 'km' : tr('miles')}</span></div><div><b>${fmtDur(t.t1 - t.t0)}</b><span>${tr('time')}</span></div><div><b>${spd(t.avgMph)}</b><span>${tr('avg {unit}', { unit: spdU() })}</span></div><div><b>${t.maxMph ? spd(t.maxMph) : '–'}</b><span>${tr('top {unit}', { unit: spdU() })}</span></div></div>`;
       tc.classList.add('show');

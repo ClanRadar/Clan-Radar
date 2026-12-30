@@ -107,7 +107,7 @@ async def test_down_is_noted_and_nothing_goes_public(hass, own, public, mode, pr
     fl = await _setup(hass, {CONF_VALHALLA_URLS: OFF if mode == "off" else own.url, CONF_PRIVATE_MODE: private})
     answering(monkeypatch, fl, up=True)
     m = await fl.async_add_member("Sam")
-    await fl._drive_home(m["id"], {"lat": 41.5, "lon": -82.5}, 41.0, -82.0)
+    await fl._drive_home(m["id"], {"lat": 41.5, "lon": -102.5}, 41.0, -102.0)
     assert public == []
     assert ("roads" in fl._failing) is (mode == "off")  # "no road there" is an answer, not a miss
     assert fl.down_now() == []  # one miss isn't an outage yet
@@ -270,7 +270,7 @@ async def test_the_card_is_told(hass, hass_ws_client, own):
     await _setup(hass, {
         CONF_VALHALLA_URLS: OFF, CONF_GEOCODER_URL: OFF, CONF_GEOCODER_BACKEND: GEOCODER_BACKEND_PHOTON,
     })
-    hass.states.async_set("zone.home", "0", {"latitude": 41.0, "longitude": -82.0})
+    hass.states.async_set("zone.home", "0", {"latitude": 41.0, "longitude": -102.0})
     ws = await hass_ws_client(hass)
 
     async def ask(**msg):
@@ -279,9 +279,9 @@ async def test_the_card_is_told(hass, hass_ws_client, own):
 
     r = (await ask(type="clan_radar/members"))["result"]
     assert r["down"] == []
-    assert (await ask(type="clan_radar/roads/match", points=[[42, -82], [42.1, -82]]))["error"]["code"] == "roads"
-    assert (await ask(type="clan_radar/roads/home", lat=41.5, lon=-82.5))["error"]["code"] == "roads"
-    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder_down"
+    assert (await ask(type="clan_radar/roads/match", points=[[42, -102], [42.1, -102]]))["error"]["code"] == "roads"
+    assert (await ask(type="clan_radar/roads/home", lat=41.5, lon=-102.5))["error"]["code"] == "roads"
+    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-102.0))["error"]["code"] == "geocoder_down"
     assert (await ask(type="clan_radar/members"))["result"]["down"] == []  # not yet: /status gets a chance first
     for _ in range(300):
         if (down := (await ask(type="clan_radar/members"))["result"]["down"]) == ["geocoder", "roads"]:
@@ -292,7 +292,7 @@ async def test_the_card_is_told(hass, hass_ws_client, own):
 
 async def test_back_up_and_no_address_isnt_down(hass, hass_ws_client, own):
     fl = await _setup(hass, {CONF_VALHALLA_URLS: own.url, CONF_GEOCODER_URL: own.url, CONF_GEOCODER_BACKEND: GEOCODER_BACKEND_PHOTON})
-    hass.states.async_set("zone.home", "0", {"latitude": 41.0, "longitude": -82.0})
+    hass.states.async_set("zone.home", "0", {"latitude": 41.0, "longitude": -102.0})
     fl.note_down("roads")
     fl.note_down("geocoder")
     ws = await hass_ws_client(hass)
@@ -301,8 +301,8 @@ async def test_back_up_and_no_address_isnt_down(hass, hass_ws_client, own):
         await ws.send_json_auto_id(msg)
         return await ws.receive_json()
 
-    assert (await ask(type="clan_radar/roads/home", lat=41.5, lon=-82.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
-    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-82.0))["error"]["code"] == "geocoder"
+    assert (await ask(type="clan_radar/roads/home", lat=41.5, lon=-102.5))["result"] == pytest.approx({"miles": 10, "minutes": 15})
+    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-102.0))["error"]["code"] == "geocoder"
     assert (await ask(type="clan_radar/members"))["result"]["down"] == []
     assert fl._failing == {}
 
@@ -329,10 +329,10 @@ def test_the_card_takes_clan_radars_word_and_stays_home(private, err, said):
     out = _run_card("""
 setGeo(true, true, PRIVATE, async (m) => { ws.push(m.type); if (ERR) fail(ERR); return null; });
 setDown(SAID);
-const pts = [{ t: 1e6, lat: 41, lon: -82 }, { t: 2e6, lat: 41.1, lon: -82.1 }];
+const pts = [{ t: 1e6, lat: 41, lon: -102 }, { t: 2e6, lat: 41.1, lon: -102.1 }];
 (async () => {
   await snapTrip({ t0: 1e6, t1: 2e6, pts, to: pts[1], maxMph: 40 }).catch(() => null);
-  await driveHome(41.1, -82.1, 41, -82).catch(() => null);
+  await driveHome(41.1, -102.1, 41, -102).catch(() => null);
   console.log(JSON.stringify({ asked, down: isDown('roads') }));
 })();
 """.replace("PRIVATE", json.dumps(private)).replace("ERR", json.dumps(err)).replace("SAID", json.dumps(said)))
@@ -351,7 +351,7 @@ def test_how_far_someone_is_from_you_asks_the_right_server(own, private, want_ws
     out = _run_card("""
 setGeo(true, OWN, PRIVATE, async (m) => { ws.push(m.type); return { miles: 12, minutes: 18 }; });
 (async () => {
-  const got = await driveBetween(41.1, -82.1, 41.3, -82.4).catch(() => null);
+  const got = await driveBetween(41.1, -102.1, 41.3, -102.4).catch(() => null);
   console.log(JSON.stringify({ asked, ws, got }));
 })();
 """.replace("OWN", json.dumps(own)).replace("PRIVATE", json.dumps(private)))
@@ -367,7 +367,7 @@ def test_the_card_and_the_address_server(err, said):
 setGeo(true, false, false, async (m) => { ws.push(m.type); fail(ERR); });
 setDown(SAID);
 (async () => {
-  await reverseGeo(41, -82);
+  await reverseGeo(41, -102);
   console.log(JSON.stringify({ asked, ws, down: isDown('geocoder') }));
 })();
 """.replace("ERR", json.dumps(err)).replace("SAID", json.dumps(said)))

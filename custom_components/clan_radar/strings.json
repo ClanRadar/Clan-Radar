@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Your public Home Assistant address",
-        "description": "Phones on cellular data need an address that reaches this Home Assistant from outside your home, and Home Assistant doesn't know one yet.\n\nIf you already use a Cloudflare Tunnel, a reverse proxy or another remote address, type it here, for example {example}. (You can also set it in Home Assistant under Settings → System → Network → Home Assistant URL → Internet.)\n\nNo remote access yet? Turn on Home Assistant Cloud (Nabu Casa), or set up a Cloudflare Tunnel or Tailscale: {guide_url}",
+        "description": "Phones on cellular data need an address that reaches this Home Assistant from outside your home, and Home Assistant doesn't know one yet.\n\nIf you already use a Cloudflare Tunnel, a reverse proxy or another remote address, type it here, for example {example}. (You can also set it in Home Assistant under Settings → System → Network → Home Assistant URL → Internet.)\n\nNo remote access yet? Turn on Home Assistant Link (formerly Home Assistant Cloud), or set up a Cloudflare Tunnel or Tailscale: {guide_url}",
         "data": {
           "public_url": "Public address (starts with https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar is already set up.",
-      "no_remote_access": "Clan Radar needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Cloud (Nabu Casa) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add Clan Radar again."
+      "no_remote_access": "Clan Radar needs your Home Assistant to be reachable from outside your home so phones on cellular data can send their location.\n\nEasiest: turn on Home Assistant Link (formerly Home Assistant Cloud) remote access. Free alternatives: a Cloudflare Tunnel with your own domain, or Tailscale. See the setup guide: {guide_url}\n\nThen add Clan Radar again."
     },
     "error": {
       "bad_url": "Use the full https address phones reach from outside your home, like {example} (not an IP address or a .local name).",

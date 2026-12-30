@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Vaše veřejná adresa Home Assistantu",
-        "description": "Telefony na mobilních datech potřebují adresu, na které je tento Home Assistant dostupný mimo domov, a Home Assistant zatím žádnou nezná.\n\nPokud už používáte Cloudflare Tunnel, reverzní proxy nebo jinou vzdálenou adresu, napište ji sem, například {example}. (Můžete ji také nastavit v Home Assistantu: Nastavení → Systém → Síť → URL Home Assistantu → Internet.)\n\nVzdálený přístup ještě nemáte? Zapněte Home Assistant Cloud (Nabu Casa), nebo nastavte Cloudflare Tunnel či Tailscale: {guide_url}",
+        "description": "Telefony na mobilních datech potřebují adresu, na které je tento Home Assistant dostupný mimo domov, a Home Assistant zatím žádnou nezná.\n\nPokud už používáte Cloudflare Tunnel, reverzní proxy nebo jinou vzdálenou adresu, napište ji sem, například {example}. (Můžete ji také nastavit v Home Assistantu: Nastavení → Systém → Síť → URL Home Assistantu → Internet.)\n\nVzdálený přístup ještě nemáte? Zapněte Home Assistant Link (dříve Home Assistant Cloud), nebo nastavte Cloudflare Tunnel či Tailscale: {guide_url}",
         "data": {
           "public_url": "Veřejná adresa (začíná https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar je už nastavený.",
-      "no_remote_access": "Clan Radar potřebuje, aby byl tvůj Home Assistant dostupný i mimo domov, aby telefony na mobilních datech mohly posílat svou polohu.\n\nNejjednodušší: zapni vzdálený přístup Home Assistant Cloud (Nabu Casa). Bezplatné alternativy: Cloudflare Tunnel s vlastní doménou, nebo Tailscale. Viz návod k nastavení: {guide_url}\n\nPak Clan Radar přidej znovu."
+      "no_remote_access": "Clan Radar potřebuje, aby byl tvůj Home Assistant dostupný i mimo domov, aby telefony na mobilních datech mohly posílat svou polohu.\n\nNejjednodušší: zapni vzdálený přístup Home Assistant Link (dříve Home Assistant Cloud). Bezplatné alternativy: Cloudflare Tunnel s vlastní doménou, nebo Tailscale. Viz návod k nastavení: {guide_url}\n\nPak Clan Radar přidej znovu."
     },
     "error": {
       "bad_url": "Použijte celou https adresu, na kterou se telefony dostanou mimo domov, například {example} (ne IP adresu ani název .local).",

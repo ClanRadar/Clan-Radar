@@ -15,7 +15,7 @@ async def test_other_homes_keep_needing_their_own_tick(hass, hass_ws_client, has
     cid = await fl.clans.async_create(dad, "Cousins", None)
     client, _lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
     now = int(time.time())
-    pts = [{"tst": now - 60, "lat": 41.0, "lon": -82.0, "acc": 10}]
+    pts = [{"tst": now - 60, "lat": 41.0, "lon": -102.0, "acc": 10}]
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "kid": False, "points": pts}]) == 200
     await hass.async_block_till_done()
     pid = _pid(path, ANN)

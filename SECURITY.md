@@ -15,7 +15,7 @@ This page explains exactly where location data goes, who could see it, and what 
 1. **The phone records a location** with the free, open-source OwnTracks app. OwnTracks has no ads and no tracking of its own.
 2. **The phone sends it over HTTPS** to your Home Assistant's remote address, either:
    - **ClanRadar hosted connection (optional):** Home Assistant opens an outbound authenticated WebSocket to clanradar.net (fallback trailvyu.com); registered phone and setup requests are forwarded to Home Assistant.
-   - **Home Assistant Cloud (Nabu Casa):** the location travels encrypted to Nabu Casa's relay, which passes it
+   - **Home Assistant Link (formerly Home Assistant Cloud):** the location travels encrypted to Nabu Casa's relay, which passes it
      straight to your Home Assistant through the encrypted connection your Home Assistant keeps open.
      The path uses encrypted transport.
    - **Cloudflare Tunnel or your own domain:** works the same way through Cloudflare or your own server.

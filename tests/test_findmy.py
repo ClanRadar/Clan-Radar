@@ -34,7 +34,7 @@ class FakeApple:
 
     def __init__(self):
         self.signed_in = []
-        self.point = {"tst": int(time.time()), "lat": 41.40, "lon": -82.20, "acc": 20, "alt": None,
+        self.point = {"tst": int(time.time()), "lat": 41.40, "lon": -102.20, "acc": 20, "alt": None,
                       "batt": 80, "bs": None, "old": False}
         self.expired = False
         self.fresh = []
@@ -64,8 +64,8 @@ def apple(monkeypatch):
     monkeypatch.setattr(fm, "send_code", lambda api: True)
     monkeypatch.setattr(fm, "check_code", lambda api, code: code == "123456")
     monkeypatch.setattr(fm, "devices", lambda api: [
-        {"id": "dev-iphone", "name": "Alexa's iPhone", "model": "iPhone 16", "kind": "iPhone"},
-        {"id": "dev-ipad", "name": "Alexa's iPad", "model": "iPad Air", "kind": "iPad"},
+        {"id": "dev-iphone", "name": "Clara's iPhone", "model": "iPhone 16", "kind": "iPhone"},
+        {"id": "dev-ipad", "name": "Clara's iPad", "model": "iPad Air", "kind": "iPad"},
     ])
     monkeypatch.setattr(fm, "resume", a.resume)
     monkeypatch.setattr(fm, "locate", a.locate)
@@ -81,7 +81,7 @@ async def _setup(hass: HomeAssistant):
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     fl = hass.data[DOMAIN]
-    for mid in ("alexa", "dad"):  # the tests share one points file
+    for mid in ("clara", "dad"):  # the tests share one points file
         await hass.async_add_executor_job(fl.db.delete_member, mid)
     return fl
 
@@ -100,14 +100,14 @@ async def _sign_up(fl, mid, mode="backup"):
 
 async def test_person_signs_in_themselves(hass, apple):
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    link, post, page = await _sign_up(fl, "alexa")
-    assert "Hi Alexa! Connect Find My" in page.text
+    await fl.async_add_member("Clara")
+    link, post, page = await _sign_up(fl, "clara")
+    assert "Hi Clara! Connect Find My" in page.text
     assert "Keep me signed in" in page.text and "nobody else sees it" in page.text
 
-    r = await post(step="signin", apple_id="alexa@icloud.com", password="wrong")
+    r = await post(step="signin", apple_id="clara@icloud.com", password="wrong")
     assert r["state"] == "error" and "didn't work" in r["msg"]
-    r = await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
+    r = await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW)
     assert r["state"] == "code"
     r = await post(step="code", code="000000")
     assert r["state"] == "code" and "didn't work" in r["msg"]
@@ -115,27 +115,27 @@ async def test_person_signs_in_themselves(hass, apple):
     assert r["state"] == "pick"
     assert [d["id"] for d in r["devices"]] == ["dev-iphone", "dev-ipad"]
     r = await post(step="pick", device="dev-iphone")
-    assert r["state"] == "done" and "Alexa's iPhone" in r["msg"]
+    assert r["state"] == "done" and "Clara's iPhone" in r["msg"]
 
-    f = fl.members["alexa"]["findmy"]
-    assert f["device"] == "dev-iphone" and f["state"] == "ok" and f["apple_id"] == "alexa@icloud.com"
+    f = fl.members["clara"]["findmy"]
+    assert f["device"] == "dev-iphone" and f["state"] == "ok" and f["apple_id"] == "clara@icloud.com"
     # Backup mode: OwnTracks stays the source.
-    assert fl.source_of(fl.members["alexa"]) == SOURCE_OWNTRACKS
+    assert fl.source_of(fl.members["clara"]) == SOURCE_OWNTRACKS
     # The password is nowhere in what Family Locator stores.
     assert APPLE_PW not in json.dumps(fl.data)
     # The link is used up.
-    r = await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
+    r = await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW)
     assert r["state"] == "error"
 
 
 async def test_too_many_wrong_passwords_kill_the_link(hass, apple):
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    link, post, _ = await _sign_up(fl, "alexa")
+    await fl.async_add_member("Clara")
+    link, post, _ = await _sign_up(fl, "clara")
     for _ in range(fms.MAX_TRIES):
         r = await post(step="signin", apple_id="x@icloud.com", password="nope")
     assert link["token"] not in fl.findmy.links
-    r = await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
+    r = await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW)
     assert r["state"] == "error"
 
 
@@ -143,7 +143,7 @@ async def test_find_my_only(hass, apple, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, CLIENT_ID)
     ws = await hass_ws_client(hass, hass.auth.async_create_access_token(refresh))
-    await ws.send_json_auto_id({"type": "clan_radar/add", "name": "Alexa", "source": SOURCE_FINDMY})
+    await ws.send_json_auto_id({"type": "clan_radar/add", "name": "Clara", "source": SOURCE_FINDMY})
     r = await ws.receive_json()
     assert r["success"], r
     assert r["result"]["invite"]["url"]  # a Find My link, not an OwnTracks one
@@ -153,104 +153,104 @@ async def test_find_my_only(hass, apple, hass_ws_client, hass_admin_user):
     async def post(**body):
         return json.loads((await fl.findmy._handle(hass, f"flfm_{token}", Req("POST", body))).text)
 
-    await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
+    await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
-    assert fl.source_of(fl.members["alexa"]) == SOURCE_FINDMY
-    assert fl.members["alexa"]["source_kind"] == "findmy"
+    assert fl.source_of(fl.members["clara"]) == SOURCE_FINDMY
+    assert fl.members["clara"]["source_kind"] == "findmy"
 
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
-    assert fl.last["alexa"]["lat"] == 41.40 and fl.last["alexa"]["trig"] == "findmy"
+    assert fl.last["clara"]["lat"] == 41.40 and fl.last["clara"]["trig"] == "findmy"
     assert apple.fresh == [True]  # asks the iPhone for a fresh fix when Find My is in charge
-    info = fl.member_info("alexa")
-    assert info["findmy"]["only"] and info["findmy"]["device"] == "Alexa's iPhone"
+    info = fl.member_info("clara")
+    assert info["findmy"]["only"] and info["findmy"]["device"] == "Clara's iPhone"
 
 
 async def test_backup_fills_in_and_nudges(hass, apple):
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    m = fl.members["alexa"]
+    await fl.async_add_member("Clara")
+    m = fl.members["clara"]
     m["connected"] = True
-    _, post, _ = await _sign_up(fl, "alexa")
-    await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
+    _, post, _ = await _sign_up(fl, "clara")
+    await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
 
     sent = []
     fl.findmy._notify = lambda svc, title, msg, data: sent.append((svc, title, msg, data))
-    fl._companion = lambda mm: ("mobile_app_alexa" if mm.get("id") == "alexa" else None, None, None, None)
+    fl._companion = lambda mm: ("mobile_app_clara" if mm.get("id") == "clara" else None, None, None, None)
 
     # OwnTracks reported a minute ago: Find My only keeps the session alive, no fresh fix, no point.
-    await fl._add_point("alexa", {"tst": int(time.time()) - 60, "lat": 41.43, "lon": -82.21, "t": "u"})
+    await fl._add_point("clara", {"tst": int(time.time()) - 60, "lat": 41.43, "lon": -102.21, "t": "u"})
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert apple.fresh == [False]
-    assert fl.last["alexa"]["trig"] == "u"
-    assert not fl.findmy.backup_active("alexa")
+    assert fl.last["clara"]["trig"] == "u"
+    assert not fl.findmy.backup_active("clara")
 
     # OwnTracks has been quiet for 20 minutes and Find My shows her a few km away.
-    fl.findmy._ot_last["alexa"] = time.time() - 20 * 60
-    assert fl.findmy.backup_active("alexa")
-    fl.findmy._next["alexa"] = 0
+    fl.findmy._ot_last["clara"] = time.time() - 20 * 60
+    assert fl.findmy.backup_active("clara")
+    fl.findmy._next["clara"] = 0
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert apple.fresh[-1] is True
-    assert fl.last["alexa"]["trig"] == "findmy" and fl.last["alexa"]["lat"] == 41.40
-    assert fl.member_info("alexa")["findmy"]["backup_active"]
+    assert fl.last["clara"]["trig"] == "findmy" and fl.last["clara"]["lat"] == 41.40
+    assert fl.member_info("clara")["findmy"]["backup_active"]
     # She has the Home Assistant app, so the reminder goes to her and opens OwnTracks.
-    assert len(sent) == 1 and sent[0][0] == "mobile_app_alexa"
+    assert len(sent) == 1 and sent[0][0] == "mobile_app_clara"
     assert sent[0][3]["url"] == "owntracks:///"
 
     # No second reminder right away.
     apple.point = {**apple.point, "tst": int(time.time()) + 5, "lat": 41.38}
-    fl.findmy._next["alexa"] = 0
+    fl.findmy._next["clara"] = 0
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert len(sent) == 1
 
     # OwnTracks is back: Find My steps aside.
-    await fl._add_point("alexa", {"tst": int(time.time()) + 10, "lat": 41.37, "lon": -82.19, "t": "u"})
-    assert not fl.findmy.backup_active("alexa")
+    await fl._add_point("clara", {"tst": int(time.time()) + 10, "lat": 41.37, "lon": -102.19, "t": "u"})
+    assert not fl.findmy.backup_active("clara")
 
 
 async def test_reminder_goes_to_a_parent_without_her_app(hass, apple):
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa", kid=True)
+    await fl.async_add_member("Clara", kid=True)
     await fl.async_add_member("Dad")
-    fl.members["alexa"]["connected"] = True
-    _, post, _ = await _sign_up(fl, "alexa")
-    await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
+    fl.members["clara"]["connected"] = True
+    _, post, _ = await _sign_up(fl, "clara")
+    await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
     sent = []
     fl.findmy._notify = lambda svc, title, msg, data: sent.append((svc, title, msg))
     fl._companion = lambda mm: ("mobile_app_dad" if mm.get("id") == "dad" else None, None, None, None)
-    await fl._add_point("alexa", {"tst": int(time.time()) - 25 * 60, "lat": 41.43, "lon": -82.21, "t": "u"})
-    fl.findmy._next["alexa"] = 0
+    await fl._add_point("clara", {"tst": int(time.time()) - 25 * 60, "lat": 41.43, "lon": -102.21, "t": "u"})
+    fl.findmy._next["clara"] = 0
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert [s[0] for s in sent] == ["mobile_app_dad"]
-    assert "Alexa's OwnTracks stopped" in sent[0][1]
+    assert "Clara's OwnTracks stopped" in sent[0][1]
 
 
 async def test_apple_ends_the_session(hass, apple):
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    _, post, _ = await _sign_up(fl, "alexa", mode="only")
-    await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
+    await fl.async_add_member("Clara")
+    _, post, _ = await _sign_up(fl, "clara", mode="only")
+    await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
     apple.expired = True
     fl.findmy._notify = lambda *a: None
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
-    assert fl.members["alexa"]["findmy"]["state"] == "reauth"
-    assert fl.member_info("alexa")["findmy"]["state"] == "reauth"
+    assert fl.members["clara"]["findmy"]["state"] == "reauth"
+    assert fl.member_info("clara")["findmy"]["state"] == "reauth"
     # No more fresh locates (they cost the iPhone battery) until it works again. The hourly retry only asks
     # Find My for the position it already has, to be sure Find My itself answers.
     apple.expired = False
-    fl.findmy._next["alexa"] = 0
+    fl.findmy._next["clara"] = 0
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert True not in apple.fresh
@@ -258,28 +258,28 @@ async def test_apple_ends_the_session(hass, apple):
 
 async def test_stop_find_my(hass, apple, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    _, post, _ = await _sign_up(fl, "alexa", mode="only")
-    await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW)
+    await fl.async_add_member("Clara")
+    _, post, _ = await _sign_up(fl, "clara", mode="only")
+    await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
     refresh = await hass.auth.async_create_refresh_token(hass_admin_user, CLIENT_ID)
     ws = await hass_ws_client(hass, hass.auth.async_create_access_token(refresh))
-    await ws.send_json_auto_id({"type": "clan_radar/findmy_stop", "member": "alexa"})
+    await ws.send_json_auto_id({"type": "clan_radar/findmy_stop", "member": "clara"})
     r = await ws.receive_json()
     assert r["success"]
-    assert "findmy" not in fl.members["alexa"]
-    assert fl.source_of(fl.members["alexa"]) == SOURCE_OWNTRACKS
+    assert "findmy" not in fl.members["clara"]
+    assert fl.source_of(fl.members["clara"]) == SOURCE_OWNTRACKS
 
 
 async def test_owntracks_link_offers_find_my_step(hass, apple):
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    inv = await fl.async_create_invite("alexa", findmy_backup=True)
+    await fl.async_add_member("Clara")
+    inv = await fl.async_create_invite("clara", findmy_backup=True)
     page = await fl._handle_invite_hook(hass, f"fljoin_{inv['token']}",
                                         type("R", (), {"headers": {"User-Agent": "iPhone", "Accept-Language": "en"}})())
     assert "Set up Find My backup" in page.text
-    plain = await fl.async_create_invite("alexa")
+    plain = await fl.async_create_invite("clara")
     page = await fl._handle_invite_hook(hass, f"fljoin_{plain['token']}",
                                         type("R", (), {"headers": {"User-Agent": "iPhone", "Accept-Language": "en"}})())
     assert "Set up Find My backup" not in page.text
@@ -288,7 +288,7 @@ async def test_owntracks_link_offers_find_my_step(hass, apple):
 async def test_findmy_direct_url_with_relay_enabled(hass, apple):
     fl = await _setup(hass)
     hass.config_entries.async_update_entry(fl.entry, data={**fl.entry.data, "relay_enabled": True, "public_url": "https://trailvyu.com"})
-    await fl.async_add_member("Alexa")
-    link = await fl.findmy.async_create_link("alexa", "backup")
+    await fl.async_add_member("Clara")
+    link = await fl.findmy.async_create_link("clara", "backup")
     assert link["url"].startswith("https://family.example.com/api/webhook/flfm_")
     assert "trailvyu.com" not in link["url"]

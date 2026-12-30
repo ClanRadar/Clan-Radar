@@ -23,7 +23,7 @@ async def test_hosted_only_rejects_plaintext_and_bad_cipher_before_enrollment(ha
     mid = ann["id"]
     m = fl.members[mid]
     m["enc_key"] = new_key()
-    body = {"_type": "location", "lat": 41.1, "lon": -82.1, "tst": int(time.time())}
+    body = {"_type": "location", "lat": 41.1, "lon": -102.1, "tst": int(time.time())}
     for payload in (body, {"_type": "encrypted", "data": "invalid"}):
         response = await fl._handle_location_hook(hass, ann["webhook_id"], RelayPhoneRequest(json.dumps(payload).encode(), {}))
         assert response.status == 403
@@ -48,7 +48,7 @@ async def test_hosted_setup_omits_waypoints_and_sends_them_encrypted(hass, monke
     assert '"waypoints"' not in response.text
     assert key not in response.text
     assert m["places_due"] == 3
-    body = {"_type": "encrypted", "data": encrypt_payload(key, json.dumps({"_type": "location", "lat": 41.1, "lon": -82.1, "tst": int(time.time())}))}
+    body = {"_type": "encrypted", "data": encrypt_payload(key, json.dumps({"_type": "location", "lat": 41.1, "lon": -102.1, "tst": int(time.time())}))}
     response = await fl._handle_location_hook(hass, ann["webhook_id"], RelayPhoneRequest(json.dumps(body).encode(), {}))
     assert response.status == 200
     outer = json.loads(response.text)

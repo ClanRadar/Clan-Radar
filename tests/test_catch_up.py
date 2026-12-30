@@ -43,7 +43,7 @@ class Phone:
     async def send(self, tst=None, kmh=100, t=None):
         tst = self.queue.pop(0) if tst is None else tst
         key = self.fl.members[self.m]["enc_key"]
-        loc = {"_type": "location", "lat": 41 + (tst % 86400) * 0.0002, "lon": -82.0, "tst": tst, "acc": 5, "vel": kmh}
+        loc = {"_type": "location", "lat": 41 + (tst % 86400) * 0.0002, "lon": -102.0, "tst": tst, "acc": 5, "vel": kmh}
         if t:
             loc["t"] = t
         body = {"_type": "encrypted", "data": encrypt_payload(key, json.dumps(loc))}
@@ -169,7 +169,7 @@ async def test_an_old_point_that_enters_or_leaves_a_place_is_told_at_once(phone,
     told = []
     now = int(time.time())
     lat = 41 + ((now - 3990) % 86400) * 0.0002   # where this phone is at that time
-    phone.fl._stay_zones = [Zone("zone.home", lat, -82.0, 60)]   # points are about 22 m apart
+    phone.fl._stay_zones = [Zone("zone.home", lat, -102.0, 60)]   # points are about 22 m apart
     monkeypatch.setattr(hub, "async_dispatcher_send", lambda _h, signal, *_a: told.append(phone.fl.last[phone.m]["tst"]))
     for i in range(21):
         await phone.send(now - 4000 + i)

@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Home Assistantin julkinen osoite",
-        "description": "Mobiilidataa käyttävät puhelimet tarvitsevat osoitteen, jolla tähän Home Assistantiin pääsee kodin ulkopuolelta, eikä Home Assistant tiedä vielä sellaista.\n\nJos käytät jo Cloudflare Tunnelia, käänteistä välityspalvelinta tai muuta etäosoitetta, kirjoita se tähän, esimerkiksi {example}. (Voit asettaa sen myös Home Assistantissa: Asetukset → Järjestelmä → Verkko → Home Assistantin URL → Internet.)\n\nEikö etäyhteyttä vielä ole? Ota käyttöön Home Assistant Cloud (Nabu Casa) tai määritä Cloudflare Tunnel tai Tailscale: {guide_url}",
+        "description": "Mobiilidataa käyttävät puhelimet tarvitsevat osoitteen, jolla tähän Home Assistantiin pääsee kodin ulkopuolelta, eikä Home Assistant tiedä vielä sellaista.\n\nJos käytät jo Cloudflare Tunnelia, käänteistä välityspalvelinta tai muuta etäosoitetta, kirjoita se tähän, esimerkiksi {example}. (Voit asettaa sen myös Home Assistantissa: Asetukset → Järjestelmä → Verkko → Home Assistantin URL → Internet.)\n\nEikö etäyhteyttä vielä ole? Ota käyttöön Home Assistant Link (aiemmin Home Assistant Cloud) tai määritä Cloudflare Tunnel tai Tailscale: {guide_url}",
         "data": {
           "public_url": "Julkinen osoite (alkaa https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar on jo määritetty.",
-      "no_remote_access": "Clan Radar vaatii, että Home Assistant on tavoitettavissa kodin ulkopuolelta, jotta mobiilidataa käyttävät puhelimet voivat lähettää sijaintinsa.\n\nHelpoin tapa: ota käyttöön Home Assistant Cloudin (Nabu Casa) etäkäyttö. Ilmaiset vaihtoehdot: Cloudflare Tunnel omalla verkkotunnuksella tai Tailscale. Katso asennusohje: {guide_url}\n\nLisää sitten Clan Radar uudelleen."
+      "no_remote_access": "Clan Radar vaatii, että Home Assistant on tavoitettavissa kodin ulkopuolelta, jotta mobiilidataa käyttävät puhelimet voivat lähettää sijaintinsa.\n\nHelpoin tapa: ota käyttöön Home Assistant Linkin (aiemmin Home Assistant Cloud) etäkäyttö. Ilmaiset vaihtoehdot: Cloudflare Tunnel omalla verkkotunnuksella tai Tailscale. Katso asennusohje: {guide_url}\n\nLisää sitten Clan Radar uudelleen."
     },
     "error": {
       "bad_url": "Käytä koko https-osoitetta, johon puhelimet pääsevät kodin ulkopuolelta, esimerkiksi {example} (ei IP-osoitetta eikä .local-nimeä).",

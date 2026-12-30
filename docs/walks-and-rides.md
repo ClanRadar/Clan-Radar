@@ -47,6 +47,7 @@ Only people whose phone was added to this home, under **Phones**, are on the lis
 - **Inside a saved place** it doesn't start, so a lap around the yard stays as it is. In a very big one (more than 500 meters
   around its middle, like a whole town) it does.
 - **A bike ride can show as a trip by car.** Clan Radar goes by speed and can't tell a fast bike from a slow car.
+- **Walks around the block** only show as trips with [Short walks](short-walks.md) on. That's a setting everyone has for themselves.
 
 ## Turn it off
 

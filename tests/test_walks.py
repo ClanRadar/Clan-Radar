@@ -25,7 +25,7 @@ class Walker(Phone):
     """A phone whose post() gives back which settings came with the answer, if any."""
 
     async def post(self, **msg):
-        body = {"_type": "location", "batt": 80, "acc": 12, "lon": -82.0, "created_at": int(self.clock.now), **msg}
+        body = {"_type": "location", "batt": 80, "acc": 12, "lon": -102.0, "created_at": int(self.clock.now), **msg}
         r = await self.fl._handle_location_hook(self.hass, self.fl.members[self.mid]["webhook_id"], _Req(body, self.ua))
         await self.hass.async_block_till_done()
         cfg = [c["configuration"] for c in json.loads(r.text) if c.get("action") == "setConfiguration"]
@@ -83,7 +83,7 @@ async def _at_a_friends(family, jo):
 # ---------- the rules on their own ----------
 
 def _p(north, tst, acc=12, trig="u"):
-    return {"tst": tst, "lat": 41.0 + north * NORTH, "lon": -82.0, "acc": acc, "trig": trig}
+    return {"tst": tst, "lat": 41.0 + north * NORTH, "lon": -102.0, "acc": acc, "trig": trig}
 
 
 def test_what_was_saved():

@@ -62,14 +62,14 @@ def test_backend_is_tidied(typed, kept):
 def test_photon_feature_maps_like_nominatim():
     feat = {
         "type": "Feature",
-        "geometry": {"type": "Point", "coordinates": [-82.65432, 41.12345]},
+        "geometry": {"type": "Point", "coordinates": [-102.65432, 41.12345]},
         "properties": {
             "name": "Maple Diner",
             "street": "Maple Street",
             "housenumber": "12",
             "city": "Exampleville",
-            "state": "OH",
-            "postcode": "44000",
+            "state": "NE",
+            "postcode": "69000",
             "country": "United States",
             "countrycode": "US",
             "osm_key": "amenity",
@@ -77,7 +77,7 @@ def test_photon_feature_maps_like_nominatim():
         },
     }
     j = _photon_feature_to_nominatim(feat)
-    assert j["lat"] == 41.12345 and j["lon"] == -82.65432
+    assert j["lat"] == 41.12345 and j["lon"] == -102.65432
     assert j["address"]["house_number"] == "12" and j["address"]["road"] == "Maple Street"
     assert j["address"]["city"] == "Exampleville" and j["address"]["country_code"] == "us"
     assert j["name"] == "Maple Diner" and j["category"] == "amenity"
@@ -95,7 +95,7 @@ async def server(aiohttp_server, socket_enabled):
 
     async def _search(request):
         asked.append(request)
-        return web.json_response([{"display_name": "Maple Street", "lat": "41.1", "lon": "-82.1"}] * 9)
+        return web.json_response([{"display_name": "Maple Street", "lat": "41.1", "lon": "-102.1"}] * 9)
 
     async def _moved(request):
         raise web.HTTPFound("/reverse")
@@ -109,7 +109,7 @@ async def server(aiohttp_server, socket_enabled):
             "type": "FeatureCollection",
             "features": [{
                 "type": "Feature",
-                "geometry": {"type": "Point", "coordinates": [-82.1, 41.1]},
+                "geometry": {"type": "Point", "coordinates": [-102.1, 41.1]},
                 "properties": {
                     "street": "Maple Street",
                     "housenumber": "12",
@@ -125,7 +125,7 @@ async def server(aiohttp_server, socket_enabled):
             "type": "FeatureCollection",
             "features": [{
                 "type": "Feature",
-                "geometry": {"type": "Point", "coordinates": [-82.1, 41.1]},
+                "geometry": {"type": "Point", "coordinates": [-102.1, 41.1]},
                 "properties": {"name": "Maple Street", "city": "Exampleville"},
             }] * 9,
         })
@@ -144,9 +144,9 @@ async def server(aiohttp_server, socket_enabled):
 
 async def test_reverse_and_search(hass: HomeAssistant, server):
     base = str(server.make_url("/")).rstrip("/")
-    assert await reverse(hass, base + "?key=abc", 41.123456, -82.654321) == ADDRESS
+    assert await reverse(hass, base + "?key=abc", 41.123456, -102.654321) == ADDRESS
     q = server.asked[-1].query
-    assert q["lat"] == "41.12346" and q["lon"] == "-82.65432" and q["format"] == "jsonv2" and q["key"] == "abc"
+    assert q["lat"] == "41.12346" and q["lon"] == "-102.65432" and q["format"] == "jsonv2" and q["key"] == "abc"
     assert len(await search(hass, base, "Maple & 1st", "US")) == 5
     q = server.asked[-1].query
     assert q["q"] == "Maple & 1st" and q["countrycodes"] == "us"
@@ -154,7 +154,7 @@ async def test_reverse_and_search(hass: HomeAssistant, server):
 
 async def test_photon_reverse_and_search(hass: HomeAssistant, server):
     base = str(server.make_url("/photon")).rstrip("/")
-    j = await reverse(hass, base, 41.123456, -82.654321, backend=GEOCODER_BACKEND_PHOTON)
+    j = await reverse(hass, base, 41.123456, -102.654321, backend=GEOCODER_BACKEND_PHOTON)
     assert j["address"]["road"] == "Maple Street" and j["address"]["house_number"] == "12"
     assert "format" not in server.asked[-1].query
     found = await search(hass, base, "Maple", backend=GEOCODER_BACKEND_PHOTON)
@@ -166,7 +166,7 @@ async def test_photon_reverse_and_search(hass: HomeAssistant, server):
 async def test_bad_answers_dont_leak_the_address(hass, server, path):
     base = str(server.make_url(path)) + "?key=secret"
     with pytest.raises(GeocoderError) as err:
-        await reverse(hass, base, 41.0, -82.0)
+        await reverse(hass, base, 41.0, -102.0)
     assert "secret" not in str(err.value) and "41" not in str(err.value)
     assert not server.asked  # a redirect isn't followed
 
@@ -191,7 +191,7 @@ async def test_the_card_asks_home_assistant(hass, hass_ws_client, server):
 
     r = await ask(type="clan_radar/members")
     assert r["result"]["own_geocoder"] is True and "secret" not in str(r)  # the card never gets the address
-    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-82.0))["result"]["result"] == ADDRESS
+    assert (await ask(type="clan_radar/geocode", lat=41.0, lon=-102.0))["result"]["result"] == ADDRESS
     assert len((await ask(type="clan_radar/geocode", q="Maple"))["result"]["result"]) == 5
     assert (await ask(type="clan_radar/geocode", lat=41.0))["success"] is False
     assert (await ask(type="clan_radar/geocode", lat=941.0, lon=0))["success"] is False
@@ -229,7 +229,7 @@ async def test_the_card_asks_home_assistant_via_photon(hass, hass_ws_client, ser
         await ws.send_json_auto_id(msg)
         return await ws.receive_json()
 
-    r = await ask(type="clan_radar/geocode", lat=41.0, lon=-82.0)
+    r = await ask(type="clan_radar/geocode", lat=41.0, lon=-102.0)
     assert r["result"]["result"]["address"]["road"] == "Maple Street"
     r = await ask(type="clan_radar/geocode", q="Maple")
     assert len(r["result"]["result"]) == 5

@@ -268,7 +268,7 @@ async def test_a_driving_report_without_trips_hides_the_way(hass, hass_ws_client
     fl, kid = family
 
     async def report(mid, weeks):
-        event = {"kind": "hard_brake", "tst": 1, "end": 2, "seconds": 1, "mph": 30, "peak_mph": 30, "lat": 41.0, "lon": -82.0}
+        event = {"kind": "hard_brake", "tst": 1, "end": 2, "seconds": 1, "mph": 30, "peak_mph": 30, "lat": 41.0, "lon": -102.0}
         return {"member": mid, "weeks": [{"drives": [], "events": [event]}]}
 
     fl.async_driving_report = report

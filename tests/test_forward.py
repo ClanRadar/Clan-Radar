@@ -111,7 +111,7 @@ async def _set(fl, target, url, people=("sam",), on=True, **more):
 
 async def _point(fl, mid="sam", ago=0, **more):
     tst = int(time.time()) - ago
-    await fl._add_point(mid, {"lat": 41.0 + ago / 1e5, "lon": -82.0, "tst": tst, "acc": 10, "t": "u", **more})
+    await fl._add_point(mid, {"lat": 41.0 + ago / 1e5, "lon": -102.0, "tst": tst, "acc": 10, "t": "u", **more})
     return tst
 
 
@@ -168,7 +168,7 @@ async def test_a_new_location_reaches_the_recorder(fl, server):
     assert path == "/pub" and query == {"u": "sammy", "d": "clanradar"}
     assert login == "Basic " + base64.b64encode(f"family:{PASSWORD}".encode()).decode()
     tid = fl.members["sam"]["tid"]
-    assert body == {"_type": "location", "lat": 41.0, "lon": -82.0, "tst": tst, "acc": 10, "alt": 180, "vel": 43, "cog": 90,
+    assert body == {"_type": "location", "lat": 41.0, "lon": -102.0, "tst": tst, "acc": 10, "alt": 180, "vel": 43, "cog": 90,
                     "batt": 81, "bs": 1, "conn": "m", "t": "u", "tid": tid, "topic": "owntracks/sammy/clanradar"}
     assert earlier not in server.tsts() and await _waiting(fl) == 0
     row, sam = await _info(fl)
@@ -190,7 +190,7 @@ async def test_the_same_location_goes_once(fl, server):
     await _set(fl, REC, server.url)
     tst = await _point(fl)
     await _settle(fl)
-    await fl._add_point("sam", {"lat": 41.0, "lon": -82.0, "tst": tst, "acc": 10, "t": "p"})
+    await fl._add_point("sam", {"lat": 41.0, "lon": -102.0, "tst": tst, "acc": 10, "t": "p"})
     await _settle(fl)
     assert server.tsts() == [tst]
 
@@ -200,7 +200,7 @@ async def test_never_people_from_other_homes_or_an_import(fl, server):
     with pytest.raises(forward.Refused, match="not_found"):
         await _set(fl, REC, server.url, ["sam", "clan_someone_from_another_home"])
     now = int(time.time())
-    rows = [{"tst": now - 9000 + i, "lat": 41.0, "lon": -82.0, "received": now, "backfilled": 1} for i in range(5)]
+    rows = [{"tst": now - 9000 + i, "lat": 41.0, "lon": -102.0, "received": now, "backfilled": 1} for i in range(5)]
     assert await fl.hass.async_add_executor_job(fl.db.add_many, "sam", rows) == 5  # what the import from a Recorder does
     await _point(fl)
     await _settle(fl)
@@ -221,7 +221,7 @@ async def test_a_slow_server_holds_nothing_up(hass, fl, server):
         headers = {"User-Agent": "Owntracks-Android/gms/420504003"}
 
         async def json(self):
-            return {"_type": "location", "lat": 41.0, "lon": -82.0, "tst": int(time.time()), "acc": 10, "batt": 50}
+            return {"_type": "location", "lat": 41.0, "lon": -102.0, "tst": int(time.time()), "acc": 10, "batt": 50}
 
     await _set(fl, REC, server.url)
     await _set(fl, DAW, server.url)
