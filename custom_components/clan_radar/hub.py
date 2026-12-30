@@ -579,9 +579,9 @@ class ClanRadar:
         await days_off.async_tidy(self)
         if self.one_time:
             await self.one_time.async_tick(now)
-        if any([self._keep_app_charging(m) for m in self.members.values()]):  # a list: look at everyone
-            await self._save()
-        if any([access.note_logins(self, mid) for mid in self.members]):  # also for a phone that's quiet for days
+        changed = [self._keep_app_charging(m) for m in self.members.values()]  # a list: look at everyone
+        changed += [access.note_logins(self, mid) for mid in self.members]  # also for a phone that's quiet for days
+        if any(changed):
             await self._save()
         for mid, m in self.members.items():
             self._maybe_end_drive(mid, m, now)
