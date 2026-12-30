@@ -3,7 +3,10 @@ name: Project board
 on:
   issues:
     types: [opened, reopened]
-  pull_request_target:
+  # Not pull_request_target: GitHub blocks that on public repositories, and every new pull request then sent a
+  # "Run failed at startup" notice. Pull requests from someone's own copy of the repository don't get the board's key,
+  # so those are skipped below without failing.
+  pull_request:
     types: [opened, reopened]
 
 permissions:
