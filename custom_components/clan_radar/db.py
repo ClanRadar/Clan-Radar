@@ -134,11 +134,11 @@ class PointDB:
             ).fetchone()
         return dict(zip(FIELDS, row)) if row else None
 
-    def filled_in(self, member: str) -> bool:
-        """Did another tracker ever fill in for this member's OwnTracks?"""
+    def filled_in(self, member: str, before: int) -> bool:
+        """Did another tracker fill in for this member's OwnTracks before that moment?"""
         with self._lock:
             row = self._db().execute(
-                "SELECT 1 FROM points WHERE member=? AND trig='tracker' ORDER BY tst DESC LIMIT 1", (member,)
+                "SELECT 1 FROM points WHERE member=? AND trig='tracker' AND tst<? LIMIT 1", (member, before)
             ).fetchone()
         return row is not None
 
