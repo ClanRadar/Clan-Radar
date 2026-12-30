@@ -158,8 +158,9 @@ class BackupGps:
                 continue
             if await self.hass.async_add_executor_job(self.fl.db.filled_in, mid):
                 self.phones.setdefault(ent.id, {"on": 0})
-        self.fl.data[CHECKED] = True
-        await self.fl.async_save()
+        self.fl.data[CHECKED] = True  # saved with the next change; looking again after a restart does no harm
+        if self.phones:
+            await self.fl.async_save()
 
     async def async_unload(self) -> None:
         """Clan Radar stops: reloaded, switched off, removed, or its start broke off. Nobody would switch it off later."""
