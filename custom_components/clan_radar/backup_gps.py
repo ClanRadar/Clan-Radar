@@ -147,8 +147,9 @@ class BackupGps:
     async def _find_left_on(self) -> None:
         """Once: phones an older version may have switched on and forgotten.
 
-        Only Android backups that did fill in, and whose own sensor doesn't say it's off already. They go on the list
-        as if we had just switched them on, so they're switched off unless the backup needs them right now.
+        Only Android backups that did fill in before this start (since then we keep track ourselves), and whose own
+        sensor doesn't say it's off already. They go on the list as if we had just switched them on, so they're
+        switched off unless the backup needs them right now.
         """
         reg = er.async_get(self.hass)
         for mid, m in list(self.fl.members.items()):
@@ -156,7 +157,7 @@ class BackupGps:
             if (ent is None or ent.id in self.phones or self.fl._app_target(ent.entity_id)[1] != "android"
                     or self._says_on(ent) is False):
                 continue
-            if await self.hass.async_add_executor_job(self.fl.db.filled_in, mid):
+            if await self.hass.async_add_executor_job(self.fl.db.filled_in, mid, int(self.fl._started)):
                 self.phones.setdefault(ent.id, {"on": 0})
         self.fl.data[CHECKED] = True  # saved with the next change; looking again after a restart does no harm
         if self.phones:
