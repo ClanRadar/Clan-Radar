@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.38  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.30.39  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.38';
+  const CARD_VER = '2.30.39';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -26,7 +26,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b39';
+  const NEW_VERSION = '0.9.9b40';
   const NEW_IN = [
     'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
@@ -110,6 +110,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.9b40', ["The page people open from a setup link still showed a pin, and so did the Find My sign-in page. Both now show the radar from our logo."]],
     ['0.9.9b39', ["Clan Radar's icon was still the old green pin. It's now the radar from our logo."]],
     ['0.9.9b37', ["An Android phone with the Home Assistant app as its backup could keep its precise GPS on after a restart, and send its location every few seconds even while parked. It's now switched off again, and it rests at your saved places."]],
     ['0.9.9b36', ['OwnTracks on someone\'s phone could show people their login isn\'t allowed to see. It now shows the same people as Permissions.', 'Someone who shouldn\'t be on a phone\'s OwnTracks map anymore can stay there at their last spot. How to clear them: on the map tap the person whose phone it is, then Permissions.']],
