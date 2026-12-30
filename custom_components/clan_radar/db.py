@@ -134,6 +134,14 @@ class PointDB:
             ).fetchone()
         return dict(zip(FIELDS, row)) if row else None
 
+    def filled_in(self, member: str, before: int) -> bool:
+        """Did another tracker fill in for this member's OwnTracks before that moment?"""
+        with self._lock:
+            row = self._db().execute(
+                "SELECT 1 FROM points WHERE member=? AND trig='tracker' AND tst<? LIMIT 1", (member, before)
+            ).fetchone()
+        return row is not None
+
     def last_battery(self, member: str, since: int) -> int | None:
         """When a point since then last said how full the battery was."""
         with self._lock:

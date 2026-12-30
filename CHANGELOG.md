@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.9.8.26
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. That's all. Phones that were left on are turned off by themselves, about 3 minutes after the restart.
+
+To check a phone by hand: on that phone, open the Home Assistant app, then **Settings → Companion app → Manage sensors → Background
+location**. **High accuracy mode** should be off. If you had turned it on there yourself, turn it on again after this update: Clan
+Radar can't always tell your choice from its own, so it turns it off once on phones that were used as a backup.
+
+- **Fixed: a parked Android phone could send its location every few seconds, all day (#223).** This is about phones that have the
+  Home Assistant app as their backup for when OwnTracks goes quiet. Clan Radar turns on that app's high accuracy GPS while it fills
+  in, and turns it off again afterwards. After a restart of Home Assistant it had forgotten that it turned it on, so it stayed on.
+  Now Clan Radar remembers it, also when a restart goes wrong, when you pick another backup phone or when you remove someone.
+- **Less battery at home.** While the backup fills in for someone who's at one of your saved places for more than 5 minutes, high
+  accuracy GPS is off. It comes back on when they leave. On the road nothing changes.
+- **A phone that didn't get the message to turn it off is told again.**
+- **Good to know:** if someone already has high accuracy on by choice, Clan Radar now leaves it alone. It can only see that when
+  the **High accuracy mode** sensor is turned on in their Home Assistant app.
+
 ## 0.9.8.25
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
