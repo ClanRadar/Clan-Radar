@@ -2,7 +2,7 @@
 
 ClanRadar keeps your family's history on your own Home Assistant. To draw trips along the roads and work out drive
 times (home, and from you to someone), it asks free public map services about coordinates. They never get a name, but they
-do see the coordinates.
+do see the coordinates and, for trips, the times.
 
 Private mode stops those lookups.
 
@@ -37,8 +37,9 @@ Private mode does not disable optional hosted connectivity or change your househ
 
 - **Map pictures.** The street, satellite and 3D maps come from Esri and OpenFreeMap. They see which area of the map is
   being viewed, and your internet address, but not who is there or that anyone is.
-- **Notifications** go through Google (Android) or Apple (iPhone), like any app's. A crash alert includes the spot, so
+- **Notifications** go through Google (Android) or Apple (iPhone), like any app's. A crash alert includes the name and the spot, so
   the family can open it in Maps. Tapping **Open in Maps** opens it in Google Maps.
+- **[Clans](clans.md).** Homes you share a clan with keep getting the locations of the people in it.
 - **How phones connect**, and services you chose yourself, such as Find My or Google Maps location sharing, work as
   before.
 

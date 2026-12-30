@@ -1,6 +1,6 @@
 # How Clan Radar keeps your family's locations private
 
-Clan Radar keeps the location database in Home Assistant. This development version also offers optional hosted connectivity and browser sharing; those have a different privacy boundary from direct access.
+Clan Radar keeps the location database in Home Assistant. It also offers an optional hosted connection and browser sharing; those have a different privacy boundary from direct access.
 This page explains exactly where location data goes, who could see it, and what you can change.
 
 ## The short version
@@ -25,6 +25,8 @@ This page explains exactly where location data goes, who could see it, and what 
    the integration's options) are deleted automatically.
 
 **What a relay can see:** Encrypted OwnTracks report contents are protected by the phone’s key. The hosted relay sees connection and webhook metadata. The Home Assistant connection client rejects unencrypted phone reports; a misconfigured phone may still send plaintext to the hosted edge before that rejection. This integration cannot independently verify hosted-edge filtering or logging. It terminates the transport connection; this is not a general end-to-end guarantee.
+
+**The one-time setup page** is protected by HTTPS, not by the phone's key. With direct access it holds the person's first name, the phone's address and your saved places, home included, so Nabu Casa or Cloudflare could technically read those while passing it on. Hosted setup leaves the places out. The key itself is never sent.
 
 ## Optional hosted connection and household web access
 
@@ -82,8 +84,8 @@ phone, limit it under **Phones → Permissions for wall displays and other login
 
 **What this can't do:** Home Assistant shows every login the current state of every device tracker, and it keeps a
 short location history of its own (10 days by default) that any login can open on its Map and History pages. Home
-Assistant has no way to hide one person's entities from another non-admin login. So these permissions block Family
-Locator's 90-day trip history and live tracking, and tidy up what the map shows, but someone who goes looking in
+Assistant has no way to hide one person's entities from another non-admin login. So these permissions block Clan
+Radar's 90-day trip history and live tracking, and tidy up what the map shows, but someone who goes looking in
 Home Assistant's own pages can still find where a person is right now. Only give Home Assistant logins to people
 you trust with that.
 
@@ -139,19 +141,20 @@ new locations to an OwnTracks Recorder, a Dawarich, or both. It's off until an a
 
 ## Outside services the map uses
 
-Some features use free public services. They receive no names or account details, but they do see what they are
-asked for:
+Some features use free public services. The map, address and road services receive no names or account details, but they do see what they are
+asked for and your internet address. Notifications do include names:
 
 | Feature | Service | What it receives |
 |---|---|---|
 | Satellite and street map tiles | Esri, OpenFreeMap | The map area being viewed |
-| Street addresses and place names | Overture Maps and OpenFreeMap | Which neighbourhood (1-2 km across) Home Assistant downloads, once. Never a spot. The house is found at home |
+| Street addresses and place names | Overture Maps and OpenFreeMap | Which neighbourhood (1-2 km across) Home Assistant downloads, and again after about four months. Never a spot. The house is found at home |
 | Typing an address to add a place | OpenStreetMap Nominatim | What you typed |
-| Trip lines that follow the roads, the drive time home, and how far someone is from you | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points / the start and home coordinates / your coordinates and theirs |
-| "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification text |
+| Trip lines that follow the roads, the drive time home, and how far someone is from you | OSRM (project-osrm.org, routing.openstreetmap.de) | The trip's points and their times / the start and home coordinates / your coordinates and theirs. While someone is away from home, Home Assistant asks for the drive home at most once a minute as they move and about once an hour when they don't, also with no map open |
+| "Are you OK?" and alert notifications | The Home Assistant app's push service (Google Firebase on Android, Apple on iPhone) | The notification: its title, text and links. A crash alert has the person's name and the exact coordinates |
 
 You can use your own Nominatim or Photon server for street addresses, with no fallback to the public one: see
-[docs/address-server.md](docs/address-server.md). Using your own OSRM is on the wish list for a future version.
+[docs/address-server.md](docs/address-server.md). For roads and drive times you can use your own Valhalla server: see
+[docs/valhalla.md](docs/valhalla.md).
 
 The map library itself (MapLibre GL, BSD-3 licence) ships inside the integration and is served by your own Home
 Assistant, so no code is downloaded from a CDN when the map opens.
