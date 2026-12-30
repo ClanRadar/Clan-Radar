@@ -788,8 +788,8 @@
   //    been moving: walking speed in a reading, or, from a phone that sends no speed, at least two steps of 50 m or more
   //    from one reading to the next, in half of the steps or more. A phone that sits at a wrong spot doesn't do that.
   //  - A phone that often jumps out and back (3 or more times within 12 hours) must have shown walking speed twice.
-  // pts: { t: ms, lat, lon, spd: m/s or null, err: how far off it may be in meters, or null }, oldest first.
   //  - The route isn't sent to a road service: it's drawn from the phone's own points.
+  // pts: { t: ms, lat, lon, spd: m/s or null, err: how far off it may be in meters, or null }, oldest first.
   // homes: [{ lat, lon, r: meters }]. trips: what detectTrips found. Gives those back with the short ones, newest first.
   const SW = { HOME_M: 100, HOME_ERR: 100, ERR: 50, WALK: 0.7, WALK_ERR: 30, STEP: 50, STEP_T: 10 * 60e3, STEPS: 2, OUT: 60e3, AWAY: 3 * 60e3, JUMPS: 3, NEAR: 12 * 3600e3, PACE: 3 };
   function addShortWalks(pts, homes, trips) {
