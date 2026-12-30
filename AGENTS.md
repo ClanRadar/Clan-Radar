@@ -159,6 +159,12 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   fired. *Check:* a stay and a pin are tested with one rough, still reading far away after a quiet spell and sure readings at home,
   and with a second rough reading or any speed or good fix to show a real departure. `tests/test_steady_pin.py` and
   `tests/test_v087.py` fail without the fix.
+- **Starting waited for a look through everyone's last 30 days (0.9.8.5 to 0.9.8.23 and the betas up to 0.9.9b34, #223, found by a user).** With a phone
+  that reports every few seconds that's hundreds of thousands of locations, and Home Assistant gave up on the start. The start that was
+  cut off left its webhooks behind, so every next one ended in "Handler is already defined!". All tests had a handful of locations.
+  *Check:* anything that goes through saved locations is tried with a month from a phone that reports every few seconds, for several
+  people. Starting never waits for it: it goes in a background task of the config entry, in small bits. A start is also tested cut off
+  halfway, failed halfway, tried again, and removed in the middle. `tests/test_big_history.py` fails without the fix.
 
 ## What this is
 
@@ -196,12 +202,6 @@ on the family's own Home Assistant.
 - `README.md`, `CHANGELOG.md`, `SECURITY.md`.
 - GitHub Actions run Pytest, Hassfest and HACS validation on every pull request that is ready for review. All three
   must pass. Drafts and other branches aren't checked by themselves; see "Checks on GitHub" below.
-- **Starting waited for a look through everyone's last 30 days (0.9.8.5 to 0.9.8.23 and 0.9.9b34, #223, found by a user).** With a phone
-  that reports every few seconds that's hundreds of thousands of locations, and Home Assistant gave up on the start. The start that was
-  cut off left its webhooks behind, so every next one ended in "Handler is already defined!". All tests had a handful of locations.
-  *Check:* anything that goes through saved locations is tried with a month from a phone that reports every few seconds, for several
-  people. Starting never waits for it: it goes in a background task of the config entry, in small bits. A start is also tested cut off
-  halfway, failed halfway, tried again, and removed in the middle. `tests/test_big_history.py` fails without the fix.
 
 ## Testing
 
