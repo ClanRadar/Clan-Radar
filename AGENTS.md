@@ -20,6 +20,11 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 6. **Don't break what works.** Every change keeps the full test suite passing, and new behavior gets tests.
 7. Don't give yourself access to Jonathan's Home Assistant, accounts or anyone's Apple sign-in. The code
    doesn't need them.
+8. **Keep docs in sync.** Every code, behaviour or protocol change updates every affected doc in the same
+   pull request or a linked PR in the same gate: `README.md`, `docs/`, `CHANGELOG.md` for what users
+   see, plus any architecture or spec docs affected by the change. Update diagram sources and their
+   rendered copies together. Keep markdown and any PDF in sync. Do not close an issue or gap while
+   affected docs are stale.
 
 ## Lessons (read before you change code)
 
