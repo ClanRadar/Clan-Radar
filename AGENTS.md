@@ -27,6 +27,10 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **Old pictures came back in a release (0.8.18, Dec 18, 2026).** The README pictures and demo videos were renamed in 0.8.11, but
+  0.8.18 was rebuilt from another line of work and put the old files back. The README's two video links broke, and nobody saw it for
+  twelve days. *Check:* when a release is rebuilt from another line, compare `images/` with `main` before merging
+  (`git diff --stat origin/main -- images/`), and open every picture and video link in the README.
 - **Every new pull request sent Jonathan a "Run failed at startup" notice (Dec 29, 2026).** The project board workflow started on
   `pull_request_target`, which GitHub blocks on public repositories since December 2, 2026. *Check:* use `pull_request` in
   workflows, and after adding one, look at the result of its first run for each thing that starts it.
