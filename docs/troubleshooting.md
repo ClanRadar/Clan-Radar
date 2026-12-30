@@ -109,6 +109,10 @@ phone is charged and back on.
 ### OwnTracks shows "Error" for a moment
 That's normal while Home Assistant restarts. The phone keeps its points and resends them.
 
+### OwnTracks shows "Geocoder Problem"
+OwnTracks couldn't look up the street address for a moment. Your location still goes through, so there's nothing to
+fix. To stop seeing it (Android): in OwnTracks, open **Preferences → Notifications** and turn off **Geocoder errors**.
+
 ### Points arrive in bursts after being out of signal
 That's on purpose. OwnTracks stores points while there's no signal and sends them when it's back. They're added to
 the trip and marked "Filled in after no signal". OwnTracks sends them one at a time, oldest first, and no setting changes
