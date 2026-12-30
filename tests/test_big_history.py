@@ -63,7 +63,10 @@ ZONES = [stay.Zone("zone.home", LAT, LON, 100), stay.Zone("zone.school", LAT + 3
 
 
 def same(a: stay.StayTracker, b: stay.StayTracker) -> bool:
-    return all(getattr(a, k) == getattr(b, k) for k in ("now", "_before", "_left", "_drove", "_doubt"))
+    def doubt(t):   # a live reading says more (battery and so on) than what's read back for this
+        return t._doubt and {k: t._doubt.get(k) for k in ("tst", "lat", "lon", "acc", "vel")}
+
+    return doubt(a) == doubt(b) and all(getattr(a, k) == getattr(b, k) for k in ("now", "_before", "_left", "_drove"))
 
 
 def reader(points):
@@ -295,6 +298,7 @@ async def test_switched_off_and_restarted_in_the_middle_of_it(hass, home, monkey
     assert await hass.config_entries.async_reload(home.entry_id)
     fl = hass.data[DOMAIN]
     task = fl._stays_task
+    await hass.async_block_till_done()   # the nightly clean-up runs once at the start too
     assert not task.done() and fl._stays_partly
     async with asyncio.timeout(WAIT):
         assert await hass.config_entries.async_unload(home.entry_id)
@@ -343,7 +347,7 @@ async def test_late_locations_dont_start_the_whole_month_again(hass, home, monke
         return rows
 
     monkeypatch.setattr(PointDB, "driving_points", counted)
-    assert await fl._add_point("ann", row(now - 5400, 0, 0))
+    assert await fl._add_point("ann", row(now - 5400 + 7, 0, 0))
     await fl._refresh_stays()
     total = await hass.async_add_executor_job(real, fl.db, "ann", 0, now)
     assert 0 < sum(read) < len(total) / 5
