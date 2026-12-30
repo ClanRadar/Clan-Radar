@@ -20,6 +20,7 @@ from urllib.parse import quote
 import aiohttp
 from aiohttp import web
 
+from homeassistant.auth.models import User
 from homeassistant.components import webhook
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, UnitOfLength
 from homeassistant.config_entries import ConfigEntry
@@ -38,6 +39,7 @@ from homeassistant.util import dt as dt_util, slugify
 
 from . import access, days_off, driving, home_updates, import_otr, movement, valhalla, walks
 from .access import async_grandfather
+from .backup_gps import BackupGps
 from .const import (
     APP_MOVED_M,
     APP_PING,
@@ -208,6 +210,7 @@ class ClanRadar:
         self.other_seen: dict[str, tuple[float, float, float]] = hass.data.setdefault(f"{DOMAIN}_other_seen", {})
         self._app_active: dict[str, float] = {}  # member -> when the app backup switched on
         self._app_pinged: dict[str, float] = {}
+        self.backup_gps = BackupGps(self)  # Android phones whose high accuracy GPS we switched on for the backup
         # Driving reports: end time of the last event fired per member and kind (no repeats),
         # this week's totals for the sensors, and who has new points since those were worked out.
         self._ev_last: dict[str, dict[str, int]] = {}
@@ -415,6 +418,7 @@ class ClanRadar:
         if self.one_time:
             self.one_time.unload()
         self.hass.states.async_remove(days_off.STATE)
+        await self.backup_gps.async_unload()
         for m in self.members.values():
             webhook.async_unregister(self.hass, m["webhook_id"])
         for token in self.data["invites"]:
@@ -507,7 +511,9 @@ class ClanRadar:
         await days_off.async_tidy(self)
         if self.one_time:
             await self.one_time.async_tick(now)
-        if any([self._keep_app_charging(m) for m in self.members.values()]):  # a list: look at everyone
+        changed = [self._keep_app_charging(m) for m in self.members.values()]  # a list: look at everyone
+        changed += [access.note_logins(self, mid) for mid in self.members]  # also for a phone that's quiet for days
+        if any(changed):
             await self._save()
         for mid, m in self.members.items():
             self._maybe_end_drive(mid, m, now)
@@ -515,6 +521,7 @@ class ClanRadar:
             self._maybe_app_backup(mid, m, now)
             self._maybe_drive_home(mid, now)
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        self.backup_gps.soon(now)
         await self._maybe_week_stats(now)
 
     @callback
@@ -1096,7 +1103,8 @@ class ClanRadar:
     # ---------- the Home Assistant app as OwnTracks' backup ----------
     # OwnTracks stays the main source. When it goes quiet, the person's Home Assistant app fills in, and once
     # it shows them somewhere OwnTracks didn't (or OwnTracks stops answering) the app is told to switch its
-    # GPS on and is asked for fresh locations until OwnTracks reports again.
+    # GPS on (Android, and not while they're settled at a saved place: backup_gps.py) and is asked for fresh
+    # locations until OwnTracks reports again.
     def _ot_quiet(self, mid: str, now: float) -> bool:
         ot = self._ot_seen.get(mid)
         return not ot or now - ot["tst"] >= APP_QUIET
@@ -1117,7 +1125,9 @@ class ClanRadar:
         if seen > (self.last.get(mid) or {}).get("tst", 0):
             self.hass.async_create_task(self._tracker_point(mid, st, kind="app"))
         ot = self._ot_seen.get(mid)
-        if mid not in self._app_active and ot and _meters(ot, {"lat": lat, "lon": lon}) >= APP_MOVED_M:
+        if mid in self._app_active:
+            self.backup_gps.soon(now)  # they may just have left a saved place
+        elif ot and _meters(ot, {"lat": lat, "lon": lon}) >= APP_MOVED_M:
             self._app_start(mid)
 
     @callback
@@ -1183,13 +1193,15 @@ class ClanRadar:
     def _app_start(self, mid: str) -> None:
         """OwnTracks went quiet while they were on the move: switch the app's GPS on and ask it where they are."""
         self._app_active[mid] = time.time()
-        _svc, os_name = self._app_target(self.members[mid].get("app_backup") or "")
-        cmds: list[tuple[str, dict[str, Any] | None]] = []
-        if os_name == "android":
-            # High accuracy GPS (the app's own setting), on until OwnTracks is back.
-            cmds.append(("command_high_accuracy_mode", {"command": "turn_on"}))
-        cmds.append(("request_location_update", None))
-        self._app_send(mid, *cmds)
+
+        async def _go() -> None:
+            await self.backup_gps.async_sync()  # GPS on before asking where they are
+            if mid in self._app_active:
+                self._app_pinged.pop(mid, None)
+                self._app_send(mid, ("request_location_update", None))
+
+        self._app_pinged[mid] = time.time()  # asked in a moment, not by the next round too
+        self.hass.async_create_task(_go())
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
 
     @callback
@@ -1197,9 +1209,7 @@ class ClanRadar:
         if self._app_active.pop(mid, None) is None:
             return
         self._app_pinged.pop(mid, None)
-        _svc, os_name = self._app_target(self.members.get(mid, {}).get("app_backup") or "")
-        if os_name == "android":
-            self._app_send(mid, ("command_high_accuracy_mode", {"command": "turn_off"}))
+        self.backup_gps.soon()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
 
     def app_backup_candidates(self, mid: str) -> list[dict[str, Any]]:
@@ -1207,8 +1217,8 @@ class ClanRadar:
 
     async def async_set_app_backup(self, mid: str, tracker: str | None) -> None:
         m = self.members[mid]
-        if not tracker:
-            self._app_stop(mid)
+        if (tracker or None) != m.get("app_backup"):
+            self._app_stop(mid)  # another phone: the old one's GPS goes off
         m["app_backup"] = tracker or None
         await self._save()
         self._listen_sources()
@@ -1279,6 +1289,8 @@ class ClanRadar:
         m = self.members[mid]
         if isinstance(changes.get("name"), str):
             changes["name"] = changes["name"].strip() or None  # a blank name keeps the old one
+        if changes.get("person") and changes["person"] != m.get("person"):
+            m.pop("logins", None)  # someone else's phone now, so not the last one's login either (access.note_logins)
         for key in ("name", "kid", "person"):
             if key in changes and changes[key] is not None:
                 m[key] = changes[key]
@@ -1747,15 +1759,18 @@ class ClanRadar:
                     inv["used"] = True
                     await self._drop_invite(token)
             changed = True
+        if active() and access.note_logins(self, mid):
+            changed = True
         if changed:
             await self._save()
             async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
+        logins, _why = await access.async_phone_logins(self, mid) if active() else ([], "")
         if not active():
             return web.json_response([])
         self._note_behind(mid, msgs)
         self._keep_settings(mid)
         self._maybe_ask_home(mid)
-        out = self._reply(mid)
+        out = self._reply(mid, logins)
         sent = next((c["configuration"] for c in out if c.get("action") == "setConfiguration"), None)
         if sent:
             m["cfg_sent"] = self._cfg_sig(sent)
@@ -2211,11 +2226,11 @@ class ClanRadar:
         if not any(c.get("action") == "reportLocation" for c in q):
             q.append({"_type": "cmd", "action": "reportLocation"})
 
-    def _reply(self, mid: str) -> list[dict[str, Any]]:
+    def _reply(self, mid: str, logins: list[User] | None) -> list[dict[str, Any]]:
         out = self._pending.pop(mid, [])
-        # Share everyone else's latest position so the OwnTracks map shows the family too.
+        # Share the others' latest position so the OwnTracks map shows the family too: only who this phone's login may see.
         for other, om in self.members.items():
-            if other == mid or other in self._removing or other not in self.last:
+            if other == mid or other in self._removing or other not in self.last or not access.phone_gets(self, logins, other):
                 continue
             lp = self.last[other]
             topic = f"owntracks/{other}/phone"

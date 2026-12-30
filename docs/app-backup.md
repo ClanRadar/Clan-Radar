@@ -10,10 +10,12 @@ away. If that person also has the **Home Assistant app** on their phone, Clan Ra
 - If OwnTracks goes quiet for **15 minutes**, the Home Assistant app's location fills in on the map and in trips.
 - As soon as the app shows them **somewhere else** (more than about 200 m from where OwnTracks last put them), or
   OwnTracks doesn't answer when Clan Radar wakes the phone, the backup switches on:
-  - **Android:** the app's **high accuracy GPS** is turned on.
+  - **Android:** the app's **high accuracy GPS** is turned on. It goes off once they've been at a saved place for 5 minutes, and
+    comes back on when they leave.
   - **Both:** the app is asked for a fresh location every **5 minutes** (every 30 minutes while they're at a saved
     place).
-- When OwnTracks reports again, the backup stands down (and high accuracy is turned off again on Android).
+- When OwnTracks reports again, the backup stands down (and high accuracy is turned off again on Android). Clan Radar keeps
+  track of that across restarts, and tells the phone again if the message didn't get through.
 - In **Phones**, their row says *Backup: Home Assistant app*, or *Home Assistant app is filling in* while it's on.
 
 While the app fills in, their location isn't end-to-end encrypted (it still travels over your Home Assistant's
@@ -41,4 +43,6 @@ secure connection), points are less frequent, and there's no crash check.
 **Android** (Home Assistant app → Settings → Companion app → Manage sensors → Background location):
 - Location permission: **Allow all the time**, precise.
 - Battery: set the Home Assistant app to **Unrestricted** so it can run in the background.
-- High accuracy mode is switched on and off by Clan Radar; the app may show a notification while it's on.
+- High accuracy mode is switched on and off by Clan Radar; the app may show a notification while it's on. Do you want to keep it
+  on yourself? Also turn on the **High accuracy mode** sensor in the app. Clan Radar then sees that it was on already, and leaves
+  it alone.

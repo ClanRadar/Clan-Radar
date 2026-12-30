@@ -474,7 +474,7 @@ async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
-    connection.send_result(msg["id"], {"logins": await access.async_list_logins(fl)})
+    connection.send_result(msg["id"], {"logins": await access.async_list_logins(fl), "phones": await access.async_list_phones(fl)})
 
 
 @websocket_api.websocket_command({
