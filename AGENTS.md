@@ -169,6 +169,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   *Check:* anything that goes through saved locations is tried with a month from a phone that reports every few seconds, for several
   people. Starting never waits for it: it goes in a background task of the config entry, in small bits. A start is also tested cut off
   halfway, failed halfway, tried again, and removed in the middle. `tests/test_big_history.py` fails without the fix.
+- **OwnTracks got everyone, whatever Permissions said (up to 0.9.8.24).** The permission checks were on the card's commands, and the reply
+  to a phone's own location was written before there were permissions and never looked at again. Before you say who can see something, list
+  every way it leaves Home Assistant (card, webhook replies, notifications, web page, other homes, forwarding) and test each one with a
+  login that's limited. A new rule about who sees what needs a test per way out, not per screen.
 
 ## What this is
 
@@ -277,6 +281,14 @@ of the buttons as they appear in the card.
   is left alone. That sensor is off by default as far as we know; without it we can't tell. Once per install (`backup_gps_checked`)
   Android backups that ever filled in are switched off, for those left on by an older version. After a restart nothing is switched
   off for 3 minutes. Tests: `tests/test_backup_gps.py`, with restarts. Not tried on a real phone.
+
+- 2026-12-30: 0.9.8.25, from main: OwnTracks goes by Permissions. `_reply` gives a phone only who `access.phone_gets` allows, looked up again for every
+  message (`async_phone_logins`): the linked person's login, else those of everyone with its tracker, who then all have to allow it. The logins
+  are remembered on the member (`logins`, `note_logins`), since Home Assistant takes a deleted login off its person and that must not
+  look like someone who never had one. Never had a login: everyone, as before, listed in Permissions under "Phones without a
+  login". Deleted or turned off, or the person is gone: nobody. Picking another person for the phone forgets the old logins. Nothing we
+  send makes OwnTracks take a friend off its map (read in the source of both apps), so Permissions says how to do it by hand.
+  An empty list is still answered as JSON. Tests: `tests/test_owntracks_people.py`. Not tried on real phones.
 
 - 2026-12-30: 0.9.8.24, from main: #223, starting with a long history. `async_load` looks at everyone's newest `QUICK_POINTS` locations
   only (`_quick_stays`); for most people that's the whole 30 days. For the others `start_stays` works out the rest in the config
