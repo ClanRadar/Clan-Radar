@@ -1,10 +1,28 @@
 # Changelog
 
-## 0.9.8.23
+## 0.9.8.24
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
 > Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. Open the map. That's all, there's nothing to set up.
+
+Did you turn off or remove Clan Radar because it wouldn't start? Turn it back on under Settings → Devices & services. Your trips
+are still there if you only turned it off.
+
+- **Fixed: with a lot of saved trips, Clan Radar could fail to start after Home Assistant restarted (#223).** You saw no map, "Handler
+  is already defined!" in the log, and phones that couldn't report until it finally started. Clan Radar went through everyone's
+  last 30 days before it did anything else. With a phone that reports every few seconds that took so long that Home Assistant gave
+  up on it. Now the map shows and phones can report first, and the 30 days are gone through quietly in the background.
+- **A start that gets cut off doesn't block the next one anymore.** Clan Radar cleans up after itself, so reloading it works.
+- **Less work for Home Assistant all day.** When a phone sent an old location late, Clan Radar went through all 30 days again. Now
+  it only goes over the part that changed.
+- **Good to know:** right after a restart, "since" times can take a moment to show for someone with a very long history. Trips,
+  addresses and arrival times come out the same as before, and phones report just as often as before.
 - **Fixed: a parked phone could set off "left home" alerts for a second or two (#233).** A phone in battery saver can go quiet for
   a while, then wake with one rough location far from home before it gets a good fix. Home Assistant took that one reading and
   marked the person as away, so automations for leaving home fired. Clan Radar now holds back one rough, still location while
@@ -12,8 +30,6 @@
 - **Good to know:** a real departure whose first reading is rough and still can take one more reading (usually a few seconds) to
   show. A departure with any speed or a good fix shows at once, as before.
 - Nothing changes for phones that aren't parked with a rough wake-up reading.
-
-**What to do:** nothing. Update, restart Home Assistant and open the map.
 
 ## 0.9.8.22
 > [!CAUTION]
