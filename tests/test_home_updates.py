@@ -24,7 +24,7 @@ from .test_sources import _setup
 FRONTEND = Path(__file__).parents[1] / "custom_components/clan_radar/frontend"
 needs_node = pytest.mark.skipif(not shutil.which("node"), reason="needs node")
 ANDROID, IPHONE = "Owntracks-Android/gms/420504003", "OwnTracks/18.4 CFNetwork/1410 Darwin/22.6"
-HOME = {"latitude": 41.0, "longitude": -82.0, "radius": 100, "friendly_name": "Home"}
+HOME = {"latitude": 41.0, "longitude": -102.0, "radius": 100, "friendly_name": "Home"}
 NORTH = 1 / 111_195  # one meter, in degrees
 MIN = 60
 
@@ -51,7 +51,7 @@ class Phone:
 
     async def at(self, north=0, trig="u", **msg):
         """A new reading, this many meters north of the middle of Home."""
-        self.sent = {"lat": 41.0 + north * NORTH, "lon": -82.0, "tst": int(self.clock.now), "t": trig, **msg}
+        self.sent = {"lat": 41.0 + north * NORTH, "lon": -102.0, "tst": int(self.clock.now), "t": trig, **msg}
         return await self.post(**self.sent)
 
     async def hello(self, **msg):

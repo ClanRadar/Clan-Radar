@@ -51,9 +51,9 @@ def test_following_someone_shows_the_places_own_address():
 
 def _trip(moves, park=1200):
     """Parked, then (seconds, miles north, reported mph) fixes, then parked again."""
-    pts = [{"tst": t, "lat": 41.0, "lon": -82.0, "acc": 15, "vel": 0} for t in range(0, park + 1, 300)]
+    pts = [{"tst": t, "lat": 41.0, "lon": -102.0, "acc": 15, "vel": 0} for t in range(0, park + 1, 300)]
     for sec, mi, mph in moves:
-        pts.append({"tst": park + sec, "lat": 41 + mi / 69, "lon": -82.0, "acc": 15,
+        pts.append({"tst": park + sec, "lat": 41 + mi / 69, "lon": -102.0, "acc": 15,
                     "vel": None if mph is None else mph / driving.KMH_TO_MPH})
     end = pts[-1]
     return pts + [{**end, "tst": end["tst"] + s, "vel": 0} for s in (300, 600, 900)]

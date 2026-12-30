@@ -35,8 +35,8 @@ To go back to the built-in way, empty the box and save.
 
 Open this from the computer running Home Assistant, with your own address in it. It should show an address:
 
-`http://192.168.1.10:8080/reverse?format=jsonv2&lat=41.25&lon=-82.61`
+`http://192.168.1.10:8080/reverse?format=jsonv2&lat=39.83&lon=-98.58`
 
-For Photon: `http://192.168.1.10:2322/reverse?lat=41.25&lon=-82.61`
+For Photon: `http://192.168.1.10:2322/reverse?lat=39.83&lon=-98.58`
 
 If your server uses `https`, it needs a certificate Home Assistant trusts.

@@ -41,12 +41,12 @@ async def test_encrypted_reply_is_a_single_object_with_friends_inside(hass):
     ann = await fl.async_add_member("EncAnn")
     bo = await fl.async_add_member("EncBo")
     now = int(time.time())
-    await fl._add_point(bo["id"], {"lat": 41.0, "lon": -82.0, "tst": now})
+    await fl._add_point(bo["id"], {"lat": 41.0, "lon": -102.0, "tst": now})
 
     # A key comes with a setup link; make one the way async_create_invite does.
     fl.members[ann["id"]]["enc_key"] = new_key()
     key = fl.members[ann["id"]]["enc_key"]
-    loc = [{"_type": "location", "lat": 41.1, "lon": -82.1, "tst": now}]
+    loc = [{"_type": "location", "lat": 41.1, "lon": -102.1, "tst": now}]
     body = [{"_type": "encrypted", "data": encrypt_payload(key, json.dumps(loc))}]
     resp = await fl._handle_location_hook(hass, ann["webhook_id"], _Req(body))
 
@@ -63,8 +63,8 @@ async def test_unencrypted_reply_stays_a_list(hass):
     ann = await fl.async_add_member("EncAnn")
     bo = await fl.async_add_member("EncBo")
     now = int(time.time())
-    await fl._add_point(bo["id"], {"lat": 41.0, "lon": -82.0, "tst": now})
-    body = [{"_type": "location", "lat": 41.1, "lon": -82.1, "tst": now}]
+    await fl._add_point(bo["id"], {"lat": 41.0, "lon": -102.0, "tst": now})
+    body = [{"_type": "location", "lat": 41.1, "lon": -102.1, "tst": now}]
     resp = await fl._handle_location_hook(hass, ann["webhook_id"], _Req(body))
     reply = json.loads(resp.text)
     assert isinstance(reply, list)

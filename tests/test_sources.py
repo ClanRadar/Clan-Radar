@@ -51,7 +51,7 @@ async def _call(ws, **msg):
 
 async def test_switch_to_google_maps_and_back(hass, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
-    _google(hass, GOOGLE, 41.40, -82.20, seen=time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - 600)))
+    _google(hass, GOOGLE, 41.40, -102.20, seen=time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - 600)))
     hass.states.async_set("person.nana", "not_home", {
         "device_trackers": ["device_tracker.clan_radar_nana", GOOGLE], "friendly_name": "Nana",
     })
@@ -73,7 +73,7 @@ async def test_switch_to_google_maps_and_back(hass, hass_ws_client, hass_admin_u
 
     # A new Google Maps report becomes a point in her trips, timed by when Google saw her there.
     seen = time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime(time.time() - 120))
-    _google(hass, GOOGLE, 41.42, -82.22, seen=seen)
+    _google(hass, GOOGLE, 41.42, -102.22, seen=seen)
     await hass.async_block_till_done()
     assert fl.last["nana"]["lat"] == 41.42
     assert abs(fl.last["nana"]["tst"] - (time.time() - 120)) < 5
@@ -84,7 +84,7 @@ async def test_switch_to_google_maps_and_back(hass, hass_ws_client, hass_admin_u
     # Switching back to OwnTracks stops listening to Google Maps; her history stays.
     r = await _call(ws, type="clan_radar/set_source", member="nana", source=SOURCE_OWNTRACKS)
     assert r["success"]
-    _google(hass, GOOGLE, 41.50, -82.30)
+    _google(hass, GOOGLE, 41.50, -102.30)
     await hass.async_block_till_done()
     assert fl.last["nana"]["lat"] == 41.42
     rows = await hass.async_add_executor_job(fl.db.track, "nana", 0, int(time.time()) + 60)
@@ -93,8 +93,8 @@ async def test_switch_to_google_maps_and_back(hass, hass_ws_client, hass_admin_u
 
 async def test_only_their_own_unused_trackers(hass, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
-    _google(hass, GOOGLE, 41.40, -82.20)
-    _google(hass, GOOGLE2, 41.30, -82.10)
+    _google(hass, GOOGLE, 41.40, -102.20)
+    _google(hass, GOOGLE2, 41.30, -102.10)
     hass.states.async_set("person.nana", "not_home", {"device_trackers": [GOOGLE]})
     hass.states.async_set("person.pop", "not_home", {"device_trackers": [GOOGLE]})
     await fl.async_add_member("Nana", person="person.nana")
@@ -121,7 +121,7 @@ async def test_only_admins_change_sources(hass, hass_ws_client):
 
 async def test_owntracks_reports_ignored_while_on_another_source(hass):
     fl = await _setup(hass)
-    _google(hass, GOOGLE, 41.40, -82.20)
+    _google(hass, GOOGLE, 41.40, -102.20)
     hass.states.async_set("person.nana", "not_home", {"device_trackers": [GOOGLE]})
     m = await fl.async_add_member("Nana", person="person.nana")
     await fl.async_set_source("nana", GOOGLE)
@@ -137,13 +137,13 @@ async def test_owntracks_reports_ignored_while_on_another_source(hass):
 
 async def test_crash_check_only_for_owntracks(hass):
     fl = await _setup(hass)
-    _google(hass, GOOGLE, 41.40, -82.20)
+    _google(hass, GOOGLE, 41.40, -102.20)
     hass.states.async_set("person.nana", "not_home", {"device_trackers": [GOOGLE]})
     await fl.async_add_member("Nana", person="person.nana")
     await fl.async_set_source("nana", GOOGLE)
     seen = []
     fl.safety.on_point = lambda *a: seen.append(a)
-    _google(hass, GOOGLE, 41.41, -82.21, speed=30)
+    _google(hass, GOOGLE, 41.41, -102.21, speed=30)
     await hass.async_block_till_done()
     assert seen == []
     assert fl.members["nana"]["mode"] != 2  # never put in OwnTracks live mode
@@ -151,7 +151,7 @@ async def test_crash_check_only_for_owntracks(hass):
 
 async def test_add_person_with_google_maps_needs_no_link(hass, hass_ws_client, hass_admin_user):
     fl = await _setup(hass)
-    _google(hass, GOOGLE, 41.40, -82.20)
+    _google(hass, GOOGLE, 41.40, -102.20)
     hass.states.async_set("person.nana", "not_home", {"device_trackers": [GOOGLE]})
     ws = await _ws(hass, hass_ws_client, hass_admin_user)
     r = await _call(ws, type="clan_radar/add", name="Nana", person="person.nana", source=GOOGLE)

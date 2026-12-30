@@ -301,16 +301,16 @@ async def test_removal_forgets_everything_kept_per_person(hass: HomeAssistant) -
 
 
 async def test_removed_android_phone_gets_its_gps_turned_back_down(hass: HomeAssistant) -> None:
-    from tests.test_app_backup import APP, _app, _jake, _ot  # noqa: PLC0415
+    from tests.test_app_backup import APP, _app, _theo, _ot  # noqa: PLC0415
 
-    fl, sent = await _jake(hass, os_name="android")
-    await fl.async_set_app_backup("jake", APP)
+    fl, sent = await _theo(hass, os_name="android")
+    await fl.async_set_app_backup("theo", APP)
     await _ot(fl, 20 * 60)
-    _app(hass, 41.43, -82.20)
+    _app(hass, 41.43, -102.20)
     await hass.async_block_till_done()
-    assert "jake" in fl._app_active
+    assert "theo" in fl._app_active
 
-    await fl.async_remove_member("jake")
+    await fl.async_remove_member("theo")
     await hass.async_block_till_done()
 
     assert sent[-1] == {"message": "command_high_accuracy_mode", "data": {"command": "turn_off"}}

@@ -8,7 +8,7 @@ KMH = 1 / driving.KMH_TO_MPH
 
 
 def pt(t, mph, lat=41.0):
-    return {"tst": 1_800_000_000 + t, "lat": lat + t * 0.0001, "lon": -82.0, "acc": 5, "vel": mph * KMH if mph is not None else -1}
+    return {"tst": 1_800_000_000 + t, "lat": lat + t * 0.0001, "lon": -102.0, "acc": 5, "vel": mph * KMH if mph is not None else -1}
 
 
 def kinds(pts, limit=80):
@@ -46,7 +46,7 @@ async def test_track_comes_in_pages(hass, hass_ws_client, hass_admin_user, monke
     fl = await _setup(hass)
     _person(hass, "kid")
     for t in range(25):
-        fl.db.add("kid", {"tst": 1_800_000_000 + t, "lat": 41.0, "lon": -82.0, "acc": 5, "received": 1_800_000_000 + t, "backfilled": 0})
+        fl.db.add("kid", {"tst": 1_800_000_000 + t, "lat": 41.0, "lon": -102.0, "acc": 5, "received": 1_800_000_000 + t, "backfilled": 0})
     assert len(fl.db.track("kid", 0, 1_900_000_000, 100)) == 25, (list(fl.members), fl.db.track("kid", 0, 1_900_000_000, 100)[:2])
     monkeypatch.setattr(wsa, "TRACK_PAGE", 10)
     ws = await _client(hass, hass_ws_client, hass_admin_user)
