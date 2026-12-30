@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.9.8.25
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**This one is about privacy, so please update.**
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. If everyone in your family may see everyone, you're done.
+4. If you limited who someone can see, take their phone and clear the people who shouldn't be there anymore:
+   - **iPhone:** open OwnTracks, tap **Friends**, swipe left on their name and tap **Delete**.
+   - **Android:** open OwnTracks, tap them on the map, tap their name at the bottom and tap **Clear**.
+5. **A phone whose person never had a Home Assistant login still shows everyone in OwnTracks.** To see which phones those are, open
+   **Phones** and tap **Permissions**: they're under **Phones without a login**. If someone there shouldn't see everyone, the same
+   screen says how to give them a login.
+
+- **Fixed: OwnTracks could show people someone isn't allowed to see.** Permissions decided who a login sees on the Clan Radar map, but
+  not who the OwnTracks app on their phone got. So OwnTracks could still show the latest spot of people you had turned off for
+  them. Now OwnTracks gets the same people as Permissions, from the next time that phone sends a location.
+- **Someone you turn off can stay on that phone at their last spot.** They don't move anymore, but Clan Radar can't make OwnTracks
+  take them off. Clear them once on the phone, as above, and they don't come back.
+- **Turned off or deleted someone's login?** OwnTracks on their phone doesn't get anyone anymore.
+- **No Home Assistant login at all, like a grandparent who only has OwnTracks?** There's nothing to limit then, so that phone still
+  shows everyone, as before. Permissions now lists those phones and says how to change it.
+- **Permissions says all this in the app too**, with what to tap on that person's kind of phone.
+- Admins still see everyone, and phones report just as often as before.
+
 ## 0.9.8.24
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
