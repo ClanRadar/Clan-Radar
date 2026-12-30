@@ -42,7 +42,9 @@ async def _filling_in(hass):
 async def _later(hass, fl, minutes):
     """A round of the 30 second housekeeping, that many minutes from now."""
     real = time.time
-    with patch("time.time", lambda: real() + minutes * MIN), patch.object(fl, "_maybe_drive_home"):  # no road service
+    # No road service, and no crash check: the jump from the app's drive to standing still isn't what this is about.
+    with patch("time.time", lambda: real() + minutes * MIN), patch.object(fl, "_maybe_drive_home"), \
+            patch.object(fl.safety, "tick"):
         await fl.async_housekeeping()
         await hass.async_block_till_done()
 
