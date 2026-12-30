@@ -48,6 +48,8 @@ Only people whose phone was added to this home, under **Phones**, are on the lis
   around its middle, like a whole town) it does.
 - **A bike ride can show as a trip by car.** Clan Radar goes by speed and can't tell a fast bike from a slow car.
 
+- **Walks around the block** only show as trips with [Short walks](short-walks.md) on. That's a setting everyone has for themselves.
+
 ## Turn it off
 
 Untick **Walks and bike rides on iPhone**, or untick one person. If they're out walking at that moment, their iPhone goes back
