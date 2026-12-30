@@ -27,6 +27,10 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **A parked phone sent its location every 5 seconds all day (0.8.5 to 0.9.8.25, #223, found by a tester).** We switched on high
+  accuracy GPS in their Home Assistant app and only remembered it in memory, so after a restart nobody switched it off. *Check:*
+  anything we switch on outside Clan Radar is written down first, and tested with a restart, a start that breaks off, a message
+  that doesn't arrive, a removed member and another phone in between.
 - **Old pictures came back in a release (0.8.18, Dec 18, 2026).** The README pictures and demo videos were renamed in 0.8.11, but
   0.8.18 was rebuilt from another line of work and put the old files back. The README's two video links broke, and nobody saw it for
   twelve days. *Check:* when a release is rebuilt from another line, compare `images/` with `main` before merging
@@ -240,6 +244,7 @@ on the family's own Home Assistant.
   - `safety.py`: crash detection.
   - `days_off.py`: days off for places; `one_time.py`: alerts that go off once (all other alerts are automations the card writes).
   - `forward.py`: location forwarding, a copy of new locations to the family's own OwnTracks Recorder or Dawarich.
+  - `backup_gps.py`: high accuracy GPS on Android phones whose Home Assistant app backs up OwnTracks: who has it on, and off again.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.
   - `page.py`: the setup pages people open from their links.
@@ -385,6 +390,14 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-30: 0.9.9b37, from beta: #223, the second half: high accuracy GPS stayed on. `backup_gps.py` keeps the phones it's on for in the store
+  (`backup_gps`, by the tracker's registry id) and `async_sync` brings them in line with who needs it: the backup is active and they
+  aren't settled at a saved place (`APP_SETTLED`). It runs every 30 seconds and when the backup starts, stops or sees them move. In
+  the companion app, turn_on and turn_off change the person's own setting, so a phone whose High accuracy mode sensor already says on
+  is left alone. That sensor is off by default as far as we know; without it we can't tell. Once per install (`backup_gps_checked`)
+  Android backups that ever filled in are switched off, for those left on by an older version. After a restart nothing is switched
+  off for 3 minutes. Tests: `tests/test_backup_gps.py`, with restarts. Not tried on a real phone.
 
 - 2026-12-30: 0.9.9b35, from beta: #223, starting with a long history. `async_load` looks at everyone's newest `QUICK_POINTS` locations
   only (`_quick_stays`); for most people that's the whole 30 days. For the others `start_stays` works out the rest in the config
