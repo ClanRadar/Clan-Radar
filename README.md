@@ -1,6 +1,13 @@
 # Clan Radar for Home Assistant
 
 <p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/clan-radar-logo-dark.png">
+    <img src="images/clan-radar-logo-light.png" width="420" alt="Clan Radar. Your people. Your home. Your privacy.">
+  </picture>
+</p>
+
+<p align="center">
   <a href="https://github.com/hurrell87/clan-radar/releases/latest"><img src="https://img.shields.io/github/v/release/hurrell87/clan-radar?style=for-the-badge&label=Latest" alt="Latest release"></a>
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
 </p>
