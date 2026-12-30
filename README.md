@@ -65,6 +65,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 📤 **Location forwarding** | Experimental, in test builds only: pass new locations on to your own OwnTracks Recorder or Dawarich. Off until an admin turns it on and picks who. [Guide](docs/forward-locations.md) |
 | 🔗 **2-minute setup** | Send a one-time link. They install OwnTracks and tap Connect. |
 | 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any tracker you've added to Home Assistant with its own integration, like a Tile or the car. |
+| 🐕 **Short walks** | Optional: a walk around the block or with the dog counts as a trip too, any time someone leaves home and comes back. Turn it on for yourself in ⋮ → Settings. [Guide](docs/short-walks.md) |
 | 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
 | 📷 **Your photo** | Each person picks their own face for the map and for alerts about them. Admins can set one for someone with no login. |
 | ⚙️ **Your own settings** | The ⋮ menu has settings just for you (miles or kilometres, clock, language, map style, who the map opens on), a check of your family's phones, and what's new. |
