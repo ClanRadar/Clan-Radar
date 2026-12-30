@@ -165,6 +165,28 @@ assert.deepEqual(wrong, [], `${wrong.length} of ${days} days`);
   PREF.shortWalks = false;
 }
 
+/* a short walk says so in the list and when it's open on the map, an ordinary trip never does */
+{
+  const x = card(), box = { classList: { add() {}, remove() {} }, innerHTML: '' };
+  Object.assign(x, { _root: { querySelector: () => box }, _place: () => 'Home', _playUi() {}, _follow: null, _hours: 72, _range: null, _ciData: {},
+    _isAdmin: () => false, _canHist: () => true, _flMemberOf: () => null, _timelineHtml: (items, row) => items.map((i) => row(i.trip || i.t || i)).join('') });
+  for (const k of ['_avatar', '_ciButtonHtml', '_homeBoxHtml', '_ciListHtml']) x[k] = () => '';
+  x._hass.states[pid].state = 'home';
+  x._hist[pid] = { ok: true, pts: full, trips: x.trips(full, true) };
+  const list = x._tripsHtml().split('<button class="trip ').slice(1);
+  assert.equal(list.length, 3);
+  const has = (html) => html.includes('mdi:walk"') && html.includes('Short Walk</span>');
+  for (const t of x._hist[pid].trips) {
+    const row = list.find((r) => r.includes(`data-trip="${t.t0}"`));
+    assert.equal(has(row), !!t.short, 'in the list');
+    x._trip = t.t0;
+    x._renderTripCard();
+    assert.ok(box.innerHTML.includes('class="stats"'));
+    assert.equal(has(box.innerHTML), !!t.short, 'open on the map');
+    if (!t.short) assert.ok(!/Short Walk/.test(row + box.innerHTML));
+  }
+}
+
 /* readings carry how far off they may be, from a Clan Radar phone and from another tracker */
 (async () => {
   const F = ['tst', 'lat', 'lon', 'acc', 'vel', 'backfilled'], s = Math.floor(day0 / 1000);

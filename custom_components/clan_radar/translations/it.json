@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Il tuo indirizzo pubblico di Home Assistant",
-        "description": "I telefoni con dati mobili hanno bisogno di un indirizzo che raggiunga questo Home Assistant da fuori casa, e Home Assistant non ne conosce ancora uno.\n\nSe usi già un Cloudflare Tunnel, un reverse proxy o un altro indirizzo remoto, scrivilo qui, ad esempio {example}. (Puoi anche impostarlo in Home Assistant in Impostazioni → Sistema → Rete → URL di Home Assistant → Internet.)\n\nNon hai ancora un accesso remoto? Attiva Home Assistant Cloud (Nabu Casa) oppure configura un Cloudflare Tunnel o Tailscale: {guide_url}",
+        "description": "I telefoni con dati mobili hanno bisogno di un indirizzo che raggiunga questo Home Assistant da fuori casa, e Home Assistant non ne conosce ancora uno.\n\nSe usi già un Cloudflare Tunnel, un reverse proxy o un altro indirizzo remoto, scrivilo qui, ad esempio {example}. (Puoi anche impostarlo in Home Assistant in Impostazioni → Sistema → Rete → URL di Home Assistant → Internet.)\n\nNon hai ancora un accesso remoto? Attiva Home Assistant Link (in precedenza Home Assistant Cloud) oppure configura un Cloudflare Tunnel o Tailscale: {guide_url}",
         "data": {
           "public_url": "Indirizzo pubblico (inizia con https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar è già configurato.",
-      "no_remote_access": "Clan Radar ha bisogno che il tuo Home Assistant sia raggiungibile da fuori casa, così i telefoni con dati mobili possono inviare la loro posizione.\n\nLa soluzione più semplice: attiva l'accesso remoto di Home Assistant Cloud (Nabu Casa). Alternative gratuite: un Cloudflare Tunnel con un tuo dominio, oppure Tailscale. Consulta la guida di configurazione: {guide_url}\n\nPoi aggiungi di nuovo Clan Radar."
+      "no_remote_access": "Clan Radar ha bisogno che il tuo Home Assistant sia raggiungibile da fuori casa, così i telefoni con dati mobili possono inviare la loro posizione.\n\nLa soluzione più semplice: attiva l'accesso remoto di Home Assistant Link (in precedenza Home Assistant Cloud). Alternative gratuite: un Cloudflare Tunnel con un tuo dominio, oppure Tailscale. Consulta la guida di configurazione: {guide_url}\n\nPoi aggiungi di nuovo Clan Radar."
     },
     "error": {
       "bad_url": "Usa l'indirizzo https completo che i telefoni raggiungono da fuori casa, come {example} (non un indirizzo IP né un nome .local).",

@@ -73,7 +73,7 @@ def remote_access(hass: HomeAssistant, public_url: str | None = None) -> str | N
         from homeassistant.components import cloud  # noqa: PLC0415
 
         if "cloud" in hass.config.components and cloud.async_active_subscription(hass):
-            return "Home Assistant Cloud (Nabu Casa)"
+            return "Home Assistant Link (formerly Home Assistant Cloud)"
     except Exception:  # noqa: BLE001
         pass
     try:

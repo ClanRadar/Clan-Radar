@@ -8,7 +8,7 @@ Then any time someone leaves home and comes back it counts as a trip, even if it
 
 1. On the Clan Radar map tap **⋮ → Settings**.
 2. Tick **Short walks**.
-3. Tap a person to see their trips. Walks from the last days show up right away.
+3. Tap a person to see their trips. Walks from the last days show up right away, each with a **Short Walk** label.
 
 It's off until you turn it on. It's a setting just for you: it follows your Home Assistant login to every phone and computer,
 and nobody else's view changes. To turn it off, untick it. The short walks go from the list and nothing is lost.

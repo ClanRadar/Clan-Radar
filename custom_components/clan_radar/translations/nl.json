@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Je openbare Home Assistant-adres",
-        "description": "Telefoons op mobiele data hebben een adres nodig dat deze Home Assistant van buitenshuis bereikt, en Home Assistant kent er nog geen.\n\nGebruik je al een Cloudflare Tunnel, een reverse proxy of een ander extern adres? Typ het hier, bijvoorbeeld {example}. (Je kunt het ook in Home Assistant instellen onder Instellingen → Systeem → Netwerk → Home Assistant-URL → Internet.)\n\nNog geen externe toegang? Zet Home Assistant Cloud (Nabu Casa) aan, of stel een Cloudflare Tunnel of Tailscale in: {guide_url}",
+        "description": "Telefoons op mobiele data hebben een adres nodig dat deze Home Assistant van buitenshuis bereikt, en Home Assistant kent er nog geen.\n\nGebruik je al een Cloudflare Tunnel, een reverse proxy of een ander extern adres? Typ het hier, bijvoorbeeld {example}. (Je kunt het ook in Home Assistant instellen onder Instellingen → Systeem → Netwerk → Home Assistant-URL → Internet.)\n\nNog geen externe toegang? Zet Home Assistant Link (voorheen Home Assistant Cloud) aan, of stel een Cloudflare Tunnel of Tailscale in: {guide_url}",
         "data": {
           "public_url": "Openbaar adres (begint met https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar is al ingesteld.",
-      "no_remote_access": "Clan Radar heeft een Home Assistant nodig die van buiten je huis bereikbaar is, zodat telefoons op mobiele data hun locatie kunnen sturen.\n\nHet makkelijkst: zet externe toegang via Home Assistant Cloud (Nabu Casa) aan. Gratis alternatieven: een Cloudflare Tunnel met je eigen domein, of Tailscale. Zie de installatiehandleiding: {guide_url}\n\nVoeg Clan Radar daarna opnieuw toe."
+      "no_remote_access": "Clan Radar heeft een Home Assistant nodig die van buiten je huis bereikbaar is, zodat telefoons op mobiele data hun locatie kunnen sturen.\n\nHet makkelijkst: zet externe toegang via Home Assistant Link (voorheen Home Assistant Cloud) aan. Gratis alternatieven: een Cloudflare Tunnel met je eigen domein, of Tailscale. Zie de installatiehandleiding: {guide_url}\n\nVoeg Clan Radar daarna opnieuw toe."
     },
     "error": {
       "bad_url": "Gebruik het volledige https-adres dat telefoons van buitenshuis bereiken, zoals {example} (geen IP-adres of .local-naam).",
