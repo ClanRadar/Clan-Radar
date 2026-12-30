@@ -338,8 +338,9 @@ In **Phones**, tap them and **Remove**. Their phone stops being accepted right a
 hide them, use **Hide from map** instead. They can also just uninstall OwnTracks.
 
 ### Where is the location history kept, and for how long?
-Only on your own Home Assistant, in a small database in your config folder. It's deleted after 90 days by default;
-change that in **Settings → Devices & services → Clan Radar → Configure**.
+On your own Home Assistant, in a small database in your config folder. It's deleted after 90 days by default;
+change that in **Settings → Devices & services → Clan Radar → Configure**. What leaves your home is listed in the
+[README](../README.md#what-leaves-your-home).
 
 ---
 

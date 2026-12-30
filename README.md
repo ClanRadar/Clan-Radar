@@ -14,7 +14,7 @@
 
 <p align="center"><b>Clan Radar used to be called Family Locator.</b> Same project, new name.</p>
 
-**A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Your family's locations are end-to-end encrypted and stored only in your home. There's no Clan Radar company, account or subscription.
+**A private family locator that runs on your own Home Assistant.** See where everyone is, follow a drive live, look back at trips, get alerts when someone arrives or leaves, and get an "Are you OK?" check after a sudden stop. Location history is kept on your own Home Assistant, and phones with OwnTracks encrypt each location before sending it. You don't need a Clan Radar account. A few map features do ask outside services, and **[this list](#what-leaves-your-home)** shows which ones and what they see.
 
 Free and open source. Works with **iPhone and Android** through the free [OwnTracks](https://owntracks.org) app.
 
@@ -58,7 +58,7 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 | 🏷️ **Tags and trackers** | Car keys, a backpack or the family car on the same map: any tracker you've added to Home Assistant with its own integration, like a Tile or the car. |
 | 👣 **Retrace steps** | Turn on "Show all movement" to see every saved point as a line, walks included, for any day and time you pick. |
 | ⚙️ **Your own settings** | The ⋮ menu has settings just for you (miles or kilometres, clock, language, map style, who the map opens on), a check of your family's phones, and what's new. |
-| 🔒 **End-to-end encrypted** | Each location is encrypted on the phone and can only be unlocked by your Home Assistant. |
+| 🔒 **End-to-end encrypted** | With OwnTracks, each location is encrypted on the phone and unlocked by your Home Assistant. |
 
 <p align="center">
   <img src="images/live.jpg" width="32%" alt="Follow a drive live">
@@ -78,15 +78,35 @@ Free and open source. Works with **iPhone and Android** through the free [OwnTra
 
 ## How private is it?
 
-- **Your location history is stored only on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that). There's no Clan Radar cloud or account.
-- **End-to-end encryption.** Each location is encrypted on the phone (libsodium secretbox, XSalsa20-Poly1305) before it leaves. The relay in the middle (Home Assistant Cloud or Cloudflare) only passes along scrambled data it can't read.
+- **Your location history is kept on your own Home Assistant**, in a small database in your config folder. It's deleted automatically after 90 days (you can change that).
+- **You don't need a Clan Radar account.** Phones can reach your home through Home Assistant Cloud, a Cloudflare Tunnel or Tailscale. If you'd rather not set one of those up, there's an optional connection through clanradar.net. That one does need a household account.
+- **End-to-end encryption with OwnTracks.** Each location is encrypted on the phone (libsodium secretbox, XSalsa20-Poly1305) before it leaves. Whoever passes it along, clanradar.net included, can't read it. Find My, Google Maps sharing and other trackers don't have this encryption.
 - **The key never goes through a server.** It travels in the part of the setup link after `#`, which browsers never send anywhere. Every new setup link gets a new key.
 - **No downgrades.** Once a phone sends encrypted data, unencrypted messages in its name are refused.
 - **Each phone has its own secret address.** Setup links work once and expire after 24 hours. "New phone" cuts off the old phone instantly.
-- **No router ports to open.** Phones reach your home over HTTPS through Home Assistant Cloud or a Cloudflare Tunnel.
+- **No router ports to open.** Phones reach your home over HTTPS through any of the connections above.
 - **No ads, no tracking and nothing sold.** The code is open for anyone to check.
 
-- **What does leave your home:** to draw trips along roads and estimate drive times (home, and from you to someone), the map asks a free public service (OSRM) about coordinates, and the map tiles come from Esri and OpenFreeMap. Addresses are looked up at home: your Home Assistant downloads a neighbourhood map once and finds the house itself, so no service is told where anyone is to get an address. They see the coordinates asked about, never names. **[Private mode](docs/private-mode.md)** stops the address, road and drive time lookups. Notifications go through Apple's or Google's push service, like any app notification.
+### What leaves your home
+
+**On from the start.** **[Private mode](docs/private-mode.md)** stops these three, and [your own address server](docs/address-server.md) or [road server](docs/valhalla.md) can take over:
+
+- **Trips and drive times:** to follow the roads, a free public service (OSRM) gets the points and times of the trips on your map. For the drive home, or how far someone is from you, it gets the start and the end.
+- **Street names:** your Home Assistant downloads a map of the neighbourhood (1 to 2 km across) from Overture Maps and OpenFreeMap, and finds the house itself. They see which neighbourhood, never the exact spot.
+- **Searching for an address** to add a place: OpenStreetMap gets what you typed.
+
+**Always:**
+
+- **Map pictures** come from Esri and OpenFreeMap. They see which area you're looking at.
+- **Notifications** go through Apple or Google, like any app's. A crash alert includes the person's name and the exact spot.
+
+Clan Radar never gives the map and road services a name. Like any website, they do see your internet address.
+
+**Only if you turn it on:**
+
+- **The clanradar.net connection** passes your phones' encrypted locations to your Home Assistant. Your household name, email address and password are used for the account.
+- **Household web access** shows the people you choose in a web browser. clanradar.net can read what it shows: names, locations, speed and battery, and trips if you allow those too.
+- **Find My or Google Maps sharing:** that person's location goes through Apple or Google.
 
 The full details, including which service sees what, are in **[SECURITY.md](SECURITY.md)**.
 
@@ -111,9 +131,11 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
    - **A Cloudflare Tunnel** (free) with your own domain.
    - **Tailscale** (free VPN) using its secure ts.net address.
 
-   Step-by-step guides for all three: **[docs/remote-access.md](docs/remote-access.md)**.
+   - **The clanradar.net connection** (optional). Choose **Create a household** during setup and make an account. [What it can see](SECURITY.md#optional-hosted-connection-and-household-web-access).
 
-   Clan Radar refuses to install without one of these, because phones couldn't send locations otherwise.
+   Step-by-step guides for the first three: **[docs/remote-access.md](docs/remote-access.md)**.
+
+   Setup asks you to pick one, because phones couldn't send locations otherwise.
 3. **The free OwnTracks app** on every phone you want to track ([iPhone](https://apps.apple.com/app/owntracks/id692424691), [Android](https://play.google.com/store/apps/details?id=org.owntracks.android)).
 4. **Recommended:** the **Home Assistant app** on each parent's phone, for alerts and the crash check. On every tracked phone, it also lets Clan Radar check whether a quiet phone is still on.
 

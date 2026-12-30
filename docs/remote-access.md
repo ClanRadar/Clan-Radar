@@ -1,6 +1,6 @@
 # Remote access: letting phones reach your Home Assistant
 
-Family phones send their location over the internet, from cellular data or anyone's Wi-Fi. Your Home Assistant has to be reachable from outside your home over **HTTPS**. Clan Radar supports three ways. You only need one.
+Family phones send their location over the internet, from cellular data or anyone's Wi-Fi. Your Home Assistant has to be reachable from outside your home over **HTTPS**. This page covers the ways to do that yourself. You only need one. If you'd rather not, setup also offers an optional connection through clanradar.net: see [SECURITY.md](../SECURITY.md#optional-hosted-connection-and-household-web-access).
 
 You do **not** need to open any ports on your router for either one.
 
@@ -49,7 +49,7 @@ https://github.com/homeassistant-apps/app-cloudflared/blob/main/cloudflared/DOCS
 
 ### Is Cloudflare able to see locations?
 
-No. Locations are end-to-end encrypted on the phone, so Cloudflare only passes along scrambled data. See [SECURITY.md](../SECURITY.md).
+Not the ones OwnTracks phones send: those are encrypted on the phone, and Cloudflare can't read them. It could technically read the one-time setup page, which holds your saved places, and what you see when you open Home Assistant through the tunnel, because Cloudflare handles that connection. See [SECURITY.md](../SECURITY.md).
 
 ---
 
