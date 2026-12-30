@@ -15,7 +15,8 @@ up: changing a template rewrites that set for everyone who follows it (save_temp
 can't open anything.
 
 A login always sees itself. These rules are checked here, in Home Assistant, for every
-Clan Radar request, not just hidden in the card.
+Clan Radar request, not just hidden in the card. A phone's OwnTracks app goes by them too:
+it gets only the people its person's login can see.
 """
 
 from __future__ import annotations
@@ -326,6 +327,69 @@ def forget_people(fl: ClanRadar, gone: set[str]) -> None:
 def list_templates(fl: ClanRadar) -> list[dict[str, Any]]:
     out = [{"id": tid, "name": t["name"], "perms": clean(t["perms"])} for tid, t in templates(fl).items()]
     return sorted(out, key=lambda t: t["name"].casefold())
+
+
+# ---------- what a phone's OwnTracks gets (hub._reply) ----------
+def _login_ids(fl: ClanRadar, mid: str) -> list[str] | None:
+    """The logins a phone goes by: the one of the person it's linked to and nobody else's. Where that person has none, or
+    without a link, those of everyone in Home Assistant who uses its tracker. Empty: there is none. None: can't tell, since
+    people haven't loaded or the linked person is gone."""
+    linked = fl.members[mid].get("person")
+    st = fl.hass.states.get(linked) if linked else None
+    if st is not None and st.attributes.get("user_id"):
+        return [st.attributes["user_id"]]
+    trk = tracker_id(fl, mid)
+    ids = {
+        p.attributes["user_id"] for p in fl.hass.states.async_all("person")
+        if p.attributes.get("user_id") and trk in (p.attributes.get("device_trackers") or [])
+    }
+    if ids:
+        return sorted(ids)
+    if "person" not in fl.hass.config.components or (linked and (st is None or st.attributes.get("restored"))):
+        return None
+    return []
+
+
+def note_logins(fl: ClanRadar, mid: str) -> bool:
+    """Remember the logins a phone goes by. Home Assistant takes a deleted login off its person, and that must not look
+    like someone who never had one. True when there's something new to save."""
+    m, ids = fl.members[mid], _login_ids(fl, mid)
+    if not ids or m.get("logins") == ids:
+        return False
+    m["logins"] = ids
+    return True
+
+
+async def async_phone_logins(fl: ClanRadar, mid: str) -> tuple[list[User] | None, str]:
+    """Whose permissions a phone's OwnTracks follows, looked up again every time, and why if it's not a plain login:
+      - logins: only who every one of them may see
+      - None ("no_login"): nobody ever gave them a login, so there's nothing to limit and they get everyone
+      - [] ("login_off", "person_gone"): their login was deleted or switched off, or their person is gone. They get nobody."""
+    m = fl.members[mid]
+    now = _login_ids(fl, mid)
+    ids = now or m.get("logins")
+    if not ids:
+        return ([], "person_gone") if now is None else (None, "no_login")
+    users = [await fl.hass.auth.async_get_user(uid) for uid in ids]
+    if any(u is None or not u.is_active for u in users):
+        return [], "login_off"
+    return users, ""
+
+
+def phone_gets(fl: ClanRadar, logins: list[User] | None, other: str) -> bool:
+    if logins is None:
+        return True
+    return bool(logins) and all(can_see(fl, user, other) for user in logins)
+
+
+async def async_list_phones(fl: ClanRadar) -> list[dict[str, Any]]:
+    """The OwnTracks phones that don't go by a login, for the admin's Permissions screen."""
+    out = []
+    for mid in list(fl.members):
+        why = (await async_phone_logins(fl, mid))[1] if mid in fl.members else ""
+        if why and mid in fl.members and fl.is_owntracks(fl.members[mid]):
+            out.append({"id": mid, "name": fl.members[mid]["name"], "why": why})
+    return sorted(out, key=lambda p: p["name"].lower())
 
 
 async def async_list_logins(fl: ClanRadar) -> list[dict[str, Any]]:

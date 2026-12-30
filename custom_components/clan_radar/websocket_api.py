@@ -585,7 +585,7 @@ async def ws_access_list(hass: HomeAssistant, connection, msg: dict[str, Any]) -
 
 
 async def _access_lists(fl) -> dict[str, Any]:
-    return {"logins": await access.async_list_logins(fl), "templates": access.list_templates(fl)}
+    return {"logins": await access.async_list_logins(fl), "phones": await access.async_list_phones(fl), "templates": access.list_templates(fl)}
 
 
 async def _roles(fl) -> dict[str, str]:

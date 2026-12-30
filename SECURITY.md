@@ -44,7 +44,8 @@ This page explains exactly where location data goes, who could see it, and what 
 
 - People you allow in Home Assistant who open the Clan Radar map (you decide who has a Home Assistant login).
 - Other members of the family, in the OwnTracks app's own map, because Clan Radar shares the family's latest
-  positions back to each connected phone.
+  positions back to each connected phone. Since 0.9.9b36 a phone gets only the people its person's login may see (see
+  [OwnTracks on their phone](#owntracks-on-their-phone)). Before that it got everyone, whatever Permissions said.
 - Kids can be marked as kids: they can't create alerts or manage anything, and they never receive the parents'
   safety alerts. This is a ClanRadar setting only: it never changes their Home Assistant login. A kid whose login is an
   administrator can still see and change everything; the map warns you. Change administrator settings in **Settings → People**.
@@ -81,6 +82,20 @@ login added after that (one whose person has a phone) starts with "see everyone,
 until an admin changes it. A login without a phone, such as a wall display or kitchen tablet, is treated as a family
 screen and sees everything by default (it still can't change settings). If you give a guest a login without a
 phone, limit it under **Phones → Permissions for wall displays and other logins**.
+
+### OwnTracks on their phone
+
+Since 0.9.9b36 the OwnTracks app follows the same permissions, checked every time a phone sends a location:
+
+- **Which login counts:** the one of the Home Assistant person the phone belongs to in Clan Radar. If that person has no login, the
+  login of whoever has the phone's tracker in Home Assistant counts, and with more than one, only people all of them may see.
+- **No login at all:** OwnTracks shows everyone, because there is no login to limit. An admin sees these phones under
+  **Phones → Permissions**, with how to give someone a login.
+- **A login that was deleted or turned off:** that phone gets nobody.
+- **Someone you turn off can stay on that phone at their last spot.** They don't move anymore, but nothing Clan Radar sends can
+  take them off. On the phone, clear them by hand. iPhone: open OwnTracks, tap **Friends**, swipe left on their name and tap
+  **Delete**. Android: open OwnTracks, tap them on the map, tap their name at the bottom and tap **Clear**.
+- **Hide from map** only tidies up the Clan Radar map. OwnTracks still shows that person to those who may see them.
 
 **What this can't do:** Home Assistant shows every login the current state of every device tracker, and it keeps a
 short location history of its own (10 days by default) that any login can open on its Map and History pages. Home

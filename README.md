@@ -279,6 +279,9 @@ Admins always see everything. For anyone else with a Home Assistant login, tap t
 **Permissions**: pick who they can see, whether they see trip history (everyone's, only their own, or none) and
 whether they can follow someone live.
 
+**OwnTracks on their phone** shows the same people as Permissions. Someone you turn off can stay on that phone at their last spot
+until you clear them there, and a phone whose person has no Home Assistant login shows everyone. Permissions says what to tap for both.
+
 **Wall displays and tablets:** a login without a phone (a wall display, a kitchen tablet, a login made for MQTT)
 is never shown on the map or in the People list, and it sees everything by default, like an admin, without being
 able to change anything. To limit one, use **Phones → Permissions for wall displays and other logins**. Details and limits are in [SECURITY.md](SECURITY.md#permissions-for-each-login).

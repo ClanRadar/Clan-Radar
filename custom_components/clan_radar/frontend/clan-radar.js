@@ -110,6 +110,8 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.9b37', ["An Android phone with the Home Assistant app as its backup could keep its precise GPS on after a restart, and send its location every few seconds even while parked. It's now switched off again, and it rests at your saved places."]],
+    ['0.9.9b36', ['OwnTracks on someone\'s phone could show people their login isn\'t allowed to see. It now shows the same people as Permissions.', 'Someone who shouldn\'t be on a phone\'s OwnTracks map anymore can stay there at their last spot. How to clear them: on the map tap the person whose phone it is, then Permissions.']],
     ['0.9.9b35', ['With a lot of saved trips, Clan Radar could fail to start after Home Assistant restarted. The map now comes first, and the older trips are gone through in the background.']],
     ['0.9.9b34', ['Someone parked at home could show as away for a second or two when their phone woke after a quiet spell, so "left home" alerts could go off. One rough location on its own is now held back.']],
     ['0.9.9b32', ['Someone with more than one tracker could change from home to away after Home Assistant restarted, while their phone was still sending old locations.']],
@@ -6184,6 +6186,7 @@
     async _loadLogins() {
       const r = await this._hass.callWS({ type: 'clan_radar/access/list' });
       this._logins = r.logins || [];
+      this._noLogin = r.phones || [];
       return this._logins;
     }
 
@@ -6193,11 +6196,40 @@
       this._showForm();
       try {
         const u = (await this._loadLogins()).find((x) => x.id === uid);
-        if (!u) f.err = tr("That login doesn't exist any more.");
-        else Object.assign(f, { name: u.name, admin: u.admin, seemode: u.perms.see === 'all' ? 'all' : 'some', see: u.perms.see === 'all' ? [] : u.perms.see.slice(), history: u.perms.history, live: !!u.perms.live, other_homes: !!u.perms.other_homes, advanced: !!u.advanced && !u.admin, summary: this._permSummary(this._advOthers(u)) });
+        if (!uid) {  // a phone of someone without a login: say what their OwnTracks gets and how to limit it
+          const p = this._noLogin.find((x) => x.id === this._flMemberOf(pid));
+          if (!p) return this._form === f ? this._openAccList() : undefined;
+          Object.assign(f, { name: p.name, why: p.why });
+        } else if (!u) f.err = tr("That login doesn't exist any more.");
+        else Object.assign(f, { name: u.name, admin: u.admin, ot: u.phone && this._otPhone(pid), seemode: u.perms.see === 'all' ? 'all' : 'some', see: u.perms.see === 'all' ? [] : u.perms.see.slice(), history: u.perms.history, live: !!u.perms.live, other_homes: !!u.perms.other_homes, advanced: !!u.advanced && !u.admin, summary: this._permSummary(this._advOthers(u)) });
       } catch (e) { f.err = tr("Couldn't load the permissions: {err}", { err: ((e && e.message) || e) }); }
       f.loading = false;
       if (this._form === f) this._showForm();
+    }
+
+    // The kind of phone someone's OwnTracks is on, or false when they're located some other way.
+    _otPhone(pid) {
+      const m = (this._fl || []).find((x) => x.id === this._flMemberOf(pid) || (pid && x.person === pid));
+      return m ? (m.source_kind || 'owntracks') === 'owntracks' && (m.platform || 'any') : 'any';
+    }
+
+    // OwnTracks keeps a friend it once got, and nothing sent to the phone takes them off (checked in the source of both apps).
+    _otStaysHtml(kind) {
+      if (!kind) return '';
+      const ios = `<li>${tr('<b>iPhone:</b> open OwnTracks, tap <b>Friends</b>, swipe left on their name and tap <b>Delete</b>.')}</li>`;
+      const android = `<li>${tr('<b>Android:</b> open OwnTracks, tap them on the map, tap their name at the bottom, then <b>Clear</b>.')}</li>`;
+      return `<div class="hint">${tr("OwnTracks on their phone shows the same people, from the next time it sends a location. Someone you turn off can stay on that map at their last spot, but doesn't move anymore. To clear them, on the phone that still shows them:")}
+        <ul class="newl">${kind === 'ios' ? ios : kind === 'android' ? android : ios + android}</ul></div>`;
+    }
+
+    _noLoginWhy(why) {
+      return why === 'no_login' ? tr('No Home Assistant login, so OwnTracks on their phone shows everyone.')
+        : why === 'login_off' ? tr('Their login was deleted or turned off, so OwnTracks on their phone gets nobody anymore.')
+          : tr('Their Home Assistant person was deleted, so OwnTracks on their phone gets nobody anymore.');
+    }
+
+    _noLoginHow() {
+      return tr('To pick who someone sees, give them a login. In Home Assistant open Settings → People, tap them (or add them), turn on Allow login and fill it in. Under Pick device to track, pick their phone from Clan Radar, then save. Then tap them on this map and tap Permissions.');
     }
 
     async _openAccList() {
@@ -6237,6 +6269,10 @@
         <div class="sub">${tr("Logins without a phone, like a wall display, a kitchen tablet or a login for MQTT. They aren't on the map, and they see everything by default so a family screen just works. Tap Change to limit one. People with a phone are changed from their page: tap them, then Permissions.")}</div>
         ${f.note ? `<div class="msg">${esc(f.note)}</div>` : ''}
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : rows || `<div class="empty">${tr("No logins without a phone. Administrators always see everything, so they aren't listed.")}</div>`}
+        ${f.err || !(this._noLogin || []).length ? '' : `<div class="fh" style="margin-top:14px">${tr('Phones without a login')}</div>
+          <div class="sub">${tr("OwnTracks on a phone shows the people that person's Home Assistant login may see. These phones have no login to go by.")}</div>
+          ${this._noLogin.map((p) => `<div class="place"><ha-icon icon="mdi:cellphone-off"></ha-icon><div class="pn">${esc(p.name)}</div><div class="pw">${esc(this._noLoginWhy(p.why))}</div></div>`).join('')}
+          <div class="hint">${esc(this._noLoginHow())}</div>`}
         ${done}</div>`;
     }
 
@@ -6246,6 +6282,11 @@
       const cancel = `<button class="btn ghost" data-act="cancel">${f.admin || f.advanced || f.name == null ? tr('Done') : tr('Cancel')}</button>`;
       if (f.loading) return `<div class="form"><div class="fh">${tr('Permissions')}</div><div class="sub">${tr('Loading…')}</div></div>`;
       if (f.name == null) return `<div class="form"><div class="fh">${tr('Permissions')}</div><div class="msg">${esc(f.err || tr('Something went wrong.'))}</div><div class="row">${cancel}</div></div>`;
+      if (f.why) {
+        return `<div class="form"><div class="fh">${tr('Permissions for {name}', { name: esc(title) })}</div>
+          <div class="sub">${esc(this._noLoginWhy(f.why))}</div><div class="hint">${esc(this._noLoginHow())}</div>
+          <div class="row"><button class="btn ghost" data-act="cancel">${tr('Done')}</button></div></div>`;
+      }
       if (f.admin) {
         return `<div class="form"><div class="fh">${tr('Permissions for {name}', { name: esc(title) })}</div>
           <div class="sub">${tr("{name}'s login is an administrator, so it can see and do everything. To limit it, turn off Administrator for that login in Settings → People first (or mark {name} as a kid).", { name: esc(title) })}</div>
@@ -6274,6 +6315,7 @@
         <label class="chk"><input type="checkbox" name="live" ${f.live ? 'checked' : ''}>${tr('Can follow people live')}</label>
         <div class="hint">${tr('Following someone live switches their phone to high-accuracy tracking for 15 minutes. Without this, {name} still sees where people are, just not the faster updates.', { name: esc(title) })}</div>
         <div class="hint">${tr("Clan Radar blocks any trip history or live tracking that isn't allowed here. Home Assistant itself still lets every login see where people are right now (for example on its own Map and History pages), so this is right for a friend's kid or a guest, but it isn't a locked door.")}</div>
+        ${f.ot ? this._otStaysHtml(f.ot) : ''}
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
         <div class="row">${cancel}<button class="btn" data-act="acc-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
       </div>`;
@@ -6443,6 +6485,7 @@
         ${part('live', tr('Live'), `<label class="chk"><input type="checkbox" name="adv_live" ${d.live ? 'checked' : ''} ${can('live') ? '' : 'disabled'}>${tr('Can follow people live')}</label>`)}
         <label class="f">${f.uid ? tr('What {name} can see', { name: esc(who) }) : tr('What they can see')}</label>
         ${table}
+        ${f.login && f.login.phone ? this._otStaysHtml(this._otPhone((f.login.persons || [])[0])) : ''}
         <div class="hint">${tr('They can always see themselves.')} ${tr("Home Assistant itself still lets every login see where people are right now, so this isn't a locked door.")}</div>
         ${f.err ? `<div class="msg">${esc(f.err)}</div>` : ''}
         <div class="row"><button class="btn ghost" data-act="cancel">${tr('Cancel')}</button><button class="btn" data-act="adv-save">${f.saving ? tr('Saving…') : tr('Save')}</button></div>
@@ -7016,7 +7059,7 @@
         + this._ciButtonHtml(pid)
         + (this._flMemberOf(pid) && this._canDrive(pid) ? `<div class="row"><button class="btn small" data-act="drv-open" data-id="${esc(this._flMemberOf(pid))}" data-back="${esc(pid)}"><ha-icon icon="mdi:steering"></ha-icon>${tr('Driving report')}</button></div>` : '')
         + this._homeBoxHtml(pid)
-        + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${this._flMemberOf(pid) ? `<button class="btn small ghost" data-act="photo-open" data-id="${esc(this._flMemberOf(pid))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${tr('Photo')}</button>` : ''}${this._flMemberOf(pid) && ((this._fl || []).find((x) => x.id === this._flMemberOf(pid)) || {}).picture ? `<button class="btn small ghost" data-act="photo-del" data-id="${esc(this._flMemberOf(pid))}">${tr('Clear photo')}</button>` : ''}${this._flMemberOf(pid) ? this._roleHtml(this._flMemberOf(pid)) : !this._isOwn(pid) && pid.startsWith('person.') ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${a.user_id && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id)}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
+        + (this._isAdmin() && !this._isRemote(pid) ? `<div class="row acts"><button class="btn small ghost" data-act="new-alert" data-for="${esc(pid)}">${tr('+ New alert for {name}', { name: esc(first) })}</button>${WEB_PORTAL || a.latitude == null ? '' : `<button class="btn small ghost" data-act="addr-fix" data-id="${esc(pid)}"><ha-icon icon="mdi:map-marker-question-outline"></ha-icon>${tr('Wrong address?')}</button>`}${WEB_PORTAL ? '' : `<button class="btn small ghost" data-act="color-open" data-id="${esc(pid)}"><span class="swdot" style="background:${this._color(pid)}"></span>${tr('Color')}</button>`}${this._flMemberOf(pid) ? `<button class="btn small ghost" data-act="photo-open" data-id="${esc(this._flMemberOf(pid))}"><ha-icon icon="mdi:camera-outline"></ha-icon>${tr('Photo')}</button>` : ''}${this._flMemberOf(pid) && ((this._fl || []).find((x) => x.id === this._flMemberOf(pid)) || {}).picture ? `<button class="btn small ghost" data-act="photo-del" data-id="${esc(this._flMemberOf(pid))}">${tr('Clear photo')}</button>` : ''}${this._flMemberOf(pid) ? this._roleHtml(this._flMemberOf(pid)) : !this._isOwn(pid) && pid.startsWith('person.') ? `<button class="btn small ghost" data-act="kid-toggle" data-id="${esc(pid)}">${this._isKid(pid) ? tr('Kid ✓ (tap to undo)') : tr('Mark as kid')}</button>` : ''}${(a.user_id || (this._flMemberOf(pid) && this._otPhone(pid))) && a.user_id !== this._hass.user.id ? `<button class="btn small ghost" data-act="acc-open" data-uid="${esc(a.user_id || '')}" data-pid="${esc(pid)}"><ha-icon icon="mdi:account-lock-outline"></ha-icon>${tr('Permissions')}</button>` : ''}${!this._isOwn(pid) && this._flOk ? `<button class="btn small ghost" data-act="hide-person" data-id="${esc(pid)}"><ha-icon icon="mdi:eye-off-outline"></ha-icon>${this._confirm === 'hide:' + pid ? tr('Tap again to hide') : tr('Hide from map')}</button>` : ''}</div>` : '');
       if (this._isAdmin() && this._isKidPerson(pid) && this._kidIsAdmin(pid)) html += `<div class="warn"><div class="wi"><ha-icon icon="mdi:information-outline" style="color:#ffb020"></ha-icon><span>${esc(this._kidAdminText(pid))}</span></div></div>`;
       const auto = this._autoSource(pid);
       if (auto) html += `<div class="hint">${tr("{name} was put on the map automatically, because {source} already locates them in Home Assistant.", { name: esc(first), source: esc(auto) })}</div>`;

@@ -27,6 +27,10 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **A parked phone sent its location every 5 seconds all day (0.8.5 to 0.9.8.25, #223, found by a tester).** We switched on high
+  accuracy GPS in their Home Assistant app and only remembered it in memory, so after a restart nobody switched it off. *Check:*
+  anything we switch on outside Clan Radar is written down first, and tested with a restart, a start that breaks off, a message
+  that doesn't arrive, a removed member and another phone in between.
 - **Old pictures came back in a release (0.8.18, Dec 18, 2026).** The README pictures and demo videos were renamed in 0.8.11, but
   0.8.18 was rebuilt from another line of work and put the old files back. The README's two video links broke, and nobody saw it for
   twelve days. *Check:* when a release is rebuilt from another line, compare `images/` with `main` before merging
@@ -217,6 +221,10 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   *Check:* anything that goes through saved locations is tried with a month from a phone that reports every few seconds, for several
   people. Starting never waits for it: it goes in a background task of the config entry, in small bits. A start is also tested cut off
   halfway, failed halfway, tried again, and removed in the middle. `tests/test_big_history.py` fails without the fix.
+- **OwnTracks got everyone, whatever Permissions said (up to 0.9.9b35).** The permission checks were on the card's commands, and the reply
+  to a phone's own location was written before there were permissions and never looked at again. Before you say who can see something, list
+  every way it leaves Home Assistant (card, webhook replies, notifications, web page, other homes, forwarding) and test each one with a
+  login that's limited. A new rule about who sees what needs a test per way out, not per screen.
 
 ## What this is
 
@@ -240,6 +248,7 @@ on the family's own Home Assistant.
   - `safety.py`: crash detection.
   - `days_off.py`: days off for places; `one_time.py`: alerts that go off once (all other alerts are automations the card writes).
   - `forward.py`: location forwarding, a copy of new locations to the family's own OwnTracks Recorder or Dawarich.
+  - `backup_gps.py`: high accuracy GPS on Android phones whose Home Assistant app backs up OwnTracks: who has it on, and off again.
   - `findmy.py`: Apple sign-in through the pyicloud library, session renewal, kept password.
   - `findmy_service.py`: the Find My setup link and polling.
   - `page.py`: the setup pages people open from their links.
@@ -397,6 +406,22 @@ of the buttons as they appear in the card.
   person or clan, which the issue asked for too. Tests: `tests/short-walks.cjs`. Not tried on real phones. Draft until Jonathan has
   seen the pictures. Also: texts say Home Assistant Link (Home Assistant Cloud's name since 2026.12; its domain is still
   `cloud`), and the crash guide says the 0.9 g first, the 6 seconds is only the longest gap between two readings.
+
+- 2026-12-30: 0.9.9b37, from beta: #223, the second half: high accuracy GPS stayed on. `backup_gps.py` keeps the phones it's on for in the store
+  (`backup_gps`, by the tracker's registry id) and `async_sync` brings them in line with who needs it: the backup is active and they
+  aren't settled at a saved place (`APP_SETTLED`). It runs every 30 seconds and when the backup starts, stops or sees them move. In
+  the companion app, turn_on and turn_off change the person's own setting, so a phone whose High accuracy mode sensor already says on
+  is left alone. That sensor is off by default as far as we know; without it we can't tell. Once per install (`backup_gps_checked`)
+  Android backups that ever filled in are switched off, for those left on by an older version. After a restart nothing is switched
+  off for 3 minutes. Tests: `tests/test_backup_gps.py`, with restarts. Not tried on a real phone.
+
+- 2026-12-30: 0.9.9b36, from beta: OwnTracks goes by Permissions. `_reply` gives a phone only who `access.phone_gets` allows, looked up again for every
+  message (`async_phone_logins`): the linked person's login, else those of everyone with its tracker, who then all have to allow it. The logins
+  are remembered on the member (`logins`, `note_logins`), since Home Assistant takes a deleted login off its person and that must not
+  look like someone who never had one. Never had a login: everyone, as before, listed in Permissions under "Phones without a
+  login". Deleted or turned off, or the person is gone: nobody. Picking another person for the phone forgets the old logins. Nothing we
+  send makes OwnTracks take a friend off its map (read in the source of both apps), so Permissions says how to do it by hand.
+  An empty list is still answered as JSON. Tests: `tests/test_owntracks_people.py`. Not tried on real phones.
 
 - 2026-12-30: 0.9.9b35, from beta: #223, starting with a long history. `async_load` looks at everyone's newest `QUICK_POINTS` locations
   only (`_quick_stays`); for most people that's the whole 30 days. For the others `start_stays` works out the rest in the config

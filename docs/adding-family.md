@@ -71,4 +71,7 @@ Clan Radar keeps its own list of people. Linking someone to a Home Assistant per
 
 - **Deleting someone in Home Assistant doesn't remove them from Clan Radar.** To take someone off the map, open **Phones**, tap their name and tap **Remove** (tap again to confirm). If their Home Assistant person was already deleted, the Phones list says so next to their name.
 - **One entry per person.** If someone ended up with two entries (say one that never connected and one that tracks), keep the one that shows **Live** or **Online** and remove the other.
-- **Friends in OwnTracks.** The OwnTracks map shows everyone else in Clan Radar as a friend, so a second entry for yourself shows up there as a friend at your own address. Once you remove it in Clan Radar it stops updating, but OwnTracks may keep showing its last spot: Clan Radar can't make OwnTracks delete a friend.
+- **Friends in OwnTracks.** The OwnTracks map shows the people that person's Home Assistant login may see (tap them on the Clan Radar map, then **Permissions**). Without a login it shows everyone. A second entry for yourself shows up there as a friend at your own address.
+- **Clearing a friend in OwnTracks.** Someone you removed or turned off stops moving there, but can stay at their last spot, because Clan Radar can't make OwnTracks delete a friend. Do it once on that phone:
+  - **iPhone:** open OwnTracks, tap **Friends**, swipe left on their name and tap **Delete**.
+  - **Android:** open OwnTracks, tap them on the map, tap their name at the bottom and tap **Clear**.
