@@ -278,6 +278,13 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-30: 0.9.8.29, from main: **the radar on the setup pages** (`LOGO` in `page.py`, used by the setup link page, the Find My sign-in page and both
+  "This link has expired" pages) in place of the pin emoji. It's drawn in the page itself: those pages open without a sign-in and must
+  load nothing from outside. `images/screens/join.jpg`, `images/setup.jpg`, `images/findmy.jpg` and both demo videos have the
+  radar put in where the pin was, and nothing else in them changed (in the videos only the 17 seconds around the two pages were
+  encoded again). The other README pictures, the videos and `demo-preview.gif` still have the plain blue-green square beside the
+  name. Draft until Jonathan has seen the pictures and videos. Test: `tests/test_release_ui.py`.
+
 - 2026-12-30: 0.9.8.28, from main: **the icon is the radar logo** (`brand/icon.png` 256 px, `brand/icon@2x.png` 512 px), no longer the green pin. It's the
   radar from the logo on its dark square, same colors, with thicker lines and slightly bigger dots so it's clear at 24 to 64 px. Home
   Assistant reads the `brand` folder since 2026.3. Alerts on main carry no icon (only the beta serves it).

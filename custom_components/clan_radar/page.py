@@ -16,8 +16,7 @@ CSS = """
 background:#0f1720;color:#e8eef5;line-height:1.45}
 .wrap{max-width:520px;margin:0 auto;padding:28px 20px 48px}
 h1{font-size:26px;margin:6px 0 4px}.sub{color:#9fb0c3;margin:0 0 22px}
-.logo{width:54px;height:54px;border-radius:16px;background:linear-gradient(135deg,#3b82f6,#22c55e);
-display:flex;align-items:center;justify-content:center;font-size:28px}
+.logo{display:block;width:54px;height:54px}
 .step{background:#17212c;border:1px solid #243344;border-radius:16px;padding:16px 16px 18px;margin:14px 0}
 .num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#3b82f6;color:#fff;
 font-weight:700;align-items:center;justify-content:center;margin-right:8px;font-size:14px}
@@ -31,6 +30,21 @@ ul{margin:6px 0 0;padding-left:20px}li{margin:6px 0}b{color:#fff}
 background:#0f1720;color:#9fb0c3;font-weight:600}.tabs button.on{background:#243344;color:#fff}
 .hide{display:none}
 """
+
+# The radar from the logo, drawn like brand/icon.png with a thin edge. It's part of the page: these pages open
+# without a sign-in and load nothing from anywhere else.
+LOGO = (
+    '<svg class="logo" viewBox="0 0 480 480" aria-hidden="true"><rect width="480" height="480" rx="106" fill="#0b1425"/>'
+    '<rect x="4" y="4" width="472" height="472" rx="102" fill="none" stroke="#6fd3f7" stroke-width="8" opacity=".3"/>'
+    '<path d="M240 240V47A193 193 0 0 1 412.6 153.6Z" fill="#41c8f5" opacity=".24"/>'
+    '<g fill="none" stroke="#6fd3f7" stroke-width="7.5" opacity=".6"><circle cx="240" cy="240" r="193"/>'
+    '<circle cx="240" cy="240" r="128"/><circle cx="240" cy="240" r="69"/></g>'
+    '<path d="M47 240H433M240 47V433" stroke="#6fd3f7" stroke-width="6" opacity=".32"/>'
+    '<path d="M240 240L412.6 153.6" stroke="#41c8f5" stroke-width="11" stroke-linecap="round"/>'
+    '<g fill="#41c8f5"><g opacity=".25"><circle cx="173" cy="143" r="32"/><circle cx="334" cy="196" r="32"/>'
+    '<circle cx="187" cy="342" r="32"/></g><circle cx="173" cy="143" r="16.5"/><circle cx="334" cy="196" r="16.5"/>'
+    '<circle cx="187" cy="342" r="16.5"/></g><circle cx="240" cy="240" r="18" fill="#fff"/></svg>'
+)
 
 ANDROID_PERMS = (
     "When asked about location, choose <b>Allow all the time</b> and keep <b>Use precise location</b> on.",
@@ -61,7 +75,7 @@ def render_page(
     T = lambda text, **v: tr(text, lang, **v)
     if member is None or link is None:
         body = f"""
-<div class="logo">📍</div><h1>{T("This link has expired")}</h1>
+{LOGO}<h1>{T("This link has expired")}</h1>
 <p class="sub">{T("Setup links work once and expire after a day. Ask the person who sent it for a new one.")}</p>"""
         return _doc("Clan Radar", body, lang)
 
@@ -69,7 +83,7 @@ def render_page(
     name = html.escape(member["name"].split(" ")[0])
     link_attr = html.escape(link, quote=True)
     body = f"""
-<div class="logo">📍</div>
+{LOGO}
 <h1>{T("Hi {name}! Join Clan Radar", name=name)}</h1>
 <p class="sub">{T("Two minutes, one time. After this, your phone shares its location with your family automatically.")}</p>
 
@@ -148,14 +162,14 @@ def render_findmy_page(member: dict[str, Any] | None, mode: str | None, lang: st
     T = lambda text, **v: tr(text, lang, **v)
     if member is None:
         body = f"""
-<div class="logo">📍</div><h1>{T("This link has expired")}</h1>
+{LOGO}<h1>{T("This link has expired")}</h1>
 <p class="sub">{T("Setup links work once and expire after a day. Ask the person who sent it for a new one.")}</p>"""
         return _doc("Clan Radar", body, lang)
     name = html.escape(member["name"].split(" ")[0])
     what = (T("Find My will be how your family sees you on the map. You don't need to install anything.") if mode == "only"
             else T("Find My is a backup: when OwnTracks is running, it's used. If OwnTracks gets closed, Find My keeps you on the map and you get a reminder to open it again."))
     body = f"""
-<div class="logo">📍</div>
+{LOGO}
 <h1>{T("Hi {name}! Connect Find My", name=name)}</h1>
 <p class="sub">{what}</p>
 
