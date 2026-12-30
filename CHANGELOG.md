@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.8.28
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. In Home Assistant, open **Settings → Devices & services** and look for Clan Radar. It should show the radar. Still the green pin?
+   Reload the page.
+
+- **New icon: the radar from our logo.** Clan Radar still had the old green pin as its icon in Home Assistant. Now it's the radar,
+  with lines that stay clear when it's small. You need Home Assistant 2026.3 or newer to see it there.
+- Nothing else changes: the map, trips and alerts work as before.
+
 ## 0.9.8.27
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
