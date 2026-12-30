@@ -1,0 +1,29 @@
+name: Project board
+
+on:
+  issues:
+    types: [opened, reopened]
+  # Not pull_request_target: GitHub blocks that on public repositories, and every new pull request then sent a
+  # "Run failed at startup" notice. Pull requests from someone's own copy of the repository don't get the board's key,
+  # so those are skipped below without failing.
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  add-to-project:
+    name: Add to project board
+    runs-on: ubuntu-latest
+    steps:
+      - name: Add issue or pull request to the Clan Radar board
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          ITEM_URL: ${{ github.event.issue.html_url || github.event.pull_request.html_url }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::PROJECT_TOKEN is not set; item was not added to the board."
+            exit 0
+          fi
+          gh project item-add 1 --owner clanradar-hq --url "$ITEM_URL"
