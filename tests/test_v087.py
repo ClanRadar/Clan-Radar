@@ -165,6 +165,7 @@ async def test_late_points_correct_the_arrival_time(hass, kid):
     assert fl.status(mid)["since"] == late
     at = await _point(hass, fl, mid, SCHOOL, 5 * 3600)  # held back until there was signal
     await fl.async_housekeeping()
+    await fl._refresh_stays()   # in the background since 0.9.9b35
     assert fl.status(mid)["since"] == at
 
 
@@ -184,5 +185,6 @@ async def test_a_new_saved_place_counts_from_when_they_arrived(hass, kid):
     hass.states.async_set("zone.friend", "0", {"latitude": FRIEND[0], "longitude": FRIEND[1], "radius": 200, "friendly_name": "Leo's"})
     hass.data["zone_entity_ids"].append("zone.friend")
     await fl.async_housekeeping()
+    await fl._refresh_stays()   # in the background since 0.9.9b35
     await hass.async_block_till_done()
     assert _sensor(hass, mid).state.startswith("At Leo's since ") and fl.status(mid)["since"] == at

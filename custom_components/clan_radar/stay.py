@@ -10,8 +10,9 @@ Pure Python: no Home Assistant here.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
-from dataclasses import dataclass
+import time
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
 from typing import Any
 
 from .const import DRIVING_MPH
@@ -22,6 +23,9 @@ ACC_MAX_M = 200     # ...plus how unsure the phone is, up to this much
 BLIP_S = 5 * 60     # gone and back within this, without driving: they never left
 GOOD_ACC_M = 50     # readings less sure than this don't say where someone is on their own
 STILL_MPH = 3       # slower than this counts as parked, not moving
+READ_ROWS = 1000    # points read at a time when working it out again
+REST_S = 0.005      # a breath between those, so a long history never keeps Home Assistant itself waiting
+MARK_S = 6 * 3600   # how far apart the kept copies are (see StayTracker.copy)
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +108,19 @@ class StayTracker:
             self._before, self._left, self._drove = cur, tst, driving
         self.now = Stay(zone, p["lat"], p["lon"], tst, tst)
 
+    @property
+    def last(self) -> int:
+        """The newest point it has seen."""
+        return self.now.last if self.now else 0
+
+    def copy(self) -> StayTracker:
+        """As it is now, to go on from later. A point that comes in late then only needs what came after a copy from
+        before it, not the whole month again (#223)."""
+        t = StayTracker()
+        t.now, t._before = self.now and replace(self.now), self._before and replace(self._before)
+        t._left, t._drove, t._doubt = self._left, self._drove, self._doubt
+        return t
+
     @staticmethod
     def _same(s: Stay, p: dict[str, Any], zone: str | None, driving: bool) -> bool:
         if s.zone or zone:
@@ -113,8 +130,33 @@ class StayTracker:
 
 
 def replay(points: Iterable[dict[str, Any]], zones: Iterable[Zone]) -> StayTracker:
-    """Work it out again from saved points (at startup, after late points, or when a saved place changed)."""
+    """Work it out again from saved points."""
     zones, t = list(zones), StayTracker()
     for p in points:
         t.add(p, zones)
     return t
+
+
+def work_out(
+    read: Callable[[int, int, int], list[dict[str, Any]]], zones: Iterable[Zone], start: int, end: int,
+    go_on: StayTracker | None = None, stop: Callable[[], bool] = lambda: False,
+) -> tuple[StayTracker, list[StayTracker]] | None:
+    """The same as replay, for a history of any length: a bit at a time, resting in between, and it can be stopped
+    (then there is no answer). `read(start, end, limit)` gives saved points, oldest first. `go_on` is a copy to go on
+    from. Also returns the copies it kept on the way."""
+    zones, t, marks = list(zones), go_on.copy() if go_on else StayTracker(), []
+    if go_on:
+        start = max(start, go_on.last + 1)
+    marked = t.last
+    while not stop():
+        points = read(start, end, READ_ROWS)
+        for p in points:
+            if t.last and p["tst"] - marked >= MARK_S:
+                marks.append(t.copy())
+                marked = t.last
+            t.add(p, zones)
+        if len(points) < READ_ROWS:
+            return t, marks
+        start = points[-1]["tst"] + 1
+        time.sleep(REST_S)
+    return None

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.9b35
+> [!NOTE]
+> **Test build, not released.**
+
+**What to do:**
+
+1. Update Clan Radar in HACS and restart Home Assistant.
+2. Open the map. That's all, there's nothing to set up.
+
+- **Fixed: with a lot of saved trips, Clan Radar could fail to start after Home Assistant restarted (#223).** You saw no map, "Handler
+  is already defined!" in the log, and phones that couldn't report until it finally started. Clan Radar went through everyone's
+  last 30 days before it did anything else. With a phone that reports every few seconds that took so long that Home Assistant gave
+  up on it. Now the map shows and phones can report first, and the 30 days are gone through quietly in the background.
+- **A start that gets cut off doesn't block the next one anymore.** Clan Radar cleans up after itself, so reloading it works.
+- **Less work for Home Assistant all day.** When a phone sent an old location late, Clan Radar went through all 30 days again. Now
+  it only goes over the part that changed.
+- **Good to know:** right after a restart, "since" times can take a moment to show for someone with a very long history. Trips,
+  addresses and arrival times come out the same as before, and phones report just as often as before.
+
 ## 0.9.9b34
 > [!NOTE]
 > **Test build, not released.**
