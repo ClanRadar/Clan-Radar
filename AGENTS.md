@@ -174,6 +174,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   to a phone's own location was written before there were permissions and never looked at again. Before you say who can see something, list
   every way it leaves Home Assistant (card, webhook replies, notifications, web page, other homes, forwarding) and test each one with a
   login that's limited. A new rule about who sees what needs a test per way out, not per screen.
+- **The logo changed, but the integration's own icon stayed the old green pin (up to 0.9.8.27 and 0.9.9b38).** The README got
+  the radar logo and nobody looked at `brand/`. *Check:* a new logo or name also goes into `brand/icon.png` and `brand/icon@2x.png`,
+  in both branches. Look through `images/`, both videos and `page.py` for the old one too.
 
 ## What this is
 
@@ -274,6 +277,12 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-30: 0.9.8.28, from main: **the icon is the radar logo** (`brand/icon.png` 256 px, `brand/icon@2x.png` 512 px), no longer the green pin. It's the
+  radar from the logo on its dark square, same colors, with thicker lines and slightly bigger dots so it's clear at 24 to 64 px. Home
+  Assistant reads the `brand` folder since 2026.3. Alerts on main carry no icon (only the beta serves it).
+  The setup pages (`page.py`), `images/screens/join.jpg`, `images/setup.jpg`, `images/findmy.jpg` and both demo videos still show a
+  pin. Test: `tests/test_release_ui.py`.
 
 - 2026-12-30: 0.9.8.27, from main: #238, **Short walks**, a setting each login has for itself (`PREF.shortWalks`, off by default, saved like the
   others with `frontend/set_user_data`). `detectTrips` is unchanged, and with the setting off nothing else runs. With it on `_tripsOf` hands
