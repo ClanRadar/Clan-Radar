@@ -36,7 +36,7 @@ async def _post(fl, mid, body, ua=IOS):
 
 
 def _point(ago=0):
-    return {"_type": "location", "lat": 41.1, "lon": -82.1, "tst": int(time.time()) - ago, "acc": 5}
+    return {"_type": "location", "lat": 41.1, "lon": -102.1, "tst": int(time.time()) - ago, "acc": 5}
 
 
 def _people(reply):
@@ -73,7 +73,7 @@ async def home(hass, hass_admin_user):
     _set_person(hass, "kid", kid)
     now = int(time.time())
     for i, mid in enumerate(sorted(EVERYONE)):
-        fl.last[mid] = {"tst": now - 60, "lat": 41.0 + i, "lon": -82.0, "acc": 5, "vel": 0, "batt": 50}
+        fl.last[mid] = {"tst": now - 60, "lat": 41.0 + i, "lon": -102.0, "acc": 5, "vel": 0, "batt": 50}
     return fl, kid
 
 
@@ -264,7 +264,7 @@ async def test_the_login_is_remembered_over_a_restart(hass, home, hass_storage):
     assert fl.members["kid"]["logins"] == [kid.id]
     now = int(time.time())
     for mid in EVERYONE:
-        fl.last[mid] = {"tst": now, "lat": 41.0, "lon": -82.0}
+        fl.last[mid] = {"tst": now, "lat": 41.0, "lon": -102.0}
     assert await _gets(fl, "kid") == {"mom"}
 
 
@@ -339,5 +339,5 @@ async def test_people_from_another_home_never_come_along(hass, hass_client_no_au
     cid = await fl.clans.async_create(mom, "Cousins", None)
     client, _lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, mom)
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann"}]) == 200
-    fl.last["mom"] = {"tst": int(time.time()), "lat": 41.0, "lon": -82.0}
+    fl.last["mom"] = {"tst": int(time.time()), "lat": 41.0, "lon": -102.0}
     assert await _gets(fl, "kid") == {"mom"} and await _gets(fl, "grandpa") == {"kid", "mom"}

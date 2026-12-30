@@ -87,12 +87,12 @@ class FindMyRefusesToken:
 async def test_find_my_refusing_the_token_uses_the_kept_password(hass, apple, monkeypatch, kept, state):  # noqa: F811
     fl = await _setup(hass)
     f = await _connected(fl)
-    fl.findmy._api["alexa"] = "token-session"
+    fl.findmy._api["clara"] = "token-session"
     side = FindMyRefusesToken(kept)
     monkeypatch.setattr(fm, "resume", side.resume)
     monkeypatch.setattr(fm, "sign_in_with_kept_password", side.sign_in_with_kept_password)
     monkeypatch.setattr(fm, "locate", side.locate(apple.point))
-    await fl.findmy._check("alexa", True)
+    await fl.findmy._check("clara", True)
     assert f["state"] == state
     assert side.signed_in_with_password == (1 if kept else 0)
 
@@ -101,17 +101,17 @@ async def test_retry_only_says_working_again_when_find_my_answers(hass, apple, m
     fl = await _setup(hass)
     f = await _connected(fl)
     f["state"] = "reauth"
-    fl.findmy._api.pop("alexa", None)
+    fl.findmy._api.pop("clara", None)
     side = FindMyRefusesToken(kept=False)
     monkeypatch.setattr(fm, "resume", side.resume)
     monkeypatch.setattr(fm, "sign_in_with_kept_password", side.sign_in_with_kept_password)
     monkeypatch.setattr(fm, "locate", side.locate(apple.point))
-    fl.findmy._next["alexa"] = 0
+    fl.findmy._next["clara"] = 0
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert f["state"] == "reauth"   # the token validated, but Find My still refuses it: not working again
     side.kept = True
-    fl.findmy._next["alexa"] = 0
+    fl.findmy._next["clara"] = 0
     fl.findmy.tick(time.time())
     await hass.async_block_till_done()
     assert f["state"] == "ok"

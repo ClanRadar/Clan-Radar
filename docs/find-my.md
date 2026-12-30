@@ -42,7 +42,7 @@ minute while they move, every 5 minutes when they're out, and every 15 at home. 
 If Find My shows they've gone somewhere (more than 300 m from where OwnTracks last saw them), OwnTracks was closed,
 not just sitting still. Clan Radar then sends a reminder:
 - to **them**, if they have the Home Assistant app: "Clan Radar isn't running. Tap to open OwnTracks."
-- otherwise to the **parents** (everyone on the map who isn't a kid and has the Home Assistant app): "Alexa's
+- otherwise to the **parents** (everyone on the map who isn't a kid and has the Home Assistant app): "Clara's
   OwnTracks stopped at 2:15 PM. Ask them to open OwnTracks."
 
 At most one reminder every 3 hours, none between 10 PM and 7 AM. As soon as OwnTracks reports again, it takes over.

@@ -35,7 +35,7 @@ services:
     volumes:
       - ./valhalla:/custom_files
     environment:
-      tile_urls: "https://download.geofabrik.de/north-america/us/ohio-latest.osm.pbf"
+      tile_urls: "https://download.geofabrik.de/north-america/us/nebraska-latest.osm.pbf"
       build_elevation: "False"
 ```
 

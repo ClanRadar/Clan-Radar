@@ -232,7 +232,7 @@ async def test_more_updates_at_home_is_for_this_home_only(hass, hass_ws_client, 
     cid = await fl.clans.async_create(mom, "Cousins", None)
     client, _lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, mom)
     now = int(time.time())
-    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 10, "lat": 41.0, "lon": -82.0}]}]) == 200
+    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 10, "lat": 41.0, "lon": -102.0}]}]) == 200
     ann = _pid(path, ANN)
     assert ann in fl.clans.people
     mws = await _ws(hass, hass_ws_client, mom)
@@ -243,7 +243,7 @@ async def test_more_updates_at_home_is_for_this_home_only(hass, hass_ws_client, 
     # The battery level a parked phone's hello brings goes to the clan's other homes too, though its place is as old as it was.
     await hass.async_add_executor_job(fl.db.delete_member, "mom")  # the tests share one points file
     fl.last.pop("mom", None)
-    old = {"_type": "location", "lat": 41.0, "lon": -82.0, "acc": 12, "tst": now - 7200, "batt": 90, "bs": 1}
+    old = {"_type": "location", "lat": 41.0, "lon": -102.0, "acc": 12, "tst": now - 7200, "batt": 90, "bs": 1}
     assert await fl._add_point("mom", {**old, "t": "u"})
     assert await fl._add_point("mom", {**old, "t": "p", "batt": 55, "bs": 2, "created_at": now})
     me = next(p for p in fl.clans._my_doc(cid, fl.clans.clans[cid])["people"] if p["name"] == "Mom")
@@ -256,7 +256,7 @@ async def test_walks_and_rides_go_by_the_role(hass, hass_ws_client, hass_client_
     cid = await fl.clans.async_create(mom, "Cousins", None)
     client, _lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, mom)
     now = int(time.time())
-    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 10, "lat": 41.0, "lon": -82.0}]}]) == 200
+    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 10, "lat": 41.0, "lon": -102.0}]}]) == 200
     ann = _pid(path, ANN)
     mws, dws, kws = [await _ws(hass, hass_ws_client, u) for u in (mom, dad, kid)]
 
@@ -287,7 +287,7 @@ async def test_notes_about_a_quiet_phone_stay_in_this_home(hass, hass_ws_client,
     client, _lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, mom)
     now = int(time.time())
     # Their phone has been quiet for a day: that's for their own home to see to.
-    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 86400, "lat": 41.0, "lon": -82.0}]}]) == 200
+    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": now - 86400, "lat": 41.0, "lon": -102.0}]}]) == 200
     ann = _pid(path, ANN)
     mws = await _ws(hass, hass_ws_client, mom)
     r = (await _call(mws, type="clan_radar/members"))["result"]
@@ -300,7 +300,7 @@ async def test_notes_about_a_quiet_phone_stay_in_this_home(hass, hass_ws_client,
 
 async def test_days_off_and_one_time_alerts_go_by_the_role(hass, hass_ws_client, home):
     fl, mom, dad, _kid, _sent = home
-    hass.states.async_set("zone.school", "0", {"friendly_name": "School", "latitude": 40.1, "longitude": -80.1, "radius": 100})
+    hass.states.async_set("zone.school", "0", {"friendly_name": "School", "latitude": 40.1, "longitude": -100.1, "radius": 100})
     mws, dws = await _ws(hass, hass_ws_client, mom), await _ws(hass, hass_ws_client, dad)
     off = {"type": "clan_radar/days_off/set", "zone": "zone.school", "name": "Break", "start": "2027-03-08", "end": "2027-03-12"}
     once = {"type": "clan_radar/one_time/set", "people": ["person.kid"], "alert": "arrive", "zone": "zone.school",

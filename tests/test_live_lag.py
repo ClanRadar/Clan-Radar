@@ -17,7 +17,7 @@ def _late(fl, behind_s: float, kmh: float, heard_s: float = 1, mode: int = MODE_
     now = time.time()
     fl.members["sam"]["mode"] = mode
     fl._pending.pop("sam", None)
-    fl.last["sam"] = {"tst": int(now - behind_s), "received": int(now - heard_s), "lat": 41.4, "lon": -82.2, "vel": kmh}
+    fl.last["sam"] = {"tst": int(now - behind_s), "received": int(now - heard_s), "lat": 41.4, "lon": -102.2, "vel": kmh}
     return now
 
 

@@ -14,7 +14,7 @@ from tests.test_findmy_renew import Exc, fake_service
 
 
 def test_password_is_encrypted_and_private(tmp_path):
-    base, folder = tmp_path, tmp_path / "jake"
+    base, folder = tmp_path, tmp_path / "theo"
     folder.mkdir()
     fm.keep_password(str(base), str(folder), APPLE_PW)
     raw = (folder / fm.KEEP_FILE).read_bytes()
@@ -57,7 +57,7 @@ def _code_err(code):
 def test_token_refused_signs_back_in_with_kept_password(monkeypatch, tmp_path):
     svc = _relogin_service()
     monkeypatch.setattr(fm, "_lib", lambda: (svc, Exc))
-    folder = tmp_path / "jake"; folder.mkdir()
+    folder = tmp_path / "theo"; folder.mkdir()
     fm.keep_password(str(tmp_path), str(folder), APPLE_PW)
     api = fm.resume("j@icloud.com", str(folder), str(tmp_path))
     assert api is not None and svc.passwords == [None, APPLE_PW]
@@ -75,7 +75,7 @@ def test_no_kept_password_still_needs_sign_in(monkeypatch, tmp_path):
 def test_changed_password_is_forgotten(monkeypatch, tmp_path):
     svc = _relogin_service(password_ok=False, code=401)
     monkeypatch.setattr(fm, "_lib", lambda: (svc, Exc))
-    folder = tmp_path / "jake"; folder.mkdir()
+    folder = tmp_path / "theo"; folder.mkdir()
     fm.keep_password(str(tmp_path), str(folder), "old password")
     with pytest.raises(fm.SignInNeeded):
         fm.resume("j@icloud.com", str(folder), str(tmp_path))
@@ -85,7 +85,7 @@ def test_changed_password_is_forgotten(monkeypatch, tmp_path):
 def test_trust_ran_out_keeps_password_but_asks_for_code(monkeypatch, tmp_path):
     svc = _relogin_service(needs_code=True)
     monkeypatch.setattr(fm, "_lib", lambda: (svc, Exc))
-    folder = tmp_path / "jake"; folder.mkdir()
+    folder = tmp_path / "theo"; folder.mkdir()
     fm.keep_password(str(tmp_path), str(folder), APPLE_PW)
     with pytest.raises(fm.SignInNeeded):
         fm.resume("j@icloud.com", str(folder), str(tmp_path))
@@ -95,14 +95,14 @@ def test_trust_ran_out_keeps_password_but_asks_for_code(monkeypatch, tmp_path):
 @pytest.mark.parametrize("keep", [True, False])
 async def test_setup_page_keeps_only_when_ticked(hass, apple, keep):  # noqa: F811
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    _link, post, _page = await _sign_up(fl, "alexa")
-    await post(step="signin", apple_id="alexa@icloud.com", password=APPLE_PW, keep=keep)
+    await fl.async_add_member("Clara")
+    _link, post, _page = await _sign_up(fl, "clara")
+    await post(step="signin", apple_id="clara@icloud.com", password=APPLE_PW, keep=keep)
     await post(step="code", code="123456")
     await post(step="pick", device="dev-iphone")
-    f = fl.members["alexa"]["findmy"]
+    f = fl.members["clara"]["findmy"]
     assert f["state"] == "ok" and f["kept"] is keep
-    folder = Path(fl.findmy.base) / "alexa"
+    folder = Path(fl.findmy.base) / "clara"
     assert fm.keeps_password(str(folder)) is keep
     # The password never lands in Family Locator's own saved data.
     assert APPLE_PW not in json.dumps(fl.data, default=str)
@@ -111,7 +111,7 @@ async def test_setup_page_keeps_only_when_ticked(hass, apple, keep):  # noqa: F8
 
 async def test_wrong_password_is_never_kept(hass, apple):  # noqa: F811
     fl = await _setup(hass)
-    await fl.async_add_member("Alexa")
-    _link, post, _page = await _sign_up(fl, "alexa")
-    await post(step="signin", apple_id="alexa@icloud.com", password="typo", keep=True)
+    await fl.async_add_member("Clara")
+    _link, post, _page = await _sign_up(fl, "clara")
+    await post(step="signin", apple_id="clara@icloud.com", password="typo", keep=True)
     assert not list(Path(fl.findmy.base).rglob(fm.KEEP_FILE))

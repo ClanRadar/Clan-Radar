@@ -42,8 +42,8 @@ async def test_drive_home_lookup(hass, monkeypatch, options, asked):
     fl = await _setup(hass, options)
     monkeypatch.setattr(hub, "async_get_clientsession", lambda _hass: Offline())
     m = await fl.async_add_member("Sam")
-    hass.states.async_set("zone.home", "0", {"latitude": 41.0, "longitude": -82.0, "radius": 100})
-    fl.last[m["id"]] = {"lat": 41.5, "lon": -82.5, "tst": int(time.time())}
+    hass.states.async_set("zone.home", "0", {"latitude": 41.0, "longitude": -102.0, "radius": 100})
+    fl.last[m["id"]] = {"lat": 41.5, "lon": -102.5, "tst": int(time.time())}
     fl._maybe_drive_home(m["id"], time.time())
     await hass.async_block_till_done()
     assert bool(calls) is asked
@@ -62,7 +62,7 @@ async def test_turning_it_on_and_off(hass, hass_ws_client, hass_read_only_access
     fl = await _setup(hass, {"retention_days": 30})
     assert fl.private_mode is False
     m = await fl.async_add_member("Sam")
-    fl.drive[m["id"]] = {"lat": 41.5, "lon": -82.5, "at": time.time(), "miles": 9, "minutes": 12}
+    fl.drive[m["id"]] = {"lat": 41.5, "lon": -102.5, "at": time.time(), "miles": 9, "minutes": 12}
     kid = await hass_ws_client(hass, hass_read_only_access_token)
     await kid.send_json_auto_id({"type": "clan_radar/settings/set", "private_mode": True})
     assert (await kid.receive_json())["success"] is False and fl.private_mode is False
@@ -103,7 +103,7 @@ async def test_turned_on_while_a_lookup_is_running(hass, monkeypatch):
     fl.skip_reload = True
     monkeypatch.setattr(hub, "async_get_clientsession", lambda _hass: Busy())
     m = await fl.async_add_member("Sam")
-    await fl._drive_home(m["id"], {"lat": 41.5, "lon": -82.5}, 41.0, -82.0)
+    await fl._drive_home(m["id"], {"lat": 41.5, "lon": -102.5}, 41.0, -102.0)
     assert len(calls) == 1  # the second service isn't tried
 
 
@@ -133,11 +133,11 @@ const tr = (s) => s;
 const mi = (a, b) => Math.hypot(a.lat - b.lat, a.lon - b.lon) * 69;
 """ + _between("  /* ---------- road snapping", "  /* ---------- alert rules") + """
 class C { _showForm() {} """ + search + """ }
-const pts = [{ t: 1e6, lat: 41, lon: -82 }, { t: 2e6, lat: 41.1, lon: -82.1 }];
+const pts = [{ t: 1e6, lat: 41, lon: -102 }, { t: 2e6, lat: 41.1, lon: -102.1 }];
 const c = new C(); c._form = { q: 'Maple Street' }; c._hass = { config: { country: 'US' } };
 const set = SET;
 if (set[0] !== null) setGeo(set[0], false, set[1], async () => { ws++; return { result: [] }; });
-const all = [snapTrip({ t0: 1e6, t1: 2e6, pts, to: pts[1], maxMph: 40 }), driveHome(41.1, -82.1, 41, -82), reverseGeo(41, -82), c._placeSearch()];
+const all = [snapTrip({ t0: 1e6, t1: 2e6, pts, to: pts[1], maxMph: 40 }), driveHome(41.1, -102.1, 41, -102), reverseGeo(41, -102), c._placeSearch()];
 Promise.race([Promise.allSettled(all), new Promise((r) => setTimeout(r, 6000))]).then(() => {
   console.log(JSON.stringify({ asked: [...new Set(asked)].sort(), ws })); process.exit(0);
 });

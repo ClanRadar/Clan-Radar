@@ -6,7 +6,7 @@ import math
 
 from custom_components.clan_radar import movement as mv
 
-LAT0, LON0, T0 = 41.43, -82.20, 1_800_000_000
+LAT0, LON0, T0 = 41.43, -102.20, 1_800_000_000
 
 
 class Route:

@@ -36,7 +36,7 @@ async def left(hass, tmp_path, hass_storage):
         db.execute("CREATE TABLE points (member TEXT NOT NULL, tst INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, acc REAL, "
                    "vel REAL, alt REAL, cog REAL, batt INTEGER, bs INTEGER, conn TEXT, trig TEXT, received INTEGER NOT NULL, "
                    "backfilled INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (member, tst))")
-        db.execute("INSERT INTO points (member, tst, lat, lon, acc, received) VALUES ('sam', ?, 41.5, -82.5, 5, ?)", (T, T))
+        db.execute("INSERT INTO points (member, tst, lat, lon, acc, received) VALUES ('sam', ?, 41.5, -102.5, 5, ?)", (T, T))
     (tmp_path / "automations.yaml").write_text(ALERT)
     hass_storage[f"{OLD_DOMAIN}.members"] = {"version": 1, "key": f"{OLD_DOMAIN}.members", "data": {"members": {
         "sam": {"id": "sam", "name": "Sam", "tid": "SA", "kid": False, "webhook_id": "samhook", "person": "person.sam"}},

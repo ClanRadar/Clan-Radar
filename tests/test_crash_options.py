@@ -26,7 +26,7 @@ async def _setup(hass: HomeAssistant, **options):
 
 
 async def _point(fl, mid, lat):
-    await fl._add_point(mid, {"tst": int(time.time()), "lat": lat, "lon": -82.2, "acc": 5, "vel": 60, "t": "u"})
+    await fl._add_point(mid, {"tst": int(time.time()), "lat": lat, "lon": -102.2, "acc": 5, "vel": 60, "t": "u"})
 
 
 async def test_crash_check_on_by_default(hass):
@@ -56,7 +56,7 @@ async def test_got_it_clears_the_alert_and_tells_the_family(hass):
     fl._companion = lambda m: (phones.get(m.get("id")), None, None, None)
     sent = []
     fl.safety._notify = lambda svc, title, msg, data: sent.append((svc, title, msg, data))
-    fl.safety.cases["dad"] = {"stage": "alerted", "t": time.time(), "lat": 41.4, "lon": -82.2,
+    fl.safety.cases["dad"] = {"stage": "alerted", "t": time.time(), "lat": 41.4, "lon": -102.2,
                               "from_mph": 45, "g": 0, "test": False}
 
     mom = await hass.auth.async_create_user("Mom")

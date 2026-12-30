@@ -29,7 +29,7 @@ def _status(value):
 
 
 def _loc(tst):
-    return {"_type": "location", "lat": 41.0, "lon": -82.0, "tst": tst}
+    return {"_type": "location", "lat": 41.0, "lon": -102.0, "tst": tst}
 
 
 @pytest.mark.parametrize("value", ["kCLAuthorizationStatusDenied", "kCLAuthorizationStatusRestricted", 1, 2])

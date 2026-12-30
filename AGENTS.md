@@ -151,8 +151,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   the fix, and the card's copy (`motionRun`) must give the same answers.
 - **People inside a house showed the house next door's number (0.9.8.10 and older).** The address was the closest Overture
   address point, and county points sit at the curb, so the next house's point was 12 m away and their own 14 m. The card also
-  kept each answer for an 11 m square (`toFixed(4)`), which can cover two houses. *Check:* test addresses with real map
-  data for the street, not made-up rows, and stand in every house on it (`tests/test_house_outline.py` uses a real street's shapes, moved and renamed). Never commit a real family's spot or address.
+  kept each answer for an 11 m square (`toFixed(4)`), which can cover two houses. *Check:* test addresses on a street laid
+  out like a real one (address points at the curb, houses set back) and stand in every house on it (`tests/test_house_outline.py`,
+  made-up shapes). Tests and docs use made-up people and made-up places only: never a real family's name, spot, street or address.
   Any change to how an address is picked also forgets what the card saved (`GEO` prefix) and re-downloads kept
   neighbourhoods (`AREA_VER`).
 - **After updating to 0.9.9b15, whoever had joined another home's clan with a link counted as having started it (found

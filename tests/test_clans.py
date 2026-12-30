@@ -55,7 +55,7 @@ def test_sealed_messages_need_the_key():
 
 def test_nothing_from_another_home_is_taken_as_it_comes():
     now = time.time()
-    good = {"tst": int(now), "lat": 41.4, "lon": -82.2, "acc": 8, "vel": 40, "batt": 80, "bs": 1, "conn": "m", "trig": "p"}
+    good = {"tst": int(now), "lat": 41.4, "lon": -102.2, "acc": 8, "vel": 40, "batt": 80, "bs": 1, "conn": "m", "trig": "p"}
     p = clan_wire.clean_point(good, now)
     assert p["lat"] == 41.4 and p["batt"] == 80 and p["backfilled"] == 0 and set(p) == set(clan_wire.POINT_FIELDS)
     assert clan_wire.clean_point({**good, "tst": True}, now) is None          # a bool isn't a time
@@ -270,8 +270,8 @@ async def test_another_home_joins_and_shares(hass, hass_ws_client, hass_client_n
     await fl.clans.async_add(kid, cid, "kid")   # waiting for a parent: not shared, doesn't see the other home
     client, lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
     now = int(time.time())
-    pts = [{"tst": now - 120 + i * 30, "lat": 41.0 + i * 0.001, "lon": -82.0, "acc": 10, "vel": 30, "batt": 77} for i in range(4)]
-    snap = {"status": "online", "motion": "drive", "place": "not_home", "pin": {"lat": 41.003, "lon": -82.0, "acc": 10}}
+    pts = [{"tst": now - 120 + i * 30, "lat": 41.0 + i * 0.001, "lon": -102.0, "acc": 10, "vel": 30, "batt": 77} for i in range(4)]
+    snap = {"status": "online", "motion": "drive", "place": "not_home", "pin": {"lat": 41.003, "lon": -102.0, "acc": 10}}
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "kid": False, "snap": snap, "points": pts}]) == 200
     await hass.async_block_till_done()
     pid = _pid(path, ANN)
@@ -312,10 +312,10 @@ async def test_another_home_joins_and_shares(hass, hass_ws_client, hass_client_n
     # What we send them: Dad, not the kid still waiting. Only points from after the link was made.
     fl.clans.clans[cid]["links"][lid]["at"] = now - 60
     fl.clans.clans[cid]["links"][lid]["sent"] = {}  # as if nothing had gone out yet
-    fl.last["dad"] = {"tst": now - 30, "lat": 41.4, "lon": -82.2, "acc": 9}
+    fl.last["dad"] = {"tst": now - 30, "lat": 41.4, "lon": -102.2, "acc": 9}
     await hass.async_add_executor_job(fl.db.add_many, "dad", [
-        {"tst": now - 600, "lat": 41.39, "lon": -82.2, "acc": 9, "received": now, "backfilled": 0},   # before the link: stays home
-        {"tst": now - 30, "lat": 41.4, "lon": -82.2, "acc": 9, "received": now, "backfilled": 0}])
+        {"tst": now - 600, "lat": 41.39, "lon": -102.2, "acc": 9, "received": now, "backfilled": 0},   # before the link: stays home
+        {"tst": now - 30, "lat": 41.4, "lon": -102.2, "acc": 9, "received": now, "backfilled": 0}])
     link = fl.clans.clans[cid]["links"][lid]
     await fl.clans._send_one(cid, fl.clans.clans[cid], lid, link)
     out = [m for _u, m in sent if m["t"] == "sync"][-1]
@@ -363,7 +363,7 @@ async def test_leaving_deletes_what_the_other_home_sent(hass, hass_client_no_aut
     cid = await fl.clans.async_create(dad, "Cousins", None)
     client, lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
     now = int(time.time())
-    pt = {"tst": now - 10, "lat": 41.0, "lon": -82.0}
+    pt = {"tst": now - 10, "lat": 41.0, "lon": -102.0}
     bob = "clan_" + "b2" * 6
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [pt]}, {"rid": bob, "name": "Bob", "points": [pt]}]) == 200
     ann, bobid = _pid(path, ANN), _pid(path, bob)
@@ -479,7 +479,7 @@ async def test_clans_come_back_after_a_restart(hass, hass_client_no_auth, home):
     fl, mom, dad, kid, sent = home
     cid = await fl.clans.async_create(dad, "Cousins", None)
     client, lid, path = await _link_other_home(hass, hass_client_no_auth, fl, cid, dad)
-    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": int(time.time()), "lat": 41.0, "lon": -82.0}]}]) == 200
+    assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "points": [{"tst": int(time.time()), "lat": 41.0, "lon": -102.0}]}]) == 200
     await fl.async_save()
     entry = fl.entry
     assert await hass.config_entries.async_reload(entry.entry_id)
@@ -559,9 +559,9 @@ async def test_someone_new_brings_where_they_are_now(hass, home):
     fl, mom, dad, kid, sent = home
     now = int(time.time())
     await hass.async_add_executor_job(fl.db.add_many, "dad", [
-        {"tst": now - 900, "lat": 41.39, "lon": -82.2, "acc": 9, "batt": 50, "received": now, "backfilled": 0},
-        {"tst": now - 600, "lat": 41.40, "lon": -82.2, "acc": 9, "batt": 55, "received": now, "backfilled": 0}])
-    fl.last["dad"] = {"tst": now - 600, "lat": 41.40, "lon": -82.2, "acc": 9, "batt": 55}
+        {"tst": now - 900, "lat": 41.39, "lon": -102.2, "acc": 9, "batt": 50, "received": now, "backfilled": 0},
+        {"tst": now - 600, "lat": 41.40, "lon": -102.2, "acc": 9, "batt": 55, "received": now, "backfilled": 0}])
+    fl.last["dad"] = {"tst": now - 600, "lat": 41.40, "lon": -102.2, "acc": 9, "batt": 55}
     cid = await fl.clans.async_create(dad, "Cousins")
     c = fl.clans.clans[cid]
     c["links"]["L1"] = {"hook": "c" * 48, "url": "https://home-b.example/x", "key": KEY, "at": now, "seq_out": 0, "seq_in": 0,
@@ -582,8 +582,8 @@ async def test_a_spot_saved_just_after_the_first_message_still_goes(hass, home):
                         "sent": {}, "sigs": {}, "next": 0, "fail": 0}
     await fl.clans._send_one(cid, c, "L1", c["links"]["L1"])
     assert sent[-1][1]["points"] == []
-    await hass.async_add_executor_job(fl.db.add, "dad", {"tst": now - 120, "lat": 41.4, "lon": -82.2, "acc": 9, "batt": 61, "received": now, "backfilled": 0})
-    fl.last["dad"] = {"tst": now - 120, "lat": 41.4, "lon": -82.2, "acc": 9, "batt": 61}
+    await hass.async_add_executor_job(fl.db.add, "dad", {"tst": now - 120, "lat": 41.4, "lon": -102.2, "acc": 9, "batt": 61, "received": now, "backfilled": 0})
+    fl.last["dad"] = {"tst": now - 120, "lat": 41.4, "lon": -102.2, "acc": 9, "batt": 61}
     c["links"]["L1"]["ok_at"] = 0  # due again
     await fl.clans._send_one(cid, c, "L1", c["links"]["L1"])
     assert [q["batt"] for q in sent[-1][1]["points"][0]["points"]] == [61]
@@ -626,7 +626,7 @@ async def test_newest_reading_is_there_before_the_history_is_saved(hass, hass_cl
 
     fl.db.add_many = spy
     assert await _sync(client, path, 1, [{"rid": ANN, "name": "Ann", "snap": {"place": "home"},
-                                          "points": [{"tst": int(time.time()) - 5, "lat": 41.0, "lon": -82.0, "batt": 64}]}]) == 200
+                                          "points": [{"tst": int(time.time()) - 5, "lat": 41.0, "lon": -102.0, "batt": 64}]}]) == 200
     assert seen_at_write == [64]
 
 

@@ -7,7 +7,7 @@ from tests.test_access import _call, _client, family  # noqa: F401  (fixture)
 
 async def test_admin_adds_and_removes_tags(hass, hass_ws_client, hass_admin_user, family):  # noqa: F811
     fl, kid = family
-    hass.states.async_set("device_tracker.tile_keys", "not_home", {"latitude": 41.0, "longitude": -82.0})
+    hass.states.async_set("device_tracker.tile_keys", "not_home", {"latitude": 41.0, "longitude": -102.0})
     ws = await _client(hass, hass_ws_client, hass_admin_user)
     r = await _call(ws, type="clan_radar/things/set", things=[
         {"entity_id": "device_tracker.tile_keys", "name": " Car keys ", "kind": "keys"},
