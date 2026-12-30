@@ -1,0 +1,1888 @@
+{
+ "about": "Messages in a circle and what must be read from them. Used by the integration's tests and the app's. Keep both copies the same.",
+ "now": 1765800000,
+ "home": [
+  {
+   "what": "someone with a place",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": "online",
+       "place": "home",
+       "charging": true
+      },
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       }
+      ]
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": "online",
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "home",
+       "charging": true,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "what": "two people, one a child",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "pts": []
+     },
+     {
+      "id": "clan_222222222222",
+      "name": "Tim",
+      "kid": true
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_222222222222",
+      "name": "Tim",
+      "kid": true,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "nobody: this home left",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": []
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": []
+   }
+  },
+  {
+   "what": "points out of order are put in order",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       {
+        "tst": 1765799910,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       }
+      ]
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": [
+       {
+        "tst": 1765799910,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "what": "a point with only a time and a place",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4
+       }
+      ]
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": null,
+        "vel": null,
+        "alt": null,
+        "cog": null,
+        "batt": null,
+        "bs": null,
+        "conn": null,
+        "trig": null,
+        "backfilled": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "what": "points that can't be true are left out",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 91,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -181,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       {
+        "tst": 1765800601,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       {
+        "tst": 1765799999.5,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       {
+        "tst": 1765799940,
+        "lat": "41",
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       {
+        "tst": 1765799940,
+        "lat": true,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       {
+        "tst": 5,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       },
+       null,
+       "x",
+       []
+      ]
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "a value that can't be true is left out, the point stays",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": -1,
+        "vel": 5000,
+        "alt": 99999,
+        "cog": 361,
+        "batt": 101,
+        "bs": 9,
+        "conn": "x",
+        "trig": "a b",
+        "backfilled": 7
+       }
+      ]
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": null,
+        "vel": null,
+        "alt": null,
+        "cog": null,
+        "batt": null,
+        "bs": null,
+        "conn": null,
+        "trig": null,
+        "backfilled": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "what": "a battery that isn't a whole number",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66.5,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       }
+      ]
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": null,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 0
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "what": "a point filled in later",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": true
+       }
+      ]
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": [
+       {
+        "tst": 1765799940,
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 9,
+        "vel": 0,
+        "alt": 180,
+        "cog": 90,
+        "batt": 66,
+        "bs": 1,
+        "conn": "w",
+        "trig": "p",
+        "backfilled": 1
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "what": "a state nobody knows",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "snap": {
+       "status": "flying",
+       "motion": "swim",
+       "quiet": "loud",
+       "charging": "yes",
+       "since": 1765799999.5,
+       "place": "  "
+      }
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "everything a state can hold",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "snap": {
+       "status": "phone_dead",
+       "motion": "stop",
+       "quiet": "phone_dead",
+       "since": 1765799700,
+       "place": "Lake house",
+       "charging": false,
+       "drive_home_miles": 12.34,
+       "drive_home_minutes": 21,
+       "pin": {
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 12
+       }
+      }
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": "phone_dead",
+       "motion": "stop",
+       "quiet": "phone_dead",
+       "since": 1765799700,
+       "place": "Lake house",
+       "charging": false,
+       "drive_home_miles": 12.3,
+       "drive_home_minutes": 21,
+       "pin": {
+        "lat": 41.6,
+        "lon": -82.4,
+        "acc": 12
+       }
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "a pin that can't be true",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "snap": {
+       "pin": {
+        "lat": 95,
+        "lon": 0
+       }
+      }
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "a long name is cut, and hidden characters go",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "‮ B\u0000ea éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea éééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "no name, or no proper id: left out",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": " "
+     },
+     {
+      "id": "dad",
+      "name": "Dad"
+     },
+     {
+      "name": "No id"
+     },
+     {
+      "id": "clan_222222222222"
+     },
+     "x",
+     null
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": []
+   }
+  },
+  {
+   "what": "the same id twice: the first counts",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea"
+     },
+     {
+      "id": "clan_111111111111",
+      "name": "Other"
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "more than 30 people: the first 30",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_000000000000",
+      "name": "P0"
+     },
+     {
+      "id": "clan_000000000001",
+      "name": "P1"
+     },
+     {
+      "id": "clan_000000000002",
+      "name": "P2"
+     },
+     {
+      "id": "clan_000000000003",
+      "name": "P3"
+     },
+     {
+      "id": "clan_000000000004",
+      "name": "P4"
+     },
+     {
+      "id": "clan_000000000005",
+      "name": "P5"
+     },
+     {
+      "id": "clan_000000000006",
+      "name": "P6"
+     },
+     {
+      "id": "clan_000000000007",
+      "name": "P7"
+     },
+     {
+      "id": "clan_000000000008",
+      "name": "P8"
+     },
+     {
+      "id": "clan_000000000009",
+      "name": "P9"
+     },
+     {
+      "id": "clan_00000000000a",
+      "name": "P10"
+     },
+     {
+      "id": "clan_00000000000b",
+      "name": "P11"
+     },
+     {
+      "id": "clan_00000000000c",
+      "name": "P12"
+     },
+     {
+      "id": "clan_00000000000d",
+      "name": "P13"
+     },
+     {
+      "id": "clan_00000000000e",
+      "name": "P14"
+     },
+     {
+      "id": "clan_00000000000f",
+      "name": "P15"
+     },
+     {
+      "id": "clan_000000000010",
+      "name": "P16"
+     },
+     {
+      "id": "clan_000000000011",
+      "name": "P17"
+     },
+     {
+      "id": "clan_000000000012",
+      "name": "P18"
+     },
+     {
+      "id": "clan_000000000013",
+      "name": "P19"
+     },
+     {
+      "id": "clan_000000000014",
+      "name": "P20"
+     },
+     {
+      "id": "clan_000000000015",
+      "name": "P21"
+     },
+     {
+      "id": "clan_000000000016",
+      "name": "P22"
+     },
+     {
+      "id": "clan_000000000017",
+      "name": "P23"
+     },
+     {
+      "id": "clan_000000000018",
+      "name": "P24"
+     },
+     {
+      "id": "clan_000000000019",
+      "name": "P25"
+     },
+     {
+      "id": "clan_00000000001a",
+      "name": "P26"
+     },
+     {
+      "id": "clan_00000000001b",
+      "name": "P27"
+     },
+     {
+      "id": "clan_00000000001c",
+      "name": "P28"
+     },
+     {
+      "id": "clan_00000000001d",
+      "name": "P29"
+     },
+     {
+      "id": "clan_00000000001e",
+      "name": "P30"
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_000000000000",
+      "name": "P0",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000001",
+      "name": "P1",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000002",
+      "name": "P2",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000003",
+      "name": "P3",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000004",
+      "name": "P4",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000005",
+      "name": "P5",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000006",
+      "name": "P6",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000007",
+      "name": "P7",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000008",
+      "name": "P8",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000009",
+      "name": "P9",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000000a",
+      "name": "P10",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000000b",
+      "name": "P11",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000000c",
+      "name": "P12",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000000d",
+      "name": "P13",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000000e",
+      "name": "P14",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000000f",
+      "name": "P15",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000010",
+      "name": "P16",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000011",
+      "name": "P17",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000012",
+      "name": "P18",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000013",
+      "name": "P19",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000014",
+      "name": "P20",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000015",
+      "name": "P21",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000016",
+      "name": "P22",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000017",
+      "name": "P23",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000018",
+      "name": "P24",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_000000000019",
+      "name": "P25",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000001a",
+      "name": "P26",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000001b",
+      "name": "P27",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000001c",
+      "name": "P28",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     },
+     {
+      "rid": "clan_00000000001d",
+      "name": "P29",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "kid that isn't yes or no",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea",
+      "kid": "yes"
+     }
+    ]
+   },
+   "read": {
+    "name": "The Lakes",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "a home without a name",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": null,
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea"
+     }
+    ]
+   },
+   "read": {
+    "name": "",
+    "people": [
+     {
+      "rid": "clan_111111111111",
+      "name": "Bea",
+      "kid": false,
+      "snap": {
+       "status": null,
+       "motion": null,
+       "quiet": null,
+       "since": null,
+       "place": "not_home",
+       "charging": null,
+       "drive_home_miles": null,
+       "drive_home_minutes": null,
+       "pin": null
+      },
+      "pts": []
+     }
+    ]
+   }
+  },
+  {
+   "what": "a newer version of this message",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 2,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea"
+     }
+    ]
+   },
+   "read": null
+  },
+  {
+   "what": "no list of people",
+   "kind": "ha",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "x"
+   },
+   "read": null
+  },
+  {
+   "what": "not a message",
+   "kind": "ha",
+   "message": "home",
+   "read": null
+  },
+  {
+   "what": "a phone can't speak for a home",
+   "kind": "phone",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "name": "The Lakes",
+    "people": [
+     {
+      "id": "clan_111111111111",
+      "name": "Bea"
+     }
+    ]
+   },
+   "read": null
+  }
+ ],
+ "loc": [
+  {
+   "what": "a place",
+   "kind": "phone",
+   "message": {
+    "t": "loc",
+    "pts": [
+     {
+      "tst": 1765799940,
+      "lat": 41.6,
+      "lon": -82.4,
+      "acc": 9,
+      "vel": 0,
+      "alt": 180,
+      "cog": 90,
+      "batt": 66,
+      "bs": 1,
+      "conn": "w",
+      "trig": "p",
+      "backfilled": 0
+     }
+    ]
+   },
+   "read": [
+    {
+     "tst": 1765799940,
+     "lat": 41.6,
+     "lon": -82.4,
+     "acc": 9,
+     "vel": 0,
+     "alt": 180,
+     "cog": 90,
+     "batt": 66,
+     "bs": 1,
+     "conn": "w",
+     "trig": "p",
+     "backfilled": 0
+    }
+   ]
+  },
+  {
+   "what": "two, put in order",
+   "kind": "phone",
+   "message": {
+    "t": "loc",
+    "pts": [
+     {
+      "tst": 1765799940,
+      "lat": 41.6,
+      "lon": -82.4,
+      "acc": 9,
+      "vel": 0,
+      "alt": 180,
+      "cog": 90,
+      "batt": 66,
+      "bs": 1,
+      "conn": "w",
+      "trig": "p",
+      "backfilled": 0
+     },
+     {
+      "tst": 1765799910,
+      "lat": 41.6,
+      "lon": -82.4,
+      "acc": 9,
+      "vel": 0,
+      "alt": 180,
+      "cog": 90,
+      "batt": 66,
+      "bs": 1,
+      "conn": "w",
+      "trig": "p",
+      "backfilled": 0
+     }
+    ]
+   },
+   "read": [
+    {
+     "tst": 1765799910,
+     "lat": 41.6,
+     "lon": -82.4,
+     "acc": 9,
+     "vel": 0,
+     "alt": 180,
+     "cog": 90,
+     "batt": 66,
+     "bs": 1,
+     "conn": "w",
+     "trig": "p",
+     "backfilled": 0
+    },
+    {
+     "tst": 1765799940,
+     "lat": 41.6,
+     "lon": -82.4,
+     "acc": 9,
+     "vel": 0,
+     "alt": 180,
+     "cog": 90,
+     "batt": 66,
+     "bs": 1,
+     "conn": "w",
+     "trig": "p",
+     "backfilled": 0
+    }
+   ]
+  },
+  {
+   "what": "nothing in it",
+   "kind": "phone",
+   "message": {
+    "t": "loc"
+   },
+   "read": []
+  },
+  {
+   "what": "what can't be true is left out",
+   "kind": "phone",
+   "message": {
+    "t": "loc",
+    "pts": [
+     {
+      "tst": 1765799940,
+      "lat": -91,
+      "lon": -82.4,
+      "acc": 9,
+      "vel": 0,
+      "alt": 180,
+      "cog": 90,
+      "batt": 66,
+      "bs": 1,
+      "conn": "w",
+      "trig": "p",
+      "backfilled": 0
+     },
+     {
+      "tst": 1765799940,
+      "lat": 41.6,
+      "lon": -82.4,
+      "acc": 9,
+      "vel": 0,
+      "alt": 180,
+      "cog": 90,
+      "batt": 66,
+      "bs": 1,
+      "conn": "w",
+      "trig": "p",
+      "backfilled": 0
+     }
+    ]
+   },
+   "read": [
+    {
+     "tst": 1765799940,
+     "lat": 41.6,
+     "lon": -82.4,
+     "acc": 9,
+     "vel": 0,
+     "alt": 180,
+     "cog": 90,
+     "batt": 66,
+     "bs": 1,
+     "conn": "w",
+     "trig": "p",
+     "backfilled": 0
+    }
+   ]
+  },
+  {
+   "what": "another kind of message",
+   "kind": "phone",
+   "message": {
+    "t": "home",
+    "v": 1,
+    "people": []
+   },
+   "read": null
+  },
+  {
+   "what": "not a message",
+   "kind": "phone",
+   "message": 7,
+   "read": null
+  },
+  {
+   "what": "a home can't move an account",
+   "kind": "ha",
+   "message": {
+    "t": "loc",
+    "pts": [
+     {
+      "tst": 1765799940,
+      "lat": 41.6,
+      "lon": -82.4,
+      "acc": 9,
+      "vel": 0,
+      "alt": 180,
+      "cog": 90,
+      "batt": 66,
+      "bs": 1,
+      "conn": "w",
+      "trig": "p",
+      "backfilled": 0
+     }
+    ]
+   },
+   "read": null
+  }
+ ]
+}

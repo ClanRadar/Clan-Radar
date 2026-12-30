@@ -383,7 +383,9 @@ def _history_ok(fl, connection, msg, may: str = "can_history") -> bool:
 
 
 CLAN_ACTIONS = ("create", "rename", "add", "approve", "remove", "remove_remote", "end_link", "delete", "invite",
-                "cancel_invites", "join", "home_name")
+                "cancel_invites", "join", "home_name", "app_on", "app_off", "app_invite", "app_cancel",
+                "app_remove", "app_trips", "cloud_link_start", "cloud_link_poll", "cloud_link_confirm",
+                "cloud_link_cancel", "cloud_link_remove", "cloud_share", "cloud_sync")
 _ID = vol.All(str, vol.Length(min=1, max=80))
 
 
@@ -393,6 +395,9 @@ _ID = vol.All(str, vol.Length(min=1, max=80))
     vol.Optional("clan"): _ID,
     vol.Optional("member"): vol.Any(_ID, None),
     vol.Optional("person"): _ID,
+    vol.Optional("account"): vol.All(str, vol.Length(min=1, max=200)),
+    vol.Optional("members"): vol.All(list, [vol.All(str, vol.Length(min=1, max=80))]),
+    vol.Optional("allowed"): bool,
     vol.Optional("link"): vol.All(str, vol.Length(min=1, max=1000)),
     vol.Optional("name"): vol.All(str, vol.Length(min=0, max=200)),
 })
@@ -436,6 +441,42 @@ async def ws_clans(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None
             result = {"clan": await c.async_join(user, need("link"), msg.get("member"))}
         elif act == "home_name":
             await c.async_home_name(user, msg.get("name", ""))
+        elif act.startswith("app_"):
+            app = getattr(fl, "app_clans", None)
+            if app is None:
+                raise Refused("app_off")
+            if act == "app_on":
+                await app.async_turn_on(user, need("clan"))
+            elif act == "app_off":
+                await app.async_turn_off(user, msg.get("clan", ""))
+            elif act == "app_invite":
+                result = await app.async_app_invite(user, need("clan"))
+            elif act == "app_cancel":
+                await app.async_app_cancel(user, need("clan"))
+            elif act == "app_remove":
+                await app.async_app_remove(user, need("clan"), need("account"))
+            elif act == "app_trips":
+                if "allowed" not in msg:
+                    raise Refused("missing")
+                await app.async_app_trips(user, need("clan"), need("account"), bool(msg["allowed"]))
+        elif act.startswith("cloud_"):
+            cloud = getattr(fl, "cloud_clans", None)
+            if cloud is None:
+                raise Refused("app_off")
+            if act == "cloud_link_start":
+                result = await cloud.async_link_start(user)
+            elif act == "cloud_link_poll":
+                result = await cloud.async_link_poll(user)
+            elif act == "cloud_link_confirm":
+                await cloud.async_link_confirm(user)
+            elif act == "cloud_link_cancel":
+                await cloud.async_link_cancel(user)
+            elif act == "cloud_link_remove":
+                await cloud.async_link_remove(user)
+            elif act == "cloud_share":
+                await cloud.async_share(user, need("clan"), msg.get("members") if "members" in msg else [])
+            elif act == "cloud_sync":
+                await cloud.async_sync(user)
     except Refused as err:
         return connection.send_error(msg["id"], err.code, err.code)
     connection.send_result(msg["id"], {"ok": True, **(result or {}), **c.card_info(user)})

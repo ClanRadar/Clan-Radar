@@ -36,6 +36,8 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/clan_radar_static/clan-radar.js"
 CARD_VERSION = "2.30.33"
+# The app's OAuth client ID page: names the app's return address (clanradar://auth) for Home Assistant sign-in.
+APP_CLIENT_ID_URL = "/clan_radar_static/app-client-id.html"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -52,6 +54,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         StaticPathConfig("/clan_radar_static/maplibre-gl.css", str(FRONTEND / "maplibre-gl.css"), True),
         # Card translations, asked for with the card version in the URL.
         StaticPathConfig("/clan_radar_static/i18n", str(FRONTEND / "i18n"), True),
+        StaticPathConfig(APP_CLIENT_ID_URL, str(FRONTEND / "app-client-id.html"), False),
     ])
     await hass.async_add_executor_job(i18n.load_all)
     i18n.set_default(hass.config.language)

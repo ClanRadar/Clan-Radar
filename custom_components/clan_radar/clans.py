@@ -360,8 +360,45 @@ class Clans:
             "home_name_ha": (clan_wire.clean_name(self.hass.config.location_name) or "") if admin else None,
             # Whom this login may put in a clan: an admin or an adult anyone in the home, a kid only themselves.
             "clan_pick": [{"id": mid, "name": m["name"]} for mid, m in self.fl.members.items() if admin or adult or mid in own],
-            "clan_states": [self._state(pid, p) for pid, p in self.people.items() if self.can_view(user, pid)],
+            "clan_states": [self._state(pid, p) for pid, p in self.people.items() if self.can_view(user, pid)] + self._app_states(user) + self._cloud_states(user),
+            # App sharing controls are for admins only; invite links stay out of other logins.
+            "app": self.fl.app_clans.card_info(user) if admin and getattr(self.fl, "app_clans", None) else None,
+            "cloud": self.fl.cloud_clans.card_info(user) if getattr(self.fl, "cloud_clans", None) else None,
         }
+
+    def _cloud_states(self, user: User | None) -> list[dict[str, Any]]:
+        """App people and other-home people from linked app clans, as card-only synthetic states."""
+        cloud = getattr(self.fl, "cloud_clans", None)
+        return cloud.states(user) if cloud else []
+
+    def _app_states(self, user: User | None) -> list[dict[str, Any]]:
+        """App users who joined this home's clans, where their phone last reported (card-only synthetic states)."""
+        app = getattr(self.fl, "app_clans", None)
+        if app is None or not app.s.get("enabled"):
+            return []
+        admin, seen, out = self._admin(user), app.s.get("seen") or {}, []
+        for rec in (app.s.get("clans") or {}).values():
+            cid = rec.get("local")
+            c = self.clans.get(cid)
+            if c is None or not (admin or self._in(user, c)):
+                continue
+            for account, member in (rec.get("accounts") or {}).items():
+                s = seen.get(account)
+                if not isinstance(s, dict) or not isinstance(s.get("lat"), (int, float)) or not isinstance(s.get("lon"), (int, float)):
+                    continue
+                name = member.get("username") or s.get("name") or account
+                at = s.get("tst") if isinstance(s.get("tst"), (int, float)) else time.time()
+                out.append({
+                    "entity_id": f"device_tracker.{DOMAIN}_app_{account}",
+                    "state": s.get("state") or "not_home",
+                    "attributes": {
+                        "friendly_name": name, "source_type": "gps", "member_id": account,
+                        "fl_clan": cid, "fl_remote": True, "fl_home": "Clan Radar app", "status": "online", "motion": None,
+                        "latitude": float(s["lat"]), "longitude": float(s["lon"]), "gps_accuracy": 0, "last_seen": _iso(at),
+                    },
+                    "last_changed": _iso(at), "last_updated": _iso(at),
+                })
+        return out
 
     def _state(self, pid: str, p: dict[str, Any]) -> dict[str, Any]:
         """Someone from another home as the card sees a Clan Radar tracker. Never a real entity: those every login can read."""

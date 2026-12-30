@@ -100,6 +100,8 @@ from .const import (
 from .crypto import decrypt_payload, encrypt_payload, new_key
 from .db import PointDB
 from .clans import Clans
+from .app_clans import AppClans
+from .cloud_clans import CloudClans
 from .findmy_service import FindMyService
 from .geocoder import clean_geocoder_backend, status_url
 from .i18n import from_accept_language, tr
@@ -218,6 +220,8 @@ class ClanRadar:
         self.safety = None
         self.findmy: FindMyService | None = None
         self.clans: Clans | None = None  # clans.py
+        self.app_clans: AppClans | None = None  # app_clans.py
+        self.cloud_clans: CloudClans | None = None  # cloud_clans.py
         self.forward = forward.Forwarder(self)  # passes locations on to the family's own servers, off by default
         self.one_time: OneTimeAlerts | None = None
         self._src_unsub = None
@@ -426,6 +430,10 @@ class ClanRadar:
         self._listen_sources()
         self.clans = Clans(self)
         await self.clans.async_load()
+        self.app_clans = AppClans(self)
+        await self.app_clans.async_load()
+        self.cloud_clans = CloudClans(self)
+        await self.cloud_clans.async_load()
         days_off.show(self)
         self.one_time = OneTimeAlerts(self)
         self.one_time.load()
@@ -438,6 +446,10 @@ class ClanRadar:
             await self._other_store.async_save(self._other_seen_data())
         if self.clans:
             await self.clans.async_unload()
+        if self.app_clans:
+            await self.app_clans.async_unload()
+        if self.cloud_clans:
+            await self.cloud_clans.async_unload()
         if self.findmy:
             self.findmy.unload()
         if self._src_unsub:
