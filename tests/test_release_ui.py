@@ -6,9 +6,12 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from PIL import Image
+
+from custom_components.clan_radar.page import LOGO, render_findmy_page, render_page
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components/clan_radar"
@@ -47,6 +50,16 @@ def test_the_icon_is_the_radar_logo(name, size):
     assert icon.getpixel((0, 0))[3] == 0                                      # rounded corners, see-through
     assert icon.getpixel((size // 2, size // 32)) == (11, 20, 37, 255)        # the logo's dark square
     assert icon.getpixel((size // 2, size // 2)) == (255, 255, 255, 255)      # the white dot in the middle
+
+
+def test_the_setup_pages_show_the_radar_and_load_nothing():
+    """These pages open without a sign-in, so the logo is drawn in the page and nothing comes from anywhere else."""
+    ElementTree.fromstring(LOGO)                                              # every tag closed
+    member = {"name": "Nana"}
+    for page in (render_page(member, "owntracks:///config?inline=x", "iPhone"), render_page(None, None, "iPhone"),
+                 render_findmy_page(member, "backup"), render_findmy_page(None, None)):
+        assert page.count(LOGO) == 1 and "\N{ROUND PUSHPIN}" not in page
+        assert not re.search(r"<(img|link|iframe|image|use)\b|\ssrc=|url\(|@import", page)
 
 
 @pytest.mark.skipif(not shutil.which("node"), reason="needs node")

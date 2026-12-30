@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.8.29
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+
+- **The radar on the setup pages too.** The page someone opens from a setup link and the page where they sign in to Find My still had
+  a pin at the top. Both now show the radar from our logo. The icon is part of the page, so nothing extra is loaded.
+- **Guide pictures and demo videos match.** The pictures of those pages and both demo videos show the radar as well.
+- Nothing else changes: links you already sent still work, and phones that are set up need nothing.
+
 ## 0.9.8.28
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
