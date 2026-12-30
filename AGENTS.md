@@ -196,6 +196,12 @@ on the family's own Home Assistant.
 - `README.md`, `CHANGELOG.md`, `SECURITY.md`.
 - GitHub Actions run Pytest, Hassfest and HACS validation on every pull request that is ready for review. All three
   must pass. Drafts and other branches aren't checked by themselves; see "Checks on GitHub" below.
+- **Starting waited for a look through everyone's last 30 days (0.9.8.5 to 0.9.8.23 and 0.9.9b34, #223, found by a user).** With a phone
+  that reports every few seconds that's hundreds of thousands of locations, and Home Assistant gave up on the start. The start that was
+  cut off left its webhooks behind, so every next one ended in "Handler is already defined!". All tests had a handful of locations.
+  *Check:* anything that goes through saved locations is tried with a month from a phone that reports every few seconds, for several
+  people. Starting never waits for it: it goes in a background task of the config entry, in small bits. A start is also tested cut off
+  halfway, failed halfway, tried again, and removed in the middle. `tests/test_big_history.py` fails without the fix.
 
 ## Testing
 
@@ -258,6 +264,17 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-30: 0.9.8.24, from main: #223, starting with a long history. `async_load` looks at everyone's newest `QUICK_POINTS` locations
+  only (`_quick_stays`); for most people that's the whole 30 days. For the others `start_stays` works out the rest in the config
+  entry's background task `clan_radar_stays`, in bits of `READ_ROWS` with short rests, one at a time. Until then `stay_since` gives nothing
+  when the stay may have started earlier (`_stays_partly`), and the status sensor keeps the time it had. A copy of the stay is kept
+  every `MARK_S` (6 hours), so a late location only redoes what comes after the copy before it. A changed place still redoes all of it,
+  in the background. What comes in meanwhile is saved at once and counted afterwards (`_stays_new`). `async_setup_entry` cleans up
+  after a start that failed or was cut off (`_async_clean_up`), and the webhooks are taken off before they're put on.
+  It has the notes of 0.9.8.23, which was merged but never published.
+  The answers are the same as going through everything at once, tested on made-up histories. Tests: `tests/test_big_history.py`.
+  Not tried on a real Home Assistant with a history that long.
 
 - 2026-12-29: 0.9.8.23, from main: #233, the same fix as 0.9.9b34 in the beta (PR #234). One rough, still reading (over
   `GOOD_ACC_M`, under `STILL_MPH`) no longer ends a stay or moves `parked_spot` on its own. `StayTracker` holds it as `_doubt` until
