@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Din offentlige Home Assistant-adresse",
-        "description": "Telefoner på mobildata trenger en adresse som når denne Home Assistant utenfra, og Home Assistant kjenner ikke til noen ennå.\n\nHvis du allerede bruker en Cloudflare Tunnel, en omvendt proxy eller en annen ekstern adresse, skriver du den her, for eksempel {example}. (Du kan også angi den i Home Assistant under Innstillinger → System → Nettverk → Home Assistant-URL → Internett.)\n\nIngen ekstern tilgang ennå? Slå på Home Assistant Cloud (Nabu Casa), eller sett opp en Cloudflare Tunnel eller Tailscale: {guide_url}",
+        "description": "Telefoner på mobildata trenger en adresse som når denne Home Assistant utenfra, og Home Assistant kjenner ikke til noen ennå.\n\nHvis du allerede bruker en Cloudflare Tunnel, en omvendt proxy eller en annen ekstern adresse, skriver du den her, for eksempel {example}. (Du kan også angi den i Home Assistant under Innstillinger → System → Nettverk → Home Assistant-URL → Internett.)\n\nIngen ekstern tilgang ennå? Slå på Home Assistant Link (tidligere Home Assistant Cloud), eller sett opp en Cloudflare Tunnel eller Tailscale: {guide_url}",
         "data": {
           "public_url": "Offentlig adresse (starter med https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar er allerede satt opp.",
-      "no_remote_access": "Clan Radar trenger at Home Assistant kan nås utenfor hjemmet, slik at telefoner på mobildata kan sende posisjonen sin.\n\nEnklest: slå på fjerntilgang i Home Assistant Cloud (Nabu Casa). Gratis alternativer: en Cloudflare Tunnel med eget domene, eller Tailscale. Se oppsettsveiledningen: {guide_url}\n\nLegg deretter til Clan Radar på nytt."
+      "no_remote_access": "Clan Radar trenger at Home Assistant kan nås utenfor hjemmet, slik at telefoner på mobildata kan sende posisjonen sin.\n\nEnklest: slå på fjerntilgang i Home Assistant Link (tidligere Home Assistant Cloud). Gratis alternativer: en Cloudflare Tunnel med eget domene, eller Tailscale. Se oppsettsveiledningen: {guide_url}\n\nLegg deretter til Clan Radar på nytt."
     },
     "error": {
       "bad_url": "Bruk hele https-adressen som telefonene når utenfra, for eksempel {example} (ikke en IP-adresse eller et .local-navn).",

@@ -386,15 +386,17 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
-- 2026-12-30: 0.9.9b37, from beta: #238, **Short walks**, a setting each login has for itself (`PREF.shortWalks`, off by default, saved like the
+- 2026-12-30: 0.9.9b38, from beta: #238, **Short walks**, a setting each login has for itself (`PREF.shortWalks`, off by default, saved like the
   others with `frontend/set_user_data`). `detectTrips` is unchanged, and with the setting off nothing else runs. With it on `_tripsOf` hands
   its trips to `addShortWalks`, which only adds what lies between two readings at Home: readings that are surely outside, at walking
   speed or, without a speed, moving along from one to the next. The numbers are in `SW` in the card, and the phone app has to use the
   same ones. Points now carry `err` (how far off, in meters); not `acc`, because `labelMotion` would go by that and change Show all
-  movement. A short walk has `short: true` and isn't sent to a road service. driving.py, reports and alerts don't know about them, and
+  movement. A short walk has `short: true`, says Short Walk in the trip list and on the open trip (`shortWalkChip`;
+  ordinary trips never do), and isn't sent to a road service. driving.py, reports and alerts don't know about them, and
   phones report as before, so a very short walk with nothing sent on the way can't show. Not in it: distances and times to set per
   person or clan, which the issue asked for too. Tests: `tests/short-walks.cjs`. Not tried on real phones. Draft until Jonathan has
-  seen the pictures.
+  seen the pictures. Also: texts say Home Assistant Link (Home Assistant Cloud's name since 2026.12; its domain is still
+  `cloud`), and the crash guide says the 0.9 g first, the 6 seconds is only the longest gap between two readings.
 
 - 2026-12-30: 0.9.9b35, from beta: #223, starting with a long history. `async_load` looks at everyone's newest `QUICK_POINTS` locations
   only (`_quick_stays`); for most people that's the whole 30 days. For the others `start_stays` works out the rest in the config

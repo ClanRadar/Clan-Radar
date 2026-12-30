@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.9.9b37
+## 0.9.9b38
 > [!NOTE]
 > **Test build, not released.**
 
@@ -12,20 +12,22 @@ Want to see short walks? Then also:
 
 2. Open Clan Radar and tap **⋮ → Settings**.
 3. Tick **Short walks**.
-4. Tap a person to see their trips. The short walks are in the list with the other trips.
+4. Tap a person to see their trips. The short walks are in the list with the other trips and say **Short Walk**.
 
 Everyone turns it on for themselves: it changes what you see, on every phone and computer with your login. To turn it off, untick
 it. Leave it off and nothing changes.
 
 - **New: short walks can count as trips (#238).** Clan Radar leaves out anything shorter than a quarter mile (400 meters), so a walk
   around the block or with the dog never showed. With **Short walks** on, any time someone leaves home and comes back it's a trip,
-  even if it's just a few blocks. You see it in their trips and on the map, and you can play it back. [Guide](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/short-walks.md)
+  even if it's just a few blocks. You see it in their trips and on the map with a **Short Walk** label, and you can play it back. [Guide](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/short-walks.md)
 - **A phone lying at home doesn't make trips.** Phones sometimes think they're down the street. Clan Radar only counts it when the
   phone was really moving.
 - **It works with what the phone already sends.** Phones don't report more often and use no extra battery. That also means a very
   short walk can be missed, when the phone sent nothing on the way.
 - **Private:** the way someone walked on a short walk isn't sent to the public road service.
 - Driving reports, alerts and arrival times stay as they are.
+- **Setup and guides:** Home Assistant Cloud is called Home Assistant Link since Home Assistant 2026.12, so we use the new name too.
+  The [crash check guide](https://github.com/hurrell87/Clan-Radar/blob/BETA-RELEASE/docs/crash-detection.md) now says better how hard a stop has to be. The crash check itself works as before.
 
 ## 0.9.9b35
 > [!NOTE]

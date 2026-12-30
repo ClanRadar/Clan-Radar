@@ -12,7 +12,7 @@
       },
       "public_url": {
         "title": "Twój publiczny adres Home Assistant",
-        "description": "Telefony korzystające z danych komórkowych potrzebują adresu, pod którym ten Home Assistant jest dostępny spoza domu, a Home Assistant jeszcze żadnego nie zna.\n\nJeśli używasz już Cloudflare Tunnel, reverse proxy lub innego adresu zdalnego, wpisz go tutaj, na przykład {example}. (Możesz go też ustawić w Home Assistant: Ustawienia → System → Sieć → Adres URL Home Assistant → Internet.)\n\nNie masz jeszcze zdalnego dostępu? Włącz Home Assistant Cloud (Nabu Casa) albo skonfiguruj Cloudflare Tunnel lub Tailscale: {guide_url}",
+        "description": "Telefony korzystające z danych komórkowych potrzebują adresu, pod którym ten Home Assistant jest dostępny spoza domu, a Home Assistant jeszcze żadnego nie zna.\n\nJeśli używasz już Cloudflare Tunnel, reverse proxy lub innego adresu zdalnego, wpisz go tutaj, na przykład {example}. (Możesz go też ustawić w Home Assistant: Ustawienia → System → Sieć → Adres URL Home Assistant → Internet.)\n\nNie masz jeszcze zdalnego dostępu? Włącz Home Assistant Link (dawniej Home Assistant Cloud) albo skonfiguruj Cloudflare Tunnel lub Tailscale: {guide_url}",
         "data": {
           "public_url": "Adres publiczny (zaczyna się od https)"
         }
@@ -64,7 +64,7 @@
     },
     "abort": {
       "already_configured": "Clan Radar jest już skonfigurowany.",
-      "no_remote_access": "Clan Radar wymaga, aby Twój Home Assistant był dostępny spoza domu, żeby telefony korzystające z danych komórkowych mogły wysyłać lokalizację.\n\nNajprościej: włącz dostęp zdalny Home Assistant Cloud (Nabu Casa). Darmowe alternatywy: Cloudflare Tunnel z własną domeną albo Tailscale. Zobacz przewodnik konfiguracji: {guide_url}\n\nNastępnie dodaj Clan Radar ponownie."
+      "no_remote_access": "Clan Radar wymaga, aby Twój Home Assistant był dostępny spoza domu, żeby telefony korzystające z danych komórkowych mogły wysyłać lokalizację.\n\nNajprościej: włącz dostęp zdalny Home Assistant Link (dawniej Home Assistant Cloud). Darmowe alternatywy: Cloudflare Tunnel z własną domeną albo Tailscale. Zobacz przewodnik konfiguracji: {guide_url}\n\nNastępnie dodaj Clan Radar ponownie."
     },
     "error": {
       "bad_url": "Użyj pełnego adresu https, z którym telefony łączą się spoza domu, na przykład {example} (nie adresu IP ani nazwy .local).",
