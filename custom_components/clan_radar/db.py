@@ -17,6 +17,7 @@ FIELDS = (
     "tst", "lat", "lon", "acc", "vel", "alt", "cog", "batt", "bs",
     "conn", "trig", "received", "backfilled",
 )
+DRIVING_FIELDS = ("tst", "lat", "lon", "acc", "vel")
 
 
 class PointDB:
@@ -113,14 +114,33 @@ class PointDB:
             ).fetchall()
         return [list(r) for r in rows]
 
-    def driving_points(self, member: str, start: int, end: int) -> list[dict[str, Any]]:
-        """Just what driving.py needs, for the driving report (weeks of points, kept lean)."""
+    def driving_points(self, member: str, start: int, end: int, limit: int = -1) -> list[dict[str, Any]]:
+        """Just what driving.py needs, for the driving report (weeks of points, kept lean). limit: only the oldest so many."""
         with self._lock:
             rows = self._db().execute(
-                "SELECT tst,lat,lon,acc,vel FROM points WHERE member=? AND tst BETWEEN ? AND ? ORDER BY tst",
-                (member, start, end),
+                "SELECT tst,lat,lon,acc,vel FROM points WHERE member=? AND tst BETWEEN ? AND ? ORDER BY tst LIMIT ?",
+                (member, start, end, limit),
             ).fetchall()
-        return [{"tst": r[0], "lat": r[1], "lon": r[2], "acc": r[3], "vel": r[4]} for r in rows]
+        return [dict(zip(DRIVING_FIELDS, r)) for r in rows]
+
+    def newest_points(self, member: str, start: int, end: int, limit: int) -> list[dict[str, Any]]:
+        """The same, but the newest so many. Oldest first too."""
+        with self._lock:
+            rows = self._db().execute(
+                "SELECT tst,lat,lon,acc,vel FROM points WHERE member=? AND tst BETWEEN ? AND ? ORDER BY tst DESC LIMIT ?",
+                (member, start, end, limit),
+            ).fetchall()
+        return [dict(zip(DRIVING_FIELDS, r)) for r in reversed(rows)]
+
+    def sure_points(self, member: str, start: int, end: int, acc: float, kmh: float, limit: int) -> list[dict[str, Any]]:
+        """The newest so many that are this sure and this slow, oldest first."""
+        with self._lock:
+            rows = self._db().execute(
+                "SELECT tst,lat,lon,acc,vel FROM points WHERE member=? AND tst BETWEEN ? AND ?"
+                " AND acc<=? AND ifnull(vel,0)<? ORDER BY tst DESC LIMIT ?",
+                (member, start, end, acc, kmh, limit),
+            ).fetchall()
+        return [dict(zip(DRIVING_FIELDS, r)) for r in reversed(rows)]
 
     def latest(self, member: str) -> dict[str, Any] | None:
         with self._lock:

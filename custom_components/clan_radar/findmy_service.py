@@ -128,6 +128,7 @@ class FindMyService:
 
     @callback
     def _register(self, token: str) -> None:
+        webhook.async_unregister(self.hass, _hook(token))  # one left by a start that broke off would stop this one (#223)
         webhook.async_register(
             self.hass, DOMAIN, "Clan Radar: Find My sign-in", _hook(token),
             self._handle, local_only=False, allowed_methods=("GET", "POST"),

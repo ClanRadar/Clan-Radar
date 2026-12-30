@@ -244,11 +244,13 @@ class Clans:
 
     @callback
     def _register_link(self, lid: str, link: dict[str, Any]) -> None:
+        webhook.async_unregister(self.hass, link["hook"])  # one left by a start that broke off would stop this one (#223)
         webhook.async_register(self.hass, DOMAIN, "Clan Radar: clan link", link["hook"], self._handle_link,
                                local_only=False, allowed_methods=("POST",))
 
     @callback
     def _register_invite(self, hook: str) -> None:
+        webhook.async_unregister(self.hass, hook)
         webhook.async_register(self.hass, DOMAIN, "Clan Radar: clan invite", hook, self._handle_invite,
                                local_only=False, allowed_methods=("GET", "HEAD", "POST"))
 
