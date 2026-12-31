@@ -431,7 +431,7 @@ class ClanRadar:
 
     async def _fetch_map(self, url: str, start: int | None, length: int | None) -> bytes:
         """A piece of a public map file (addresses.py). Says nothing about who, where exactly or when."""
-        headers = {"User-Agent": "ClanRadar (github.com/hurrell87/Clan-Radar)"}
+        headers = {"User-Agent": "ClanRadar (github.com/ClanRadar/Clan-Radar)"}
         if start is not None:
             headers["Range"] = f"bytes={start}-{start + length - 1}"
         most = length if start is not None else MAP_PIECE_MAX

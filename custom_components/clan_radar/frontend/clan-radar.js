@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.39  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.40  https://github.com/ClanRadar/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.39';
+  const CARD_VER = '2.29.40';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -20,12 +20,12 @@
   const SRC_EN = { owntracks: 'OwnTracks', findmy: 'iPhone Find My', google: 'Google Maps', app: 'Home Assistant app', other: 'Other tracker' };
   const SRC = new Proxy(SRC_EN, { get: (o, k) => (o[k] == null ? undefined : tr(o[k])) });
   const SRC_ICON = { owntracks: 'mdi:lock', findmy: 'mdi:apple', google: 'mdi:google-maps', app: 'mdi:home-assistant', other: 'mdi:crosshairs-gps' };
-  const GMAPS_GUIDE = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/google-maps.md';
-  const GUIDE_URL = 'https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md';
-  const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
-  const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
+  const GMAPS_GUIDE = 'https://github.com/ClanRadar/Clan-Radar/blob/main/docs/google-maps.md';
+  const GUIDE_URL = 'https://github.com/ClanRadar/Clan-Radar/blob/main/docs/troubleshooting.md';
+  const ISSUES_URL = 'https://github.com/ClanRadar/Clan-Radar/issues';
+  const RELEASES_URL = 'https://github.com/ClanRadar/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.30';
+  const NEW_VERSION = '0.9.8.31';
   const NEW_IN = [
     'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
@@ -103,6 +103,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.31', ["Clan Radar's page on GitHub has a new address. The links in here now go there, like Report a problem and Release notes on GitHub. You don't need to do anything."]],
     ['0.9.8.30', ["The first tap on a button right after you typed or picked something could do nothing, like Save in Settings or Show this time. Now it counts the first time."]],
     ['0.9.8.29', ["The page people open from a setup link still showed a pin, and so did the Find My sign-in page. Both now show the radar from our logo."]],
     ['0.9.8.28', ["Clan Radar's icon was still the old green pin. It's now the radar from our logo."]],
