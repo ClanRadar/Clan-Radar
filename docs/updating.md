@@ -38,7 +38,7 @@ mode) and any entities you renamed don't, so check those afterwards.
 Make a backup, update in HACS and restart. Then do step 5 of Way 1.
 
 **With each of these, nobody has to set up their phone again.** Until your family is over, the map shows nobody and phones aren't
-tracked. Can't find Clan Radar in the Marketplace? Use **Add from link** and enter `hurrell87/clan-radar`.
+tracked. Can't find Clan Radar in the Marketplace? Use **Add from link** and enter `ClanRadar/Clan-Radar`.
 
 ## Deleted it already, and the map is empty?
 
