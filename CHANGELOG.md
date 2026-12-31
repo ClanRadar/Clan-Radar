@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.9b42
+> [!NOTE]
+> **Test build, not released.**
+
+**What to do:**
+
+1. Update Clan Radar in HACS and restart Home Assistant.
+
+- **Clan Radar has a new address on GitHub:** [github.com/ClanRadar/Clan-Radar](https://github.com/ClanRadar/Clan-Radar). Every link in Clan Radar and in the guides now goes there, like **Report a problem** and **Release notes on GitHub**.
+- **You don't need to add Clan Radar again.** Updates keep coming in the same place, and old links and bookmarks still open the right page. Please don't uninstall it.
+- Nothing else changes: the map, trips, alerts and phones work as before.
+
 ## 0.9.9b41
 > [!NOTE]
 > **Test build, not released.**

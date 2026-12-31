@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hurrell87/clan-radar/releases/latest"><img src="https://img.shields.io/github/v/release/hurrell87/clan-radar?style=for-the-badge&label=Latest" alt="Latest release"></a>
+  <a href="https://github.com/ClanRadar/Clan-Radar/releases/latest"><img src="https://img.shields.io/github/v/release/ClanRadar/Clan-Radar?style=for-the-badge&label=Latest" alt="Latest release"></a>
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>
 </p>
 <p align="center"><sub>Clan Radar is free. If it helps your family, a small tip keeps it going. Thank you! 🙏</sub></p>
@@ -161,7 +161,7 @@ GPS is only as good as the phone's view of the sky. Inside buildings, a location
 3. **Restart Home Assistant.**
 4. Go to **Settings → Devices & services → Add integration → Clan Radar**.
 
-Not in the search yet? Use **Add from link** there and enter `hurrell87/clan-radar`.
+Not in the search yet? Use **Add from link** there and enter `ClanRadar/Clan-Radar`.
 
 ### Home Assistant 2026.10 and older: HACS
 
@@ -169,7 +169,7 @@ Not in the search yet? Use **Add from link** there and enter `hurrell87/clan-rad
 2. Install it, then **restart Home Assistant**.
 3. Go to **Settings → Devices & services → Add integration → Clan Radar**.
 
-Not in the search yet? Open the ⋮ menu → **Custom repositories** and add `https://github.com/hurrell87/clan-radar` with
+Not in the search yet? Open the ⋮ menu → **Custom repositories** and add `https://github.com/ClanRadar/Clan-Radar` with
 type **Integration**, then search again.
 
 ### By hand
@@ -483,7 +483,7 @@ Want to contribute? What people outside the team send comes in under the MIT lic
 
 ## Support this project
 
-Clan Radar is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/hurrell87/clan-radar/issues). Thank you! 🙏
+Clan Radar is free and always will be. **If you'd like to support this project, that would be wonderful.** If not, I'd still love to hear how it works for you, and please let me know if you have any problems by opening an [issue](https://github.com/ClanRadar/Clan-Radar/issues). Thank you! 🙏
 
 <p align="center">
   <a href="https://www.paypal.me/sjock2006"><img src="https://img.shields.io/badge/Support%20on-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Support on PayPal"></a>

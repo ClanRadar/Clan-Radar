@@ -16,7 +16,7 @@ from custom_components.clan_radar.page import LOGO, render_findmy_page, render_p
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components/clan_radar"
 CARD = (COMPONENT / "frontend/clan-radar.js").read_text(encoding="utf-8")
-CANONICAL = "https://github.com/hurrell87/Clan-Radar"
+CANONICAL = "https://github.com/ClanRadar/Clan-Radar"
 
 
 def _method(head: str) -> str:
@@ -39,6 +39,34 @@ def test_release_metadata_is_consistent():
     assert CANONICAL + "/releases" in CARD
     assert CANONICAL + "/issues" in CARD
     assert CANONICAL + "/blob/main/docs/remote-access.md" in (COMPONENT / "config_flow.py").read_text()
+
+
+def test_no_link_goes_to_the_old_address():
+    """The repository moved to the ClanRadar organization on Dec 31, 2026. Older CHANGELOG sections keep the old address."""
+    old = "hurrell87" + "/clan-radar"                                         # in two pieces, or this file finds itself
+    kinds = {".md", ".py", ".js", ".cjs", ".json", ".yml", ".yaml", ".html", ".txt"}
+    files = [p for p in ROOT.iterdir() if p.name not in ("CHANGELOG.md", "AGENTS.md")]
+    for folder in (".github", "custom_components", "docs", "tests"):
+        files += (ROOT / folder).rglob("*")
+    files = [p for p in files if p.is_file() and p.suffix in kinds]
+    assert {"README.md", "pull_request_template.md", "manifest.json", "clan-radar.js", "troubleshooting.md",
+            "test_release_ui.py"} <= {p.name for p in files}
+    assert [str(p.relative_to(ROOT)) for p in files if old in p.read_text(encoding="utf-8").lower()] == []
+    newest = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8").split("\n## ")[1]
+    assert CANONICAL in newest and old not in newest.lower()
+
+
+def test_the_new_address_line_is_in_every_language():
+    line = ("Clan Radar's page on GitHub has a new address. The links in here now go there, like Report a problem and Release "
+            "notes on GitHub. You don't need to do anything.")
+    assert line in CARD
+    langs = sorted((COMPONENT / "frontend/i18n").glob("*.json"))
+    assert len(langs) == 13
+    for path in langs:
+        words = json.loads(path.read_text(encoding="utf-8"))
+        assert words.get(line) and words[line] != line, path.stem
+        for button in ("Report a problem", "Release notes on GitHub"):
+            assert words[button] in words[line], (path.stem, button)
 
 
 @pytest.mark.parametrize("name,size", [("icon.png", 256), ("icon@2x.png", 512)])

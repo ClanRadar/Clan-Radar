@@ -150,7 +150,7 @@ def household_schema(user_input=None, default_web=False):
 
 
 EXAMPLE_URL = "https://ha.example.com"
-REMOTE_ACCESS_GUIDE = "https://github.com/hurrell87/Clan-Radar/blob/main/docs/remote-access.md"
+REMOTE_ACCESS_GUIDE = "https://github.com/ClanRadar/Clan-Radar/blob/main/docs/remote-access.md"
 
 
 BACKUP_FIRST = vol.Schema({vol.Required("backup", default=False): bool})
