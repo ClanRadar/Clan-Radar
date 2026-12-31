@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.9b41
+> [!NOTE]
+> **Test build, not released.**
+
+**What to do:**
+
+1. Update Clan Radar in HACS and restart Home Assistant.
+
+- **The Clans page keeps what you type.** A clan name, the person you picked or a pasted invite link could disappear when you tapped the
+  next box, Create or Join. Now it stays until you use it or leave the page, also when the map gets new locations meanwhile. If
+  something goes wrong, it's still there to try again.
+- **You see what happened after Create or Join.** The answer is at the top of the page, which was off the screen on a phone. The page
+  now scrolls up to it.
+- **An invite link stays private.** What you type is never saved in the browser, and it's gone once you leave the page.
+- **The first tap counts.** Tapping a button right after typing or picking something could do nothing, because the page was redrawn
+  under your finger. You had to tap again. This was in Settings (Save at the speeding speed, and the switches) and on someone's trips
+  with All movement on (Show this time and the day buttons).
+- Locations keep coming in on the map as before.
+
 ## 0.9.9b40
 > [!NOTE]
 > **Test build, not released.**
