@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.8.30
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+
+- **The first tap counts.** Tapping a button right after typing or picking something could do nothing, because the page was redrawn
+  under your finger. You had to tap again. This was in Settings (Save at the speeding speed, and the switches) and on someone's trips
+  with All movement on (Show this time and the day buttons).
+- Locations keep coming in on the map as before.
+
 ## 0.9.8.29
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

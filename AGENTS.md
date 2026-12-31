@@ -26,6 +26,11 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **The first tap on a button after typing did nothing (0.9.8.29 and older, found on a real phone on the beta's Clans page).** The
+  side panel is redrawn as a whole, on every location update and when a box is left. That replaced the button between finger down
+  and up, so no click came. The All movement lesson below had fixed one box, not the redraw. *Check:*
+  `tests/panel-keeps-typing.cjs`, and by hand in a real browser with location updates coming in: fill every box of a page in any
+  order, wait, then tap its button once, by touch and by mouse. Leave the panel's redraw to `_renderSide` and `_showForm`.
 - **A parked phone sent its location every 5 seconds all day (0.8.5 to 0.9.8.25, #223, found by a tester).** We switched on high
   accuracy GPS in their Home Assistant app and only remembered it in memory, so after a restart nobody switched it off. *Check:*
   anything we switch on outside Clan Radar is written down first, and tested with a restart, a start that breaks off, a message
@@ -277,6 +282,15 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2026-12-30: 0.9.8.30, from main: **the side panel keeps what's typed, and the tap that leaves a box counts** (card only). `_renderSide` no longer
+  redraws on blur. It waits while a box is in use or a tap is going on (`_holdTap`, `_tapDone`, `_letGo`; at most 5 seconds), then
+  draws once (`_drawSoon`). `_showForm` waits for a tap too. Boxes outside a form (`this._form` keeps its own) go in `_drafts` by name or
+  `data-keep`, are put back after each redraw, and are dropped when the page or person changes. They're only in memory: an invite
+  link is a secret. A new box in the panel needs nothing but a `name`. The focus and cursor are put
+  back too. In main only taps were lost: Settings (speeding speed, colours by speed, reset) and All movement (from, to, days). Forms kept everything.
+  Tested in Chromium at phone, tablet and computer size, by touch and mouse, not on a real iPhone or in the Home Assistant app.
+  Test: `tests/panel-keeps-typing.cjs`.
 
 - 2026-12-30: 0.9.8.29, from main: **the radar on the setup pages** (`LOGO` in `page.py`, used by the setup link page, the Find My sign-in page and both
   "This link has expired" pages) in place of the pin emoji. It's drawn in the page itself: those pages open without a sign-in and must
