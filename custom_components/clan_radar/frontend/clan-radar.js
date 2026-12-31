@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.38  https://github.com/hurrell87/Clan-Radar
+// Clan Radar card v2.29.39  https://github.com/hurrell87/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.38';
+  const CARD_VER = '2.29.39';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/hurrell87/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/hurrell87/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.29';
+  const NEW_VERSION = '0.9.8.30';
   const NEW_IN = [
     'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
@@ -103,6 +103,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.30', ["The first tap on a button right after you typed or picked something could do nothing, like Save in Settings or Show this time. Now it counts the first time."]],
     ['0.9.8.29', ["The page people open from a setup link still showed a pin, and so did the Find My sign-in page. Both now show the radar from our logo."]],
     ['0.9.8.28', ["Clan Radar's icon was still the old green pin. It's now the radar from our logo."]],
     ['0.9.8.26', ["An Android phone with the Home Assistant app as its backup could keep its precise GPS on after a restart, and send its location every few seconds even while parked. It's now switched off again, and it rests at your saved places."]],
@@ -1630,6 +1631,7 @@
       this._meReady = false;
       this._followTrail = false;
       this._resetFrame();
+      this._drafts = {};      // typed or picked in the side panel, not used yet (_keepDraft)
       this._sig = '';
     }
     set hass(h) {
@@ -1749,6 +1751,9 @@
         this._openPanel(b.dataset.panel);
       });
       r.addEventListener('click', (e) => { if (this._menuOpen && !e.target.closest('.menu')) this._toggleMenu(false); });
+      r.querySelector('.side').addEventListener('pointerdown', (e) => this._holdTap(e.target), true);
+      for (const n of ['click', 'input', 'change']) r.querySelector('.side').addEventListener(n, (e) => this._tapDone(n, e.target), true);
+      r.querySelector('.side').addEventListener('focusout', () => this._drawSoon());
       r.querySelector('.side').addEventListener('click', (e) => this._sideClick(e));
       r.querySelector('.side').addEventListener('input', (e) => this._formInput(e));
       r.querySelector('.side').addEventListener('change', (e) => this._formInput(e));
@@ -1968,7 +1973,13 @@
 
     _sideClick(e) {
       const act = e.target.closest('[data-act]');
-      if (act) { this._act(act.dataset.act, act); return; }
+      if (act) {
+        // An iPhone leaves the box active when a button is tapped, and the panel waits for a box in use.
+        const a = this._boxInUse();
+        if (a && a !== act) a.blur();
+        this._act(act.dataset.act, act);
+        return;
+      }
       const t = e.target.closest('[data-trip]');
       if (t) {
         const rec = this._hist[this._person];
@@ -2002,6 +2013,7 @@
       if (this._isFull()) this._setFull(false);  // it opens in the list beside the map
       this._form = null;
       this._speedMsg = null; this._speedDraft = null; this._ciMsg = null; this._homeUpdMsg = null; this._walksMsg = null;
+      this._drafts = {}; this._drawn = null;  // opened again: from the start
       this._panel = p;
       this._person = null;
       this._trip = null;
@@ -2132,7 +2144,7 @@
         ${row(tr('Show all movement'), tr('Draw every saved point as a line, walks included, not just trips. Handy for retracing steps.'), `<input type="checkbox" data-pref="allMove" ${PREF.allMove ? 'checked' : ''}>`)}
         ${row(tr('Short walks'), tr('Count it as a trip any time someone leaves home and comes back, even if it’s just a few blocks.'), `<input type="checkbox" data-pref="shortWalks" ${PREF.shortWalks ? 'checked' : ''}>`)}
         ${row(tr('Colour routes by speed'), '', `<input type="checkbox" data-pref="speedGradient" ${PREF.speedGradient ? 'checked' : ''}>`)}
-        ${row(tr('Driving')+' · km/h', '🟢 🟡 🟠 🔴 → 🟣<br>30, 55, 80, 130', `<input type="text" style="width:125px;padding:7px;border-radius:6px" data-pref="speedZones" aria-label="km/h" placeholder="${esc(tr('Automatic'))}" value="${cardZones(this._config).join(', ')}">`)}
+        ${row(tr('Driving')+' · km/h', '🟢 🟡 🟠 🔴 → 🟣<br>30, 55, 80, 130', `<input type="text" style="width:125px;padding:7px;border-radius:6px" data-pref="speedZones" data-keep="speedZones" aria-label="km/h" placeholder="${esc(tr('Automatic'))}" value="${cardZones(this._config).join(', ')}">`)}
         ${row(tr('Driving line colour'), '', `<input type="color" data-pref="cDrive" value="${esc(PREF.cDrive)}">`)}
         ${row(tr('Walking line colour'), '', `<input type="color" data-pref="cWalk" value="${esc(PREF.cWalk)}">`)}
         ${row(tr('Open on'), tr('Who the map shows when you open it.'), sel('open', [['everyone', tr('Everyone')], ...people]))}
@@ -3940,7 +3952,7 @@
     // After an update, Home Assistant's page first comes from this device's own cache, with the old card in it. Clear
     // that copy and load the page again: once per version, and never while something is being typed.
     async _freshCard(want) {
-      if (WEB_PORTAL || !want || want === CARD_VER || this._form || this._refreshing) return;
+      if (WEB_PORTAL || !want || want === CARD_VER || this._form || Object.keys(this._drafts).length || this._refreshing) return;
       try {
         if (localStorage.getItem('cr.refreshed') === want) return;
         localStorage.setItem('cr.refreshed', want);
@@ -4623,6 +4635,9 @@
       const side = this._root.querySelector('.side');
       if (!this._form) { this._drawPreview(); this._sig = ''; this._update(); return; }
       const k = this._form.kind;
+      if (this._tap && this._drawn === 'form ' + k) { this._drawWaits = true; return; }
+      this._drawWaits = false;
+      this._drawn = 'form ' + k;
       side.innerHTML = k === 'addr' ? this._addrFormHtml() : k === 'color' ? this._colorFormHtml() : k === 'thing' ? this._thingFormHtml() : k === 'alert' ? this._alertFormHtml() : k === 'fladd' ? this._flAddFormHtml() : k === 'fllink' ? this._flLinkHtml() : k === 'travel' ? this._travelFormHtml()
         : k === 'access' ? this._accessFormHtml() : k === 'acclist' ? this._accListHtml() : k === 'source' ? this._sourceFormHtml() : k === 'srcwarn' ? this._srcWarnHtml() : k === 'fmlink' ? this._fmLinkHtml() : k === 'rename' ? this._renameFormHtml() : k === 'daysoff' ? this._daysOffHtml() : k === 'dayoff' ? this._dayOffFormHtml() : this._placeFormHtml();
       this._drawPreview();
@@ -4667,12 +4682,14 @@
         return;
       }
       if (t.dataset && t.dataset.pref) {
+        if (t.dataset.keep) this._keepDraft(t);  // until it's right: a refused entry stays to be corrected
         if (e.type === 'input' && t.type !== 'color') return;
         const k = t.dataset.pref;
         if (k === 'speedZones') {
           const values = parseZones(t.value);
           t.setCustomValidity(values ? '' : '0 < 🟢 < 🟡 < 🟠 < 🔴 ≤ 999 km/h');
           if (!values) { t.reportValidity(); return; }
+          delete this._drafts.speedZones;
           PREF[k] = values.join(',');
         } else PREF[k] = t.type === 'checkbox' ? t.checked : t.value;
         this._savePrefs();
@@ -4702,7 +4719,8 @@
         return;
       }
       if (t.name === 'speedmph') { this._speedDraft = t.value; return; }
-      if (!f || !t.name) return;
+      if (!f) return this._keepDraft(t);
+      if (!t.name) return;
       if (t.name === 'notify') {
         f.notify = t.checked ? [...new Set([...f.notify, t.value])] : f.notify.filter((x) => x !== t.value);
         return;
@@ -4825,7 +4843,7 @@
         this._sig = ''; return this._update();
       }
       if (act === 'holiday-off') { PREF.holiday = false; this._savePrefs(); this._sig = ''; this._update(); this._drawLive(true); return; }
-      if (act === 'pref-reset') { const seen = PREF.holidayIntro; Object.assign(PREF, PREF_DEFAULT); PREF.holidayIntro = seen; this._savePrefs(); this.hass = this._raw; this._retrip(); this._sig = ''; this._update(); this._draw(false); return; }
+      if (act === 'pref-reset') { delete this._drafts.speedZones; const seen = PREF.holidayIntro; Object.assign(PREF, PREF_DEFAULT); PREF.holidayIntro = seen; this._savePrefs(); this.hass = this._raw; this._retrip(); this._sig = ''; this._update(); this._draw(false); return; }
       if (act === 'help-goto') {
         const to = el.dataset.to;
         this._panel = 'people'; this._person = null;
@@ -5442,23 +5460,93 @@
       }
     }
 
+    /* The panel is redrawn as a whole, on every location update. Three things keep that away from whoever is using it:
+       - Boxes: what is typed or picked is kept in _drafts and put back after each redraw. A form (this._form) keeps its
+         own. Only in memory (an invite link is a secret), and only while the same page stays open.
+       - Taps: leaving a box starts a redraw, which used to replace the button between finger down and up, so the tap did
+         nothing. The panel waits until the tap is done.
+       - A box in use: the panel waits until it's left. */
+    _where() { return this._panel + ' ' + (this._person || ''); }
+
+    _boxInUse() {
+      const a = this._root.activeElement;
+      return a && ['SELECT', 'INPUT', 'TEXTAREA'].includes(a.tagName) && a.type !== 'checkbox' && this._root.querySelector('.side').contains(a) ? a : null;
+    }
+
+    _keepDraft(t) {
+      const k = t.dataset.keep || t.name;
+      if (k && !t.readOnly) this._drafts[k] = t.value;
+    }
+
+    _putDrafts(side) {
+      for (const t of side.querySelectorAll('[name],[data-keep]')) {
+        const k = t.dataset.keep || t.name, v = this._drafts[k];
+        if (v == null || t.readOnly) continue;
+        if (t.tagName === 'SELECT' && ![...t.options].some((o) => o.value === v)) delete this._drafts[k];  // no longer a choice
+        else t.value = v;
+      }
+    }
+
+    _holdTap(el) {
+      this._letGo();
+      const up = (e) => {
+        if (e.type === 'pointercancel') return this._letGo();  // it became a scroll
+        clearTimeout(tap.t);
+        tap.t = setTimeout(() => this._letGo(), 700);  // the click follows at once; without one it wasn't a tap
+      };
+      const tap = this._tap = { el, up, t: setTimeout(() => this._letGo(), 5000) };
+      for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, up, true);
+    }
+
+    // A click ends the tap. So does a choice in the list or colour picker that was tapped open.
+    _tapDone(type, el) { if (this._tap && (type === 'click' || el === this._tap.el)) this._letGo(); }
+
+    _letGo() {
+      const tap = this._tap;
+      if (!tap) return;
+      this._tap = null;
+      clearTimeout(tap.t);
+      for (const n of ['pointerup', 'pointercancel']) window.removeEventListener(n, tap.up, true);
+      this._drawSoon();
+    }
+
+    // Draw what had to wait, after the tap or the box has done its own work.
+    _drawSoon() {
+      if (!this._drawWaits) return;
+      setTimeout(() => {
+        if (!this._drawWaits || this._tap) return;
+        this._sig = '';
+        if (this._form) this._showForm(); else this._update();
+      }, 0);
+    }
+
     _renderSide() {
       const side = this._root.querySelector('.side');
-      // Someone is using a dropdown, text box or colour picker in the panel: redrawing now would close it under
-      // their finger (location updates redraw the panel every few seconds). Redraw once they're done with it.
-      const a = this._root.activeElement;
-      if (!this._userRender && a && side.contains(a) && ['SELECT', 'INPUT', 'TEXTAREA'].includes(a.tagName) && a.type !== 'checkbox') {
-        if (!this._renderLater) {
-          this._renderLater = true;
-          a.addEventListener('blur', () => { this._renderLater = false; this._sig = ''; this._update(); }, { once: true });
-        }
+      const here = this._where(), a = this._boxInUse();
+      if (this._drawn === here && (this._tap || (a && !this._userRender))) {
+        this._drawWaits = true;
         return;
       }
+      if (this._draftsOf !== here) { this._draftsOf = here; this._drafts = {}; }
+      // (a button only for someone going by keyboard, and no dropdown on a phone, where it could open again)
+      const btn = this._root.activeElement && this._root.activeElement.closest('.side [data-act]');
+      const mark = a && !(a.tagName === 'SELECT' && matchMedia('(pointer: coarse)').matches) ? a : btn && btn.matches(':focus-visible') ? btn : null;
+      const at = mark && this._drawn === here && { box: mark === a && (a.dataset.keep || a.name || a.dataset.pref), data: JSON.stringify(mark.dataset), sel: mark === a && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null };
+      this._drawn = here;
+      this._drawWaits = false;
       this._userRender = false;
       // Keep open sections open when the panel refreshes (it does on every location update).
       const openD = new Set([...side.querySelectorAll('details[open] > summary')].map((x) => x.textContent));
       this._renderSideInner(side);
+      this._putDrafts(side);
       if (openD.size) side.querySelectorAll('details > summary').forEach((x) => { if (openD.has(x.textContent)) x.parentElement.open = true; });
+      // Whoever was in a box or on a button still is.
+      const again = at && [...side.querySelectorAll(at.box ? '[name],[data-keep],[data-pref]' : '[data-act]')]
+        .find((x) => (at.box ? (x.dataset.keep || x.name || x.dataset.pref) === at.box : JSON.stringify(x.dataset) === at.data));
+      if (again) {
+        again.focus({ preventScroll: true });
+        if (at.sel) again.setSelectionRange(at.sel[0], at.sel[1]);
+      }
       // Only once this message is on screen: another panel (Settings, Help) may be open when the alert fails.
       const msg = this._flashScroll && side.querySelector('.flashmsg');
       if (msg) {
