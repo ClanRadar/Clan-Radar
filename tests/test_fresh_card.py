@@ -35,12 +35,12 @@ const urls = ['/', '/?x=1', '/mobile-dashboard/home', '/clan_radar_static/clan-r
 globalThis.caches = { keys: async () => ['a'], open: async () => ({ keys: async () => urls.map((u) => ({ url: 'https://ha' + u })), delete: async (q) => dropped.push(q.url.slice(10)) }) };
 class C { FN }
 (async () => {
-  const out = []; const go = async (want, form, c = new C()) => { c._form = form; await c._freshCard(want); out.push(reloads); };
-  await go('1'); await go(undefined); await go('2', { kind: 'place' }); await go('2'); await go('2'); await go('3'); broken = true; await go('4');
+  const out = []; const go = async (want, form, drafts = {}, c = new C()) => { c._form = form; c._drafts = drafts; await c._freshCard(want); out.push(reloads); };
+  await go('1'); await go(undefined); await go('2', { kind: 'place' }); await go('2', null, { clanname: 'Cousins' }); await go('2'); await go('2'); await go('3'); broken = true; await go('4');
   console.log(JSON.stringify({ out, dropped: [...new Set(dropped)] }));
 })();
 """.replace("FN", fn)
     r = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True, timeout=30).stdout)
-    #                  same  old server  typing  updated  again  next update  can't remember
-    assert r["out"] == [0, 0, 0, 1, 1, 2, 2]
+    #                  same  old server  in a form  in another box  updated  again  next update  can't remember
+    assert r["out"] == [0, 0, 0, 0, 1, 1, 2, 2]
     assert r["dropped"] == ["/", "/?x=1", "/mobile-dashboard/home", "/clan_radar_static/clan-radar.js?v=0"]
