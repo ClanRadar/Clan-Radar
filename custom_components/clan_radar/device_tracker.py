@@ -191,6 +191,8 @@ class MemberTracker(TrackerEntity):
                     lat, lon = st.attributes.get("latitude"), st.attributes.get("longitude")
                     if st.attributes.get("source_type") != SourceType.GPS or lat is None or lon is None:
                         continue
+                    if self._fl.app_rough.get(self._mid) == (trk, lat, lon):
+                        continue  # asked for at home, and too rough to tell whether they're still there (_app_answer)
                     other_acc = float(st.attributes.get("gps_accuracy") or 0)
                     # Only a change of position counts. A restart or reload writes the old one again with a new time.
                     seen = self._fl.other_seen.get(trk)
