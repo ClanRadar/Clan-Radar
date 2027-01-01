@@ -999,7 +999,7 @@ async def ws_home_updates_set(hass: HomeAssistant, connection, msg: dict[str, An
         m = fl.members.get(mid)
         if m is None:
             return connection.send_error(msg["id"], "not_found", "Unknown member")
-        if mid not in already and home_updates.why_not(m, fl.is_owntracks(m)):
+        if mid not in already and fl._home_why_not(m):
             return connection.send_error(msg["id"], "not_possible", "That phone can't do this")
     await fl.async_set_home_updates(msg.get("on", True), msg.get("minutes"), msg.get("members"))
     connection.send_result(msg["id"], fl.home_updates_info())

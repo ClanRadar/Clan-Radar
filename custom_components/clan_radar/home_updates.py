@@ -5,7 +5,10 @@ Android phone already says hello every 15 minutes, with the time and place of it
 ping). When a picked phone does that at home and its last reading is old enough, the answer asks it to look up where it
 is now. So turning it off, or taking someone off the list, works at once and leaves nothing behind on a phone.
 
-An iPhone can't do this: iOS decides when a parked phone's app may wake up, which can be hours apart.
+OwnTracks on a parked iPhone can't be asked: iOS decides when it may wake up, which can be a day apart. So an iPhone is
+asked through the Home Assistant app on it, with a request_location_update notification, and only one that has that app
+can be picked. OwnTracks stays the main source: the answer is only used while the person is at home and lying still, and
+never with a speed, so it can't start a drive, a crash check or a leave alert (_app_answer in hub.py).
 
 Pure Python: no Home Assistant here.
 """
@@ -38,12 +41,12 @@ def clean(stored: Any) -> dict[str, Any] | None:
     }
 
 
-def why_not(m: dict[str, Any], owntracks: bool) -> str | None:
-    """Why this person can't be picked, or None when they can."""
+def why_not(m: dict[str, Any], owntracks: bool, app: bool = False) -> str | None:
+    """Why this person can't be picked, or None when they can. app: an iPhone with the Home Assistant app on it."""
     if not owntracks:
         return OTHER_TRACKER
-    if m.get("platform") == "ios":
-        return IPHONE
+    if m.get("platform") == "ios" and m.get("connected"):
+        return None if app else IPHONE
     if not m.get("connected") or m.get("platform") != "android":
         return NOT_CONNECTED
     return None
@@ -53,6 +56,16 @@ def due(minutes: int, now: float, last_tst: float, asked: float | None) -> bool:
     """Whether a phone at home is due for a new reading."""
     wait = minutes * 60 - EARLY_S
     return now - last_tst >= wait and (asked is None or now - asked >= wait)
+
+
+def due_app(minutes: int, now: float, heard: float, asked: float) -> bool:
+    """Whether an iPhone at home is due to be asked through the Home Assistant app. Nothing to wait for here, so exactly."""
+    return now - max(heard, asked) >= minutes * 60
+
+
+def battery(level: Any) -> int | None:
+    """A battery level the Home Assistant app gave. When an iPhone doesn't know, it's 0 or below."""
+    return int(level) if isinstance(level, (int, float)) and 1 <= level <= 100 else None
 
 
 def fits_home(p: dict[str, Any], meters: float, radius: float) -> str:

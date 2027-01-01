@@ -34,6 +34,10 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **An iPhone that stayed home for a day was "No signal" and needed attention (0.9.8.31, 0.9.9b42 and older, found by a user).** The 12 hours
+  came from guessing an iPhone is only quiet overnight, and with the Home Assistant app one missed answer was enough. *Check:* a
+  rule about a quiet phone is tested per kind of phone at 11 hours, 13 hours, 2 days and 4 days, at home, away and moving, with the
+  app answering, late and never, and over a restart. `tests/test_iphone_at_home.py` fails without the fix.
 - **What people typed on the Clans page disappeared, and the tap after it did nothing (0.9.9b1 to 0.9.9b40, found on a real phone).**
   The side panel is redrawn as a whole, on every location update and when a box is left. That emptied the other boxes, and replaced
   the button between finger down and up, so no click came. The All movement lesson below had fixed one box, not the redraw. *Check:*
@@ -410,6 +414,20 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2027-01-01: 0.9.9b43, from beta: two things. **An iPhone lying at home gets 3 days before it's called quiet**, the same as 0.9.8.32 on main
+  (`QUIET_HOME_IPHONE`, `_iphone_at_home`, `left_at`, `resting` in the card; `tests/test_iphone_at_home.py`). A clan gets `quiet` from the
+  person's own home, so other homes show it right as soon as that home has this version.
+  **More updates at home for iPhones** that also have the Home Assistant app, off by default. `_maybe_ask_app` runs every 30 seconds and
+  sends `request_location_update` to a picked iPhone (`_iphone_app`, never an iPad) that's at home and still. `_app_answer` uses what
+  comes back: at home it's saved as a point without a speed, too rough (`fits_home`, or another saved place inside Home) only the
+  battery level counts, and surely elsewhere it isn't used: OwnTracks reports that, or the app itself when it's the backup. The app's
+  tracker is listened to for reports without a change too, or the same spot again would look like no answer. Home Assistant's
+  app tracker itself changes with every answer and we can't stop that: when it's on the person, a rough answer can move the person for
+  a moment, and alerts go by the person. The setting and the guide say so, `app_rough` keeps our tracker from waiting for it, and our
+  tracker is written right after, so the person goes back. Not done: an alert that waits for that. Test: `tests/test_home_updates_iphone.py`.
+  Not tried on a real iPhone. Pull requests #267 and #268 (Home's name in alerts) picked the same two version numbers, so whichever is
+  merged second needs a new one.
 
 - 2026-12-31: 0.9.9b42, from beta: **our own links go to ClanRadar/Clan-Radar**, where the repository moved to on Dec 31, 2026: README, docs, the
   pull request template, `manifest.json`, `config_flow.py`, the User-Agent in `hub.py` and the card. Still on purpose with the old

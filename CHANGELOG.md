@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.9.9b43
+> [!NOTE]
+> **Test build, not released.**
+
+**What to do:**
+
+1. Update Clan Radar in HACS and restart Home Assistant.
+2. Want newer locations from an iPhone at home? It needs the Home Assistant app too, signed in with that person's login. On the
+   map tap **⋮ → Settings**, tick **More updates at home** and tick the person.
+3. Don't want that? Then there's nothing else to do. It's off for every iPhone until an admin ticks it.
+
+- **An iPhone at home isn't called lost anymore just for being quiet.** When someone with OwnTracks on an iPhone stayed home for a
+  day, Clan Radar could say "No signal" and that their phone needs attention, though nothing was wrong. Apple decides when a
+  parked iPhone may send something. It now gets **3 days**, with or without the Home Assistant app on it. The Phones list
+  still shows when it last reported. Home is that person's own Home if they picked one, and the travel mode place while that's on.
+- **Everything else is noticed as before:** Android phones, iPhones away from home or last seen moving, location turned off, a phone
+  that said it had no connection, and a battery at 5% or less. The Home Assistant app still fills in as it did.
+- **New: More updates at home for iPhones.** OwnTracks on a parked iPhone can't be asked where it is, but the Home Assistant app on it
+  can. For the iPhones you tick, Clan Radar asks it every 15 or 30 minutes while that person is at home and lying still. You get a
+  new location, battery level and the time it was last heard from. Someone can't be ticked? It says why under their name.
+- **Good to know:** Apple may delay a request, and it uses a little more battery on that iPhone. It can't show moving from room to
+  room. A location sent through the Home Assistant app isn't end-to-end encrypted the way OwnTracks is.
+- **Alerts:** an answer never starts a trip or a crash alert. If the Home Assistant app's tracker is on the person in Home Assistant, a
+  rough answer could still look like leaving for a moment. The setting tells you when that's the case and what to do.
+  [More in the guide](https://github.com/ClanRadar/Clan-Radar/blob/BETA-RELEASE/docs/more-updates-at-home.md#iphones).
+
 ## 0.9.9b42
 > [!NOTE]
 > **Test build, not released.**

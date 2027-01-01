@@ -422,7 +422,7 @@ def test_ticking_it_asks_first():
     assert r["out"] == [[".no", False, 0, 0, True, 0, None], ["escape", False, 0, 0, True, 0, None],
                         ["outside", False, 0, 0, True, 0, None], [".ok", False, 0, 1, True, 0, None]]
     assert r["calls"] == [{"type": "clan_radar/home_updates/set", "on": True}]  # on, and nobody picked for them
-    for text in ("It uses more battery on the phones you pick.", "Unrestricted", "iPhones can't be picked", ">OK<", ">Cancel<"):
+    for text in ("It uses more battery on the phones you pick.", "Unrestricted", "Apple may delay a request", ">OK<", ">Cancel<"):
         assert text in r["dialog"]
 
 

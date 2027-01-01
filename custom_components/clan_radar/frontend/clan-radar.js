@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.41  https://github.com/ClanRadar/Clan-Radar
+// Clan Radar card v2.30.42  https://github.com/ClanRadar/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.41';
+  const CARD_VER = '2.30.42';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -26,8 +26,9 @@
   const ISSUES_URL = 'https://github.com/ClanRadar/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/ClanRadar/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b42';
+  const NEW_VERSION = '0.9.9b43';
   const NEW_IN = [
+    "More updates at home now also works for iPhones that have the Home Assistant app. It's off until an admin picks them in Settings.",
     'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
     'An alert that goes off just once, then removes itself, also at a spot that isn\u2019t a saved place, like an airport. In New alert, pick Just once under How often.',
@@ -110,6 +111,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.9b43', ["An iPhone lying at home could be marked as needing attention after 12 hours of silence, though nothing was wrong. Apple decides when it may send something. It now gets 3 days, and the Phones list still shows when it last reported."]],
     ['0.9.9b42', ["Clan Radar's page on GitHub has a new address. The links in here now go there, like Report a problem and Release notes on GitHub. You don't need to do anything."]],
     ['0.9.9b41', ["On the Clans page, what you typed or picked could disappear when you tapped another box or a button. Now it stays until you use it or leave the page.",
       "The first tap on a button right after you typed or picked something could do nothing, like Save in Settings or Show this time. Now it counts the first time."]],
@@ -602,8 +604,12 @@
   };
   // "8:00 AM", or "Mon 8:00 AM" when it wasn't today.
   const sinceTime = (t) => (new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString(LOC(), { weekday: 'short' }) + ' ') + fmtTime(t);
-  // A phone that's quiet while its owner stays somewhere is normal. Only worth a look after half a day.
+  // A phone that's quiet while its owner stays somewhere is normal. Only worth a look after half a day. (hub.py waits three
+  // days before it calls an iPhone lying at home quiet.)
   const quietLong = (m) => !!m.quiet && Date.now() / 1000 - (m.checked || (m.last && m.last.tst) || 0) > 12 * 3600;
+  // Nothing heard for half a day and that's normal: an iPhone lying at home. It isn't "Online" either, so only the time shows.
+  const resting = (m) => m.platform === 'ios' && (m.source_kind || 'owntracks') === 'owntracks' && ['online', 'stationary'].includes(m.status) && !m.quiet && !m.silent_hours
+    && !!m.last && Date.now() / 1000 - Math.max(m.checked || 0, m.last.tst) > 12 * 3600;
   // What the Phones list adds about a phone that's gone quiet or doesn't tell its battery (silent_hours, no_battery in hub.py).
   const silentNote = (m) => (m.silent_hours ? tr('No report for {time}', { time: tr('{n} hr', { n: m.silent_hours }) }) : '');
   const batteryNote = (m) => (m.no_battery ? tr('No battery data') : '');
@@ -2420,10 +2426,12 @@
       const hu = this._homeUpd;
       if (WEB_PORTAL || !hu || !this._isAdmin()) return '';
       const dis = this._homeUpdPending ? 'disabled' : '';
-      const why = (p) => p.why_not === 'iphone' ? tr("iPhone: Apple decides when a parked phone may send something, so this can't work.")
-        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on Android.', { source: esc(this._whereFrom(p)) })
-        : p.why_not ? tr('Not connected yet') : '';
+      const why = (p) => p.why_not === 'iphone' ? tr("iPhone: this needs the Home Assistant app on that iPhone, signed in with their own login.")
+        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks.', { source: esc(this._whereFrom(p)) })
+        : p.why_not ? tr('Not connected yet')
+        : p.via_app ? tr("iPhone: asked through the Home Assistant app.") + (p.app_on_person ? ' ' + tr("Home Assistant also uses that app for where they are, so a rough answer could set off a leave or arrive alert. To prevent that, take the app's tracker off them in Settings → People.") : '') : '';
       const picker = !hu.on ? '' : `
+        <div class="hint">${tr("iPhones: Apple may delay a request, and it uses a little more battery. It can't show moving from room to room. A location sent through the Home Assistant app isn't end-to-end encrypted the way OwnTracks is.")}</div>
         <div class="pref"><label>${tr('How often')}<span class="d">${tr('Every 15 minutes uses more battery.')}</span></label><select data-homeupd="minutes" aria-label="${esc(tr('How often'))}" ${dis}>${[15, 30].map((n) => `<option value="${n}" ${hu.minutes === n ? 'selected' : ''}>${esc(n === 15 ? tr('Every 15 minutes') : tr('Every 30 minutes'))}</option>`).join('')}</select></div>
         ${this._pickPeople(hu.people, 'homeupd', why, dis)}`;
       return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('More updates at home')}</div></div>
@@ -2447,11 +2455,12 @@
     // Someone in a picker who doesn't use OwnTracks: what locates them, by its own name.
     _whereFrom(p) { return this._srcName(((this._fl || []).find((m) => m.id === p.id) || {}).source, p.source_kind); }
 
-    // The people under such a setting. attr: the data attribute its switches use. Someone who can't be picked says why.
+    // The people under such a setting. attr: the data attribute its switches use. Someone who can't be picked says why, and
+    // an iPhone that can says how it's asked.
     _pickPeople(people, attr, why, dis) {
       return `<div class="sec" style="margin-top:14px">${tr('Whose phone')}</div>
         ${people.some((p) => p.picked) ? '' : `<div class="hint">${tr('Nobody is picked yet, so nothing has changed. Tick the people you want it for.')}</div>`}
-        ${people.map((p) => `<div class="pref"><label>${esc(p.name)}${p.why_not ? `<span class="d">${why(p)}</span>` : ''}</label><input type="checkbox" data-${attr}="who" data-id="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.picked ? 'checked' : ''} ${p.why_not && !p.picked ? 'disabled' : dis}></div>`).join('')}
+        ${people.map((p) => `<div class="pref"><label>${esc(p.name)}${why(p) ? `<span class="d">${why(p)}</span>` : ''}</label><input type="checkbox" data-${attr}="who" data-id="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.picked ? 'checked' : ''} ${p.why_not && !p.picked ? 'disabled' : dis}></div>`).join('')}
         <div class="hint">${tr('Someone missing? Only people whose phone was added under Phones can be picked.')}</div>`;
     }
 
@@ -2461,8 +2470,8 @@
         <h2 id="t">🔋 ${tr('Turn on more updates at home?')}</h2>
         <div>${tr("A phone lying still says little, to save battery. With this on, Clan Radar asks the phones you pick for a new location, battery level and charging status every 15 or 30 minutes while that person is at home.")}</div>
         <ul><li><b>${tr('It uses more battery on the phones you pick.')}</b> ${tr("The others stay as they are, and nothing changes away from home.")}</li>
-        <li>${tr("It only works with OwnTracks on Android. Apple decides when a parked iPhone may send something, so iPhones can't be picked.")}</li>
-        <li>${tr('Updates can still come late while a phone is asleep. On each phone you pick, set:')} ${tr('Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.')}</li></ul>
+        <li>${tr("It works with OwnTracks on Android, and on iPhones that also have the Home Assistant app.")} ${tr("iPhones: Apple may delay a request, and it uses a little more battery. It can't show moving from room to room. A location sent through the Home Assistant app isn't end-to-end encrypted the way OwnTracks is.")}</li>
+        <li><b>Android:</b> ${tr('Updates can still come late while a phone is asleep. On each phone you pick, set:')} ${tr('Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.')}</li></ul>
         <div>${tr('After OK, pick the people you want it for. You can change it or turn it off here any time.')}</div>`, () => this._homeUpdSet({ on: true }));
     }
 
@@ -2506,7 +2515,7 @@
       sr.querySelector('.no').addEventListener('click', () => done(false));
       sr.querySelector('.bg').addEventListener('click', (e) => { if (e.target.className === 'bg') done(false); });
       document.body.appendChild(host);
-      sr.querySelector('.ok').focus();
+      sr.querySelector('.ok').focus({ preventScroll: true });
     }
 
     _homeUpdChange(t) {
@@ -6238,7 +6247,7 @@
         const fmi = m.findmy || null;
         // "Online · No report for 4 hr" would contradict itself, and "No signal" says the same thing twice: a phone
         // that's gone quiet gets only the note, which also fits a narrow phone in the longer languages.
-        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && ['online', 'stationary', 'no_signal'].includes(m.quiet || m.status) ? '' : (lbl[m.quiet || m.status] || m.status))
+        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && ['online', 'stationary', 'no_signal'].includes(m.quiet || m.status) || resting(m) ? '' : (lbl[m.quiet || m.status] || m.status))
           + (ot && m.invite_pending && !m.connected ? ' · ' + tr('link sent') : '')
           + (fmi && fmi.backup_active ? ' · ' + tr('via Find My') : '')
           + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '')
