@@ -58,7 +58,7 @@
 ## 0.9.8.30
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 **What to do:**
 
@@ -73,7 +73,7 @@
 ## 0.9.8.29
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 **What to do:**
 
@@ -88,7 +88,7 @@
 ## 0.9.8.28
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 **What to do:**
 
@@ -104,7 +104,7 @@
 ## 0.9.8.27
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 **What to do:**
 
@@ -122,7 +122,7 @@ it. Leave it off and nothing changes.
 
 - **New: short walks can count as trips (#238).** Clan Radar leaves out anything shorter than a quarter mile (400 meters), so a walk
   around the block or with the dog never showed. With **Short walks** on, any time someone leaves home and comes back it's a trip,
-  even if it's just a few blocks. You see it in their trips and on the map with a **Short Walk** label, and you can play it back. [Guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/short-walks.md)
+  even if it's just a few blocks. You see it in their trips and on the map with a **Short Walk** label, and you can play it back. [Guide](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/short-walks.md)
 - **A phone lying at home doesn't make trips.** Phones sometimes think they're down the street. Clan Radar only counts it when the
   phone was really moving.
 - **It works with what the phone already sends.** Phones don't report more often and use no extra battery. That also means a very
@@ -130,12 +130,12 @@ it. Leave it off and nothing changes.
 - **Private:** the way someone walked on a short walk isn't sent to the public road service.
 - Driving reports, alerts and arrival times stay as they are.
 - **Setup and guides:** Home Assistant Cloud is called Home Assistant Link since Home Assistant 2026.12, so we use the new name too.
-  The [crash check guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/crash-detection.md) now says better how hard a stop has to be. The crash check itself works as before.
+  The [crash check guide](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/crash-detection.md) now says better how hard a stop has to be. The crash check itself works as before.
 
 ## 0.9.8.26
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 **What to do:**
 
@@ -160,7 +160,7 @@ Radar can't always tell your choice from its own, so it turns it off once on pho
 ## 0.9.8.25
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 **This one is about privacy, so please update.**
 
@@ -190,7 +190,7 @@ Radar can't always tell your choice from its own, so it turns it off once on pho
 ## 0.9.8.24
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 **What to do:**
 
@@ -221,7 +221,7 @@ are still there if you only turned it off.
 ## 0.9.8.22
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 ### 🏫 School holidays: tell Clan Radar when a place is closed
 
@@ -263,7 +263,7 @@ Good to know:
 - Until then it's in the Alerts list, where you can edit or delete it. It carries on after a restart.
 
 Both are for admins, like all alerts. More help:
-[Days off and one-time alerts](https://github.com/hurrell87/Clan-Radar/blob/main/docs/days-off-and-one-time-alerts.md)
+[Days off and one-time alerts](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/days-off-and-one-time-alerts.md)
 
 ### Also in this update
 
@@ -273,7 +273,7 @@ Both are for admins, like all alerts. More help:
 ## 0.9.8.21
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: a phone's or tracker's name could show twice (#215)**, like **Source: Home Assistant app · Sam's phone Sam's phone**.
   Home Assistant puts the device's name in front of the tracker's own name, so when the two are the same, the name came
@@ -283,7 +283,7 @@ Both are for admins, like all alerts. More help:
 ## 0.9.8.20
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 ### ⚠️ Does someone show as home when they're out? You need to do this
 
@@ -302,7 +302,7 @@ follows Home Assistant. **Updating shows you which tracker it is. You still have
 **Still want the tracker you took off on the map?** As an admin, open the map, tap **⋮ → Phones → + Add a tag or tracker**,
 pick it, give it a name and tap **Add to map**. It gets its own pin and no longer changes where the person is.
 
-More help: [Someone shows as home, but they're out](https://github.com/hurrell87/Clan-Radar/blob/main/docs/troubleshooting.md#someone-shows-as-home-but-theyre-out)
+More help: [Someone shows as home, but they're out](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/troubleshooting.md#someone-shows-as-home-but-theyre-out)
 
 ### What changed
 
@@ -319,7 +319,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.19
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: some logins could see everyone's trips.** If someone was picked as a person in Clan Radar, but had no phone or
   other tracker listed under their person in Home Assistant, their login was treated like a wall display, which sees
@@ -333,7 +333,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.18
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **New: Walks and bike rides on iPhone (optional, off for everyone).** To save battery, an iPhone only sent a point every few
   minutes on a walk or bike ride. An admin can now pick people whose iPhone goes live once they're on their way, with a point
@@ -342,7 +342,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
   a few minutes after they do. It first shows what it does; after **OK**, pick the people it's for.
 - The first 3 to 8 minutes can still be missing, because iOS decides when it wakes OwnTracks after someone sets off.
 - Only admins can turn it on or off, or change who has it. Android phones don't need it: they already report about every
-  2 minutes on the way. [Guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/walks-and-rides.md)
+  2 minutes on the way. [Guide](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/walks-and-rides.md)
 - **New: More updates at home (optional, off for everyone).** An admin can have Clan Radar ask Android phones lying at home
   for a new location, battery level and charging status every 15 or 30 minutes: **⋮ → Settings → More updates at home**.
   It first shows what it does and that it uses more battery. After **OK**, pick the people it's for.
@@ -351,7 +351,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 - Only admins can turn it on or off, or change who has it. Only people whose phone was added to this home can be picked.
 - It needs **OwnTracks on Android**. Apple decides when a parked iPhone may send something, so iPhones can't be picked.
   Android phones can still be late while asleep: set OwnTracks to **Unrestricted** battery use.
-  [Guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/more-updates-at-home.md)
+  [Guide](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/more-updates-at-home.md)
 - **Fixed: the battery level and charging status of an Android phone lying still could be hours old.** OwnTracks on Android
   sends them about every 15 minutes, but Clan Radar skipped them because the location hadn't changed. This works for every
   Android phone with OwnTracks, with the new setting on or off, and uses no extra battery.
@@ -382,7 +382,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.14
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: coming home could mark someone as left for a moment.** When their phone also has the Home Assistant app, the
   app saw them arrive, then OwnTracks sent the last minutes of the drive a little late and put them just outside Home
@@ -395,7 +395,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.13
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: tapping someone's live trip showed all their trips.** With **Show all movement** on, tapping the trip marked
   **Live** drew everything from the last 24 hours, 3 days or 7 days. Now it shows only the drive they're on, the same way
@@ -407,7 +407,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.12
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Clearer steps for tags and trackers.** Clan Radar shows trackers Home Assistant already has; it doesn't connect to
   tags itself. **+ Add a tag or tracker** now says so: first add the tracker to Home Assistant with its own integration
@@ -418,7 +418,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.11
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: someone at a house could show the address of the house next door.** Clan Radar picked whichever official
   address point was closest. Those points are often out by the street, so the one for the house next door can be closer
@@ -434,7 +434,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.10
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **The name you typed in Clan Radar is the one everyone sees.** The map and check-ins used to show the name of the
   Home Assistant person someone is linked to, so someone linked to the admin's person showed up under the server's name.
@@ -448,7 +448,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.9
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: checking in while parked could name the place next door.** When a parked phone wakes up, its first reading can be
   rough. The Check in box, a check-in from an automation and corrected addresses now go by where the map shows the person,
@@ -458,13 +458,13 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
   change. Thanks to Xento.
 - **Phones says when a Home Assistant person was deleted.** Clan Radar keeps its own list of people, so deleting someone
   in Home Assistant doesn't take them off the map. Their row in **Phones** now says so: tap **Remove** there to take them
-  off. The [adding family guide](https://github.com/hurrell87/Clan-Radar/blob/main/docs/adding-family.md) explains how the
+  off. The [adding family guide](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/adding-family.md) explains how the
   two lists fit together, and why a second entry shows as a friend in OwnTracks.
 
 ## 0.9.8.8
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **How far someone is from you.** In the people list, each person now shows the distance and drive time by road from where
   you are, for example **12 mi · 18 min from you**, in place of how far they are from home. Your own entry, and a login with
@@ -475,7 +475,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.7
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: All movement went back to the last 3 hours when you tapped Show this time.** The From and To dates you picked were
   replaced every few seconds as locations came in, so the map showed the last 3 hours instead. The dates you pick now stay
@@ -484,7 +484,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.6
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: someone parked at a restaurant or a store showed "Driving (stopped)" for up to 15 minutes.** Clan Radar waited that
   long so a stop in heavy traffic wouldn't end a drive. Now 5 minutes without the car moving more than 25 m means parked: they
@@ -497,7 +497,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.5
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: after a restart, someone at home could still show at a neighbour's house.** 0.9.8.4 keeps a parked pin on the
   house, but after Home Assistant restarted it only remembered the last 15 minutes of readings, so someone who had been home
@@ -507,7 +507,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.4
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: someone at home could show at a neighbour's house.** When a parked phone wakes up, it often sends a rough guess
   of where it is first, and the pin jumped to it. While someone is staying somewhere, their pin now stays where their phone's
@@ -521,7 +521,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.3
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: Turn off in the Christmas greeting** sat right against the text since 0.9.8.1. It's back at the right edge. Found and
   fixed by @neilbrencode. (#149, #150)
@@ -529,7 +529,7 @@ More help: [Someone shows as home, but they're out](https://github.com/hurrell87
 ## 0.9.8.2
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 A small safety fix. Nothing changes on your phones or your map.
 
@@ -540,7 +540,7 @@ A small safety fix. Nothing changes on your phones or your map.
 ## 0.9.8.1
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **New: New Year's on the map.** On December 31 and January 1, everyone wears a headband with the new year bouncing on
   springs. The year changes by itself.
@@ -554,14 +554,14 @@ A small safety fix. Nothing changes on your phones or your map.
 ## 0.9.8
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: icons missing all over Home Assistant.** From 0.9.2 on, Clan Radar could make Home Assistant lose its default
   icons everywhere: battery sensors, area cards and more. They come back after this update. Thanks to @skurv, @GAFrank and
   @SkinnyT81 for the reports. (#138, #143)
 - **New: check-ins.** Tap **Check in** to tell the family where you are: "Sam checked in at Grandma's". It's off until
   someone turns on **Get check-ins** in **⋮ → Settings**, and you can only check yourself in. Made by @neilbrencode.
-  [How it works](https://github.com/hurrell87/Clan-Radar/blob/main/docs/check-ins.md) (#90, #141)
+  [How it works](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/check-ins.md) (#90, #141)
 - **New: alerts for Any place.** One alert for every saved place, also ones you add later: "Sam left Grandma's and arrived at
   School". Pick **Any place** at the top of **Place**. The alerts you already have don't change. Idea by @neilbrencode. (#142)
 - **Mark as kid now works for everyone.** It's on each person's page, also without a login, and it can undo the Kid box ticked
@@ -574,7 +574,7 @@ A small safety fix. Nothing changes on your phones or your map.
 ## 0.9.7
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **New: full map on a computer.** Tap **Full map** on the map to put the list away, and **Show list** to bring it back. To always
   open that way, turn on **⋮ → Settings → Open with the full map**. It's just for you, and phones stay as they are.
@@ -593,7 +593,7 @@ A small safety fix. Nothing changes on your phones or your map.
 ## 0.9.6
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: iPhones that fell minutes behind stayed behind.** Once a phone was more than 5 minutes late, Clan Radar stopped
   sending it new settings, so it kept recording more than it could send. It now records less until it has caught up, then goes
@@ -606,7 +606,7 @@ A small safety fix. Nothing changes on your phones or your map.
 ## 0.9.5
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
-> Follow the [update steps](https://github.com/hurrell87/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
 
 - **Fixed: the map could stay basic after an update.** If you opened it while Home Assistant was still starting, there was no
   satellite or 3D, no holiday decorations, and everyone's trips were drawn over each other. The full map now loads by itself as
@@ -661,7 +661,7 @@ mode) and any entities you renamed don't, so check those afterwards.
 Make a backup, update in HACS and restart. Then do step 5 of Way 1.
 
 **With each of these, nobody has to set up their phone again.** Until your family is over, the map shows nobody and phones aren't
-tracked. Can't find Clan Radar in the Marketplace? Use **Add from link** and enter `hurrell87/clan-radar`.
+tracked. Can't find Clan Radar in the Marketplace? Use **Add from link** and enter `ClanRadar/Clan-Radar`.
 
 ## 0.9.3
 - **Fixed: "Bring your family over" stopped partway on Home Assistant 2026.12** and left the family offline. It now goes all
