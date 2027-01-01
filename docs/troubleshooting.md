@@ -89,6 +89,9 @@ trips so far are kept.
   **Always** with **Precise Location** on, and avoid Low Power Mode.
 - **Parked for a long time:** Clan Radar asks their Home Assistant app whether the phone is on. Without that
   app on their phone, it waits 12 hours before saying "No signal".
+- **iPhone at home:** an iPhone with OwnTracks that lies still at their own Home gets 3 days, with or without the Home
+  Assistant app. Apple can keep it quiet that long with nothing wrong. See
+  [An iPhone at home says nothing all day](#an-iphone-at-home-says-nothing-all-day).
 - **iPhone set up before 0.7.0:** send a new setup link once (Phones → New phone).
 - **iPhone with Find My set up as a backup:** they stay on the map through Find My, and get a reminder to reopen
   OwnTracks. See [iPhone Find My](#iphone-find-my).
@@ -96,11 +99,23 @@ trips so far are kept.
 ### The Phones list says "No report for 4 hr" or "No battery data"
 - **No report for … hr:** nothing has come from that phone for that long, not even a check-in while it's parked. Android
   phones with OwnTracks check in about every 15 minutes, so the note comes after 3 hours. An iPhone can be quiet all
-  night, so iPhones and other sources get it after 12 hours.
+  night, so iPhones and other sources get it after 12 hours, and an iPhone with OwnTracks lying at home after 3 days.
 - **No battery data:** locations come in, but without a battery level, for 3 hours or more.
 - **What to do on Android:** set OwnTracks battery use to **Unrestricted** (Settings → Apps → OwnTracks → Battery), then
   open OwnTracks once.
 - It's only a note: no notification is sent, and the map still shows where they were last.
+
+### An iPhone at home says nothing all day
+That's normal. Apple decides when OwnTracks may send something from an iPhone that lies still, and that can be a day or
+longer apart. Clan Radar only says something's wrong after 3 days, as long as the phone last reported from that person's own
+Home (the one they [picked](own-home.md), or the travel mode place). Until then the Phones list shows when it last reported.
+
+Clan Radar still tells you the usual way when:
+- the iPhone is somewhere else, or was moving when it last reported
+- location was turned off, or the phone said it had no connection
+- its battery was at 5% or less
+
+**Want to check now?** Ask them to open OwnTracks on that iPhone and tap its send button (the arrow at the top).
 
 ### Someone shows "Phone off or battery dead"
 Their last report said the battery was at 5% or less, and nothing has come since. It clears by itself when the

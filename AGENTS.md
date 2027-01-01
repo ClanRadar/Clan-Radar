@@ -33,6 +33,10 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **An iPhone that stayed home for a day was "No signal" and needed attention (0.9.8.31 and older, found by a user).** The 12 hours
+  came from guessing an iPhone is only quiet overnight, and with the Home Assistant app one missed answer was enough. *Check:* a
+  rule about a quiet phone is tested per kind of phone at 11 hours, 13 hours, 2 days and 4 days, at home, away and moving, with the
+  app answering, late and never, and over a restart. `tests/test_iphone_at_home.py` fails without the fix.
 - **The first tap on a button after typing did nothing (0.9.8.29 and older, found on a real phone on the beta's Clans page).** The
   side panel is redrawn as a whole, on every location update and when a box is left. That replaced the button between finger down
   and up, so no click came. The All movement lesson below had fixed one box, not the redraw. *Check:*
@@ -289,6 +293,16 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2027-01-01: 0.9.8.32, from main: **an iPhone lying at home gets 3 days before it's called quiet** (`QUIET_HOME_IPHONE`), for "No signal"
+  (`status`), also when the Home Assistant app didn't answer, and for the note in the Phones list (`silent_hours`). `_iphone_at_home`
+  says for whom: OwnTracks on an iPhone, last heard lying still inside `home_of` (own home and travel mode included), not when it
+  said `conn` "o", location off, a battery at 5% or less, or that it left. An iPhone can say that it left with the position it already
+  sent, which isn't saved twice, so `left_at` in the member remembers that. `_unreachable` itself is unchanged, so the app backup
+  starts as before. In the card `resting` leaves out "Online" after 12 hours. Test: `tests/test_iphone_at_home.py`. Not tried on a
+  real iPhone. BETA-RELEASE gets the same in 0.9.9b43, in its own pull request, together with iPhones in More updates at home.
+  Pull requests #267 and #268 (Home's name in alerts) picked the same two version numbers, so whichever is merged second needs a
+  new one.
 
 - 2026-12-31: 0.9.8.31, from main: **our own links go to ClanRadar/Clan-Radar**, where the repository moved to on Dec 31, 2026: README, docs, the
   pull request template, `manifest.json`, `config_flow.py`, the User-Agent in `hub.py` and the card. Still on purpose with the old

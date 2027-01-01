@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.40  https://github.com/ClanRadar/Clan-Radar
+// Clan Radar card v2.29.41  https://github.com/ClanRadar/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.40';
+  const CARD_VER = '2.29.41';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/ClanRadar/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/ClanRadar/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.31';
+  const NEW_VERSION = '0.9.8.32';
   const NEW_IN = [
     'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
@@ -103,6 +103,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.32', ["An iPhone lying at home could be marked as needing attention after 12 hours of silence, though nothing was wrong. Apple decides when it may send something. It now gets 3 days, and the Phones list still shows when it last reported."]],
     ['0.9.8.31', ["Clan Radar's page on GitHub has a new address. The links in here now go there, like Report a problem and Release notes on GitHub. You don't need to do anything."]],
     ['0.9.8.30', ["The first tap on a button right after you typed or picked something could do nothing, like Save in Settings or Show this time. Now it counts the first time."]],
     ['0.9.8.29', ["The page people open from a setup link still showed a pin, and so did the Find My sign-in page. Both now show the radar from our logo."]],
@@ -505,8 +506,12 @@
   };
   // "8:00 AM", or "Mon 8:00 AM" when it wasn't today.
   const sinceTime = (t) => (new Date(t).toDateString() === new Date().toDateString() ? '' : new Date(t).toLocaleDateString(LOC(), { weekday: 'short' }) + ' ') + fmtTime(t);
-  // A phone that's quiet while its owner stays somewhere is normal. Only worth a look after half a day.
+  // A phone that's quiet while its owner stays somewhere is normal. Only worth a look after half a day. (hub.py waits three
+  // days before it calls an iPhone lying at home quiet.)
   const quietLong = (m) => !!m.quiet && Date.now() / 1000 - (m.checked || (m.last && m.last.tst) || 0) > 12 * 3600;
+  // Nothing heard for half a day and that's normal: an iPhone lying at home. It isn't "Online" either, so only the time shows.
+  const resting = (m) => m.platform === 'ios' && (m.source_kind || 'owntracks') === 'owntracks' && ['online', 'stationary'].includes(m.status) && !m.quiet && !m.silent_hours
+    && !!m.last && Date.now() / 1000 - Math.max(m.checked || 0, m.last.tst) > 12 * 3600;
   // What the Phones list adds about a phone that's gone quiet or doesn't tell its battery (silent_hours, no_battery in hub.py).
   const silentNote = (m) => (m.silent_hours ? tr('No report for {time}', { time: tr('{n} hr', { n: m.silent_hours }) }) : '');
   const batteryNote = (m) => (m.no_battery ? tr('No battery data') : '');
@@ -5765,7 +5770,7 @@
         const fmi = m.findmy || null;
         // "Online · No report for 4 hr" would contradict itself, and "No signal" says the same thing twice: a phone
         // that's gone quiet gets only the note, which also fits a narrow phone in the longer languages.
-        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && ['online', 'stationary', 'no_signal'].includes(m.quiet || m.status) ? '' : (lbl[m.quiet || m.status] || m.status))
+        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && ['online', 'stationary', 'no_signal'].includes(m.quiet || m.status) || resting(m) ? '' : (lbl[m.quiet || m.status] || m.status))
           + (ot && m.invite_pending && !m.connected ? ' · ' + tr('link sent') : '')
           + (fmi && fmi.backup_active ? ' · ' + tr('via Find My') : '')
           + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '')

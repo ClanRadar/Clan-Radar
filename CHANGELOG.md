@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.8.32
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. Want to check? On the map tap **⋮ → Phones**. An iPhone that has been lying at home shows when it last reported, without a
+   warning.
+
+- **An iPhone at home isn't called lost anymore just for being quiet.** When someone with OwnTracks on an iPhone stayed home for a
+  day, Clan Radar could say "No signal" and that their phone needs attention, though nothing was wrong. Apple decides when a
+  parked iPhone may send something. It now gets **3 days**, with or without the Home Assistant app on it.
+- **You still see when it last reported** in the Phones list. After half a day it says only that, and no longer "Online".
+- **Home** is that person's own Home if they [picked one](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/own-home.md), and the travel mode place while that's on.
+- **Everything else is noticed as before:** Android phones, iPhones away from home or last seen moving, location turned off, a phone
+  that said it had no connection, and a battery at 5% or less. The Home Assistant app still fills in as it did.
+- The phones themselves don't change: nothing new is sent to them, and it uses no extra battery.
+
 ## 0.9.8.31
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

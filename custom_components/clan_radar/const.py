@@ -79,6 +79,9 @@ SILENT_SECONDS = 12 * 3600  # trackers we can't wake (Google Maps): this long wi
 # normal quiet. An iPhone decides that by itself and can be quiet all night, as can the other sources.
 QUIET_NOTE_ANDROID = 3 * 3600
 QUIET_NOTE_OTHERS = 12 * 3600
+# An iPhone with OwnTracks last heard from lying still at its own Home: Apple can keep it quiet for a day or longer with
+# nothing wrong. This long for both the note and "No signal", so a phone that really stopped is still noticed.
+QUIET_HOME_IPHONE = 3 * 24 * 3600
 
 TAG_MAX = 64  # bytes. Apple refuses a notification with a longer tag, so it never arrives (#142)
 

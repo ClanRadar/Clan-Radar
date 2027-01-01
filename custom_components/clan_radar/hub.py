@@ -89,6 +89,7 @@ from .const import (
     SOURCE_FINDMY,
     SOURCE_OWNTRACKS,
     ANSWER_SECONDS,
+    QUIET_HOME_IPHONE,
     QUIET_NOTE_ANDROID,
     QUIET_NOTE_OTHERS,
     RECHECK_SECONDS,
@@ -106,7 +107,7 @@ from .one_time import OneTimeAlerts
 from .page import render_page
 from .addresses import AddressBook
 from .spots import GOOD_ACC_M, LOOKBACK_S, STILL_MPH, parked_spot
-from .stay import BLIP_S, MARK_S, StayTracker, Zone, replay, work_out
+from .stay import ACC_MAX_M, BLIP_S, MARK_S, StayTracker, Zone, replay, work_out
 from .zone_sync import ZoneSync, android_zone_plan, zone_plan
 
 _LOGGER = logging.getLogger(__name__)
@@ -1011,7 +1012,46 @@ class ClanRadar:
             if now < self._started + 3600 and mid not in self._contact:
                 return None  # just started: messages without a new position aren't kept, so let it check in first
         limit = QUIET_NOTE_ANDROID if self.is_owntracks(m) and m.get("platform") == "android" else QUIET_NOTE_OTHERS
+        if self._iphone_at_home(mid):
+            limit = QUIET_HOME_IPHONE
         return int((now - heard) // 3600) if now - heard >= limit else None
+
+    def _still_home(self, mid: str) -> bool:
+        """Last heard from lying still at their own Home (home_of: the one they picked and travel mode included)."""
+        m, p = self.members[mid], self.last.get(mid)
+        if not p or m.get("mode") == MODE_MOVE or self._mph(p) >= STILL_MPH:
+            return False
+        if p.get("trig") == "leave" or m.get("left_at") == p["tst"]:
+            return False  # the last thing it said is that they left
+        pin = self.pin(mid) or p
+        far = self._from_home(mid, pin)
+        return far is not None and far[0] <= far[1] + min(pin.get("acc") or 0, ACC_MAX_M)
+
+    def _left_unsaved(self, mid: str, msg: dict[str, Any]) -> bool:
+        """An iPhone can say that it left with the position it sent before, old time and all, and that isn't saved twice.
+        Remember that it did. True when that's new."""
+        m, p = self.members[mid], self.last.get(mid)
+        if msg.get("_type") != "transition" or msg.get("event") != "leave" or not p or p.get("trig") == "leave":
+            return False
+        if _int(_num(msg.get("tst"))) != p["tst"] or m.get("left_at") == p["tst"]:
+            return False
+        m["left_at"] = p["tst"]
+        return True
+
+    def _iphone_at_home(self, mid: str) -> bool:
+        """An iPhone with OwnTracks whose silence says nothing for a few days: Apple decides when it may send while it
+        lies still at home. Not when it told us something's up: no connection, location off or an empty battery."""
+        m, p = self.members[mid], self.last.get(mid)
+        if not p or m.get("platform") != "ios" or not self.is_owntracks(m) or p.get("conn") == "o" or _location_off(m, p):
+            return False
+        batt = self.battery(mid)[0]
+        return (batt is None or batt > 5) and self._still_home(mid)
+
+    def _normal_quiet(self, mid: str, now: float) -> bool:
+        """That iPhone, and nothing heard from it (OwnTracks or the Home Assistant app) for less than QUIET_HOME_IPHONE."""
+        m, p = self.members[mid], self.last[mid]
+        heard = max(self._checked_at(mid) or 0, self._heard_at(m, p), self._contact.get(mid, 0))
+        return now - heard < QUIET_HOME_IPHONE and self._iphone_at_home(mid)
 
     def no_battery(self, mid: str) -> bool:
         """The phone reports, but not how full its battery is. One message without it (OwnTracks leaves it out when it
@@ -1725,6 +1765,8 @@ class ClanRadar:
                     changed = True
                 if not active():
                     return web.json_response([])
+                if self._left_unsaved(mid, msg):
+                    changed = True
                 if t == "transition" and msg.get("event") == "leave" and int(time.time()) - self._told_at(mid, msg) < BACKFILL_SECONDS:
                     # Leaving a place usually means a trip is starting: go live right away.
                     # The command rides back on this same reply, so iPhones switch instantly.
@@ -2429,7 +2471,7 @@ class ClanRadar:
             st = STATUS_LOCATION_OFF
         elif (live_now or mph >= 5) and silent > quiet_ok:
             st = lost
-        elif mid in self._unreachable:
+        elif mid in self._unreachable and not self._normal_quiet(mid, now):
             st = lost                  # we checked on the phone and it didn't answer
         elif age <= STALE_MINUTES * 60:
             if live_now or (mph >= 2 and age < 120):
@@ -2440,7 +2482,7 @@ class ClanRadar:
                 st = STATUS_ONLINE
         elif mph >= 5 or p.get("conn") == "o":
             st = lost
-        elif not has_app and age > SILENT_SECONDS:
+        elif not has_app and age > SILENT_SECONDS and not self._normal_quiet(mid, now):
             st = lost                  # no Home Assistant app to check with: fall back to a long silence
         else:
             st = STATUS_STATIONARY
