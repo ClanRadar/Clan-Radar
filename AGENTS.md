@@ -195,6 +195,9 @@ turns out to be our bug, add a line here in the same pull request, with a test t
   in both branches. Look through `images/`, both videos and `page.py` for the old one too.
 - **The Watch live action looked like it had failed (0.9.8.32 and older, found by a user).** It waited for the phone's next report without a word. *Check:*
   anything that waits for a phone says so to whoever started it, tested with a phone that stays quiet.
+- **The map kept someone at home while their Home Assistant app said they'd left (0.9.8.33 and older, found by a user).** Alerts went by the
+  app, the map by OwnTracks, and nothing said they disagreed. *Check:* test with one source quiet and another one going on, and with an
+  old phone left at home. `tests/test_app_elsewhere.py` fails without the fix.
 
 ## What this is
 
@@ -295,6 +298,14 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2027-01-01: 0.9.8.34, from the branch of 0.9.8.33 (#271, merge that first): **a warning when OwnTracks is quiet and the Home Assistant app is somewhere
+  else**, and turning on the app backup shows the app's last location at once. `app_elsewhere` in `hub.py` gives the card a time only, never the
+  place. What each app last said is kept with the member (`app_seen`: where, when, `was` = where it was when OwnTracks last reported,
+  `moved`), because after a restart Home Assistant gives the old position the time of the restart. Only an app that moved since `was` counts,
+  so an old phone left at home doesn't. iPads and Macs are skipped (`_left_at_home`), and apps that aren't on the person too: families share
+  logins. An old Android tablet someone else carries around can still set it off. The map is never moved by it. Same-spot reports count
+  (`_on_same_state`), with speed 0. Tests: `tests/test_app_elsewhere.py`. Not tried on a real phone. BETA-RELEASE gets the same as 0.9.9b45, in its own pull request.
 
 - 2027-01-01: 0.9.8.33, from main: **the `clan_radar.watch` action says when it's waiting for the phone** (`watch_from_action` in `hub.py`: `waiting` and
   `message` in the action's response, which Home Assistant's developer tools show). Commands only go out in the reply to OwnTracks' own

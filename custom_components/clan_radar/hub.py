@@ -148,6 +148,7 @@ WALK_CFG = {**MOVE_CFG, "moveModeLocatorInterval": 30, "locatorInterval": 30, "l
 APP_CHARGING = {"charging": True, "full": True, "discharging": False, "not_charging": False}
 CHECK_IN_STILL_S = 600  # an iPhone that sends a location this old by hand is lying still
 WATCH_LIVE_S = 120  # in live mode a phone that's on its way reports every few seconds
+APP_ELSEWHERE_S = 300  # the app usually notices leaving a little before OwnTracks does: that's no reason to warn
 APP_START_S = 180  # Home Assistant may still be starting, and bringing back old positions
 CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets them again, at most this often
 
@@ -208,6 +209,10 @@ class ClanRadar:
         self._home_asked: dict[str, float] = {}  # when a phone at home was last asked for a new reading (home_updates.py)
         self._phone_mode: dict[str, tuple[int, int]] = {}  # the mode an iPhone last said it's in, and when (walks.py)
         self._removing: set[str] = set()  # members whose removal is still running (their ids aren't free yet)
+        # When Clan Radar first ran since Home Assistant started. A reload doesn't bring the apps' old positions back.
+        self._boot: float = hass.data.setdefault(f"{DOMAIN}_boot", time.time())
+        self._apps: dict[str, str] = {}  # Home Assistant app on a phone -> the OwnTracks member whose person it's on
+        self._apps_unsaved = False
         self._started = time.time()  # app readings restored at startup aren't real check-ins
         self.safety = None
         self.findmy: FindMyService | None = None
@@ -417,6 +422,8 @@ class ClanRadar:
                 self.data["invites"].pop(token)
         self.findmy = FindMyService(self)
         self.findmy.load()
+        self._apps = {trk: mid for mid, m in self.members.items() for trk in m.get("app_seen") or {} if self.is_owntracks(m)}
+        self._look_at_apps()
         self._listen_sources()
         days_off.show(self)
         self.one_time = OneTimeAlerts(self)
@@ -443,6 +450,8 @@ class ClanRadar:
             await asyncio.wait([self._stays_task])  # it reads the points file
         await self.hass.async_add_executor_job(self.db.close)
         await self.hass.async_add_executor_job(self.addresses.close)
+        if self._apps_unsaved:  # not later on: by then it could write over what the next start saved
+            await self._save()
 
     async def _fetch_map(self, url: str, start: int | None, length: int | None) -> bytes:
         """A piece of a public map file (addresses.py). Says nothing about who, where exactly or when."""
@@ -465,6 +474,7 @@ class ClanRadar:
             return bytes(out)
 
     async def _save(self) -> None:
+        self._apps_unsaved = False
         await self._store.async_save(self.data)
 
     # ---------- where a tapped notification opens ----------
@@ -530,6 +540,8 @@ class ClanRadar:
         changed += [access.note_logins(self, mid) for mid in self.members]  # also for a phone that's quiet for days
         if any(changed):
             await self._save()
+        if self._look_at_apps():
+            self._listen_sources()
         for mid, m in self.members.items():
             self._maybe_end_drive(mid, m, now)
             self._maybe_recheck(mid, m, now)
@@ -1143,8 +1155,8 @@ class ClanRadar:
         if self._src_unsub:
             self._src_unsub()
             self._src_unsub = None
-        asked = [t for t in self._home_app.values() if t not in self._sources]
-        watch = {*self._sources, *self._backups, *asked}
+        asked = {*self._backups, *self._apps, *(t for t in self._home_app.values() if t not in self._sources)}
+        watch = {*self._sources, *asked}
         if not watch:
             return
         subs = [async_track_state_change_event(self.hass, watch, self._on_source_state)]
@@ -1159,7 +1171,14 @@ class ClanRadar:
 
     @callback
     def _on_same_state(self, event: Event[EventStateReportedData]) -> None:
-        self._maybe_app_answer(event.data["new_state"])
+        st = event.data["new_state"]
+        at = st.last_reported.timestamp()
+        if at <= self._boot + APP_START_S:
+            self._maybe_app_answer(st)
+            return  # Home Assistant may still be bringing back where it was before
+        self._note_app(st, at)
+        if not self._maybe_app_answer(st) and (mid := self._backups.get(st.entity_id)):
+            self._backup_state(mid, st, at)
 
     @callback
     def _on_source_state(self, event: Event[EventStateChangedData]) -> None:
@@ -1167,6 +1186,7 @@ class ClanRadar:
         # Coming back from unavailable is an old position restored at startup, not a new fix.
         if not (new and old and old.state != "unavailable"):
             return
+        self._note_app(new, new.last_updated.timestamp())
         mid = self._sources.get(event.data["entity_id"])
         if mid:
             self.hass.async_create_task(self._tracker_point(mid, new))
@@ -1187,7 +1207,8 @@ class ClanRadar:
         return not ot or now - ot["tst"] >= APP_QUIET
 
     @callback
-    def _backup_state(self, mid: str, st: State) -> None:
+    def _backup_state(self, mid: str, st: State, at: float | None = None) -> None:
+        """at: when the app said so, if that isn't when its state last changed."""
         m = self.members.get(mid)
         if not m or not self.is_owntracks(m):
             return
@@ -1198,9 +1219,9 @@ class ClanRadar:
         lat, lon = _num(a.get("latitude")), _num(a.get("longitude"))
         if lat is None or lon is None:
             return
-        seen = _seen(st) or now
-        if seen > (self.last.get(mid) or {}).get("tst", 0):
-            self.hass.async_create_task(self._tracker_point(mid, st, kind="app"))
+        seen = _seen(st) or now if at is None else at
+        if int(seen) > (self.last.get(mid) or {}).get("tst", 0):
+            self.hass.async_create_task(self._tracker_point(mid, st, kind="app", at=seen))
         ot = self._ot_seen.get(mid)
         if mid in self._app_active:
             self.backup_gps.soon(now)  # they may just have left a saved place
@@ -1298,14 +1319,103 @@ class ClanRadar:
             self._app_stop(mid)  # another phone: the old one's GPS goes off
         m["app_backup"] = tracker or None
         await self._save()
+        self._look_at_apps()
         self._listen_sources()
+        st = self.hass.states.get(tracker) if tracker else None
+        if st and st.state != STATE_UNAVAILABLE and self.is_owntracks(m) and self._ot_quiet(mid, time.time()):
+            at = ((m.get("app_seen") or {}).get(tracker) or {}).get("at") or 0  # 0: from before a restart, nobody knows when
+            if int(at) > (self.last.get(mid) or {}).get("tst", 0):
+                await self._tracker_point(mid, st, kind="app", at=at)  # show where it last saw them right away
+            self._backup_state(mid, st, at)
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
 
-    async def _tracker_point(self, mid: str, st: State, kind: str | None = None) -> None:
+    # ---------- is their Home Assistant app somewhere else? ----------
+    # OwnTracks can stop on a phone whose Home Assistant app goes on. The map goes by OwnTracks, so it keeps them where
+    # they were. That's said, and nothing is moved by itself: an old phone or an iPad left at home would pull them home.
+    # So only an app that has moved since OwnTracks last reported counts, and an iPad never does.
+    @callback
+    def _look_at_apps(self) -> bool:
+        """Which Home Assistant apps to follow: those on the persons of everyone OwnTracks locates. True when that changed."""
+        reg, sources = er.async_get(self.hass), {self.source_of(m) for m in self.members.values()}
+        apps: dict[str, str] = {}
+        for mid, m in self.members.items():
+            if not self.is_owntracks(m):
+                m.pop("app_seen", None)
+                continue
+            st = self.hass.states.get(m.get("person") or "")
+            if st is None:  # Home Assistant is still starting
+                apps.update({trk: mid for trk in m.get("app_seen") or {}})
+                continue
+            mine = [trk for trk in st.attributes.get("device_trackers") or []
+                    if trk not in sources and (e := reg.async_get(trk)) and e.platform == "mobile_app" and not self._left_at_home(e)]
+            seen = m.get("app_seen") or {}
+            for trk in [t for t in seen if t not in mine]:
+                seen.pop(trk)
+            for trk in mine:
+                apps[trk] = mid
+                now = self.hass.states.get(trk)
+                if now and trk not in seen:
+                    t = now.last_reported.timestamp()
+                    self._note_app(now, t if t > self._boot + APP_START_S else 0, mid)
+        changed, self._apps = apps != self._apps, apps
+        return changed
+
+    def _left_at_home(self, e: er.RegistryEntry) -> bool:
+        """An iPad or a Mac: not what someone has in their pocket."""
+        entry = self.hass.config_entries.async_get_entry(e.config_entry_id) if e.config_entry_id else None
+        data = entry.data if entry else {}
+        return str(data.get("model") or "").startswith(("iPad", "Mac")) or str(data.get("os_name") or "").strip().casefold() in (
+            "ipados", "macos")
+
+    @callback
+    def _note_app(self, st: State, at: float, mid: str | None = None) -> None:
+        """An app said where it is. Kept with the member: after a restart its state is back with the time of the restart."""
+        mid = mid or self._apps.get(st.entity_id)
+        m = self.members.get(mid) if mid else None
+        a = st.attributes
+        lat, lon = _num(a.get("latitude")), _num(a.get("longitude"))
+        if m is None or lat is None or lon is None or st.state == STATE_UNAVAILABLE:
+            return
+        p = {"lat": lat, "lon": lon, "acc": _num(a.get("gps_accuracy")) or 0}
+        seen = m.setdefault("app_seen", {})
+        old = seen.get(st.entity_id)
+        was = old["was"] if old else p  # where it was when OwnTracks last reported
+        moved = _meters(was, p) >= APP_MOVED_M + was["acc"] + p["acc"]
+        seen[st.entity_id] = {**p, "at": at, "was": was, "moved": ((old or {}).get("moved") or at) if moved else None}
+        if not self._apps_unsaved:
+            self._apps_unsaved = True
+            self._store.async_delay_save(self._data_to_save, 60)
+
+    def _data_to_save(self) -> dict[str, Any]:
+        self._apps_unsaved = False
+        return self.data
+
+    @callback
+    def _ot_back(self, mid: str, tst: float) -> None:
+        """OwnTracks reported: from here on, see whether the app moves without it."""
+        for x in (self.members[mid].get("app_seen") or {}).values():
+            if x["at"] <= tst:
+                x.update(was={k: x[k] for k in ("lat", "lon", "acc")}, moved=None)
+
+    def app_elsewhere(self, mid: str) -> int | None:
+        """When their Home Assistant app last said they're clearly somewhere else than the map shows, with OwnTracks quiet.
+
+        Only the time goes to the card, never the place: the map is what shows where someone is.
+        """
+        m, last, now = self.members[mid], self.last.get(mid), time.time()
+        if not last or not m.get("app_seen") or not self.is_owntracks(m) or not self._ot_quiet(mid, now) or _location_off(m, last):
+            return None
+        pin = self.pin(mid) or last
+        slack = APP_MOVED_M + (pin.get("acc") or 0)
+        return max((int(x["at"]) for x in m["app_seen"].values()
+                    if x["moved"] and now - x["moved"] >= APP_ELSEWHERE_S and int(x["at"]) > last["tst"]
+                    and _meters(pin, x) >= slack + x["acc"]), default=None)
+
+    async def _tracker_point(self, mid: str, st: State, kind: str | None = None, at: float | None = None) -> None:
         a = st.attributes
         if a.get("latitude") is None or a.get("longitude") is None:
             return
-        seen = _seen(st)
+        seen = _seen(st) if at is None else at
         tst = int(seen or time.time())
         lat, lon = _num(a.get("latitude")), _num(a.get("longitude"))
         vel = None
@@ -1313,6 +1423,8 @@ class ClanRadar:
         if (kind or m.get("source_kind") or self.source_kind(self.source_of(m))) == "app":
             speed = _num(a.get("speed"))  # m/s from the Home Assistant app; Google Maps has none
             vel = speed * 3.6 if speed is not None else None
+            if vel and at and at > st.last_updated.timestamp() + 1:
+                vel = 0  # it said the same spot again: the speed is from before
         else:
             # Other trackers (Traccar, car integrations...) report speed in their own units
             # (km/h, mph or knots), so a "speed" attribute can't be trusted. Work it out from
@@ -1549,6 +1661,7 @@ class ClanRadar:
             await self.hass.async_add_executor_job(self.db.delete_member, mid)
         self._forget(mid)
         await self._save()
+        self._look_at_apps()
         self._listen_sources()
         async_dispatcher_send(self.hass, SIGNAL_MEMBER_UPDATED.format(mid))
         reg = dr.async_get(self.hass)
@@ -1923,6 +2036,7 @@ class ClanRadar:
                 self.findmy.on_owntracks_point(mid, p)
             if not p["backfilled"] or p["tst"] >= (self._ot_seen.get(mid) or {}).get("tst", 0):
                 self._ot_seen[mid] = p
+                self._ot_back(mid, p["tst"])
             if mid in self._app_active:
                 self._app_stop(mid)   # OwnTracks is back: the app can rest again
         if p["batt"] is not None:
@@ -2788,6 +2902,7 @@ class ClanRadar:
             "motion": self.motion(mid),
         }
         info["person_gone"] = self.person_gone(m)
+        info["app_elsewhere"] = self.app_elsewhere(mid)
         if p:
             info["last"] = {k: p.get(k) for k in ("tst", "lat", "lon", "acc", "vel", "batt", "bs", "conn", "backfilled")}
             info["spot"] = self.spot(mid)
