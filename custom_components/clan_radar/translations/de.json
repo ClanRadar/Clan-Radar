@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Live verfolgen",
-      "description": "Schaltet das Handy einer Person für eine Weile auf genaue Live-Ortung um.",
+      "description": "Schaltet das Handy einer Person für eine Weile auf Live-Ortung um. Es beginnt, sobald das Handy das nächste Mal etwas sendet. Das kann Stunden dauern, wenn es still liegt. Die Antwort der Aktion sagt, ob sie noch wartet.",
       "fields": {
         "member": {
           "name": "Mitglied",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minuten",
-          "description": "Wie lange die Live-Ortung aktiv bleiben soll"
+          "description": "Wie lange die Live-Ortung aktiv bleiben soll, gerechnet ab dem Ausführen. Meldet sich das Handy erst später? Dann sendet es nur einen neuen Standort."
         }
       }
     },

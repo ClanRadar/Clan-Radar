@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Segui in tempo reale",
-      "description": "Passa per un po' il telefono di una persona al monitoraggio in tempo reale ad alta precisione.",
+      "description": "Mette il telefono di una persona in diretta per un po'. Comincia appena quel telefono invia di nuovo qualcosa, e da fermo può volerci qualche ora. La risposta dell'azione dice se sta ancora aspettando.",
       "fields": {
         "member": {
           "name": "Membro",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minuti",
-          "description": "Per quanto tempo tenere attivo il monitoraggio in tempo reale"
+          "description": "Per quanto tempo resta in diretta, contando da quando la esegui. Il telefono si fa sentire più tardi? Allora invia solo una nuova posizione."
         }
       }
     },
