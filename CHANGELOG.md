@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.9b43
+> [!NOTE]
+> **Test build, not released.**
+
+**What to do:**
+
+1. Update Clan Radar in HACS and restart Home Assistant.
+
+- **Home goes by the name you gave it.** If you renamed your Home zone in Home Assistant, like "Our house", alerts and
+  check-ins now say that name. If you didn't rename the zone but set Home's **Address to show** under Saved places, like
+  "Maple House", they say that instead. Alerts you already set up change by themselves the next time you open the map.
+- Everything else in the beta works as before. If you haven't renamed your Home zone, nothing changes for you.
+
 ## 0.9.9b42
 > [!NOTE]
 > **Test build, not released.**

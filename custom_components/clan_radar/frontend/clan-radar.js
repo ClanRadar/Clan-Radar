@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.41  https://github.com/ClanRadar/Clan-Radar
+// Clan Radar card v2.30.43  https://github.com/ClanRadar/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.41';
+  const CARD_VER = '2.30.43';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -26,7 +26,7 @@
   const ISSUES_URL = 'https://github.com/ClanRadar/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/ClanRadar/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b42';
+  const NEW_VERSION = '0.9.9b43';
   const NEW_IN = [
     'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
@@ -110,6 +110,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.9b43', ['Alerts and check-ins now use the name you gave your Home zone in Home Assistant, or else the address you set for Home under Saved places, like \u201cOur house\u201d, instead of \u201cHome\u201d.']],
     ['0.9.9b42', ["Clan Radar's page on GitHub has a new address. The links in here now go there, like Report a problem and Release notes on GitHub. You don't need to do anything."]],
     ['0.9.9b41', ["On the Clans page, what you typed or picked could disappear when you tapped another box or a button. Now it stays until you use it or leave the page.",
       "The first tap on a button right after you typed or picked something could do nothing, like Save in Settings or Show this time. Now it counts the first time."]],
@@ -3661,7 +3662,7 @@
         snap = checkinWhere(memberOf(cur));
         const z = snap ? this._zoneIdAt(snap.lat, snap.lon) : null;
         const geo = snap ? geoCached(snap.lat, snap.lon) : null;
-        hereName = z ? this._zoneName(z) : '';
+        hereName = z ? (z === 'zone.home' ? this._homePlaceName() : this._zoneName(z)) : '';
         const s = checkinSuggest(snap, hereName, geo || null, Date.now());
         edited = false;
         input.value = s.text;
@@ -3952,7 +3953,7 @@
         const a = s.attributes;
         if (a.passive || a.latitude == null) continue;
         const r = a.radius || 100;
-        if (miles(lat, lon, a.latitude, a.longitude) * 1609.34 <= r + 60 && r < br) { br = r; best = id === 'zone.home' ? tr('Home') : a.friendly_name || id; }
+        if (miles(lat, lon, a.latitude, a.longitude) * 1609.34 <= r + 60 && r < br) { br = r; best = id === 'zone.home' ? this._homePlaceName() : a.friendly_name || id; }
       }
       return best;
     }
@@ -4145,7 +4146,20 @@
 
     _first(pid) { return String((this._hass.states[pid] && this._hass.states[pid].attributes.friendly_name) || pid).split(' ')[0]; }
 
-    _zoneName(z) { return z === ANY_PLACE ? tr('Any place') : z === 'zone.home' ? tr('Home') : (this._hass.states[z] && this._hass.states[z].attributes.friendly_name) || z; }
+    // Home's name as the family set it on zone.home in Home Assistant, else the translated word "Home".
+    _homeZoneName() {
+      const a = (this._hass.states['zone.home'] || {}).attributes || {};
+      const name = String(a.friendly_name || '').trim(), dflt = String(tr('Home')).toLowerCase();
+      return name && name.toLowerCase() !== 'home' && name.toLowerCase() !== dflt ? name : tr('Home');
+    }
+
+    // What to call Home in alerts and check-ins: the Home zone's own name, else its "Address to show", else "Home".
+    _homePlaceName() {
+      const n = this._homeZoneName();
+      return n !== tr('Home') ? n : (this._placeAddress('zone.home') || tr('Home'));
+    }
+
+    _zoneName(z) { return z === ANY_PLACE ? tr('Any place') : z === 'zone.home' ? this._homeZoneName() : (this._hass.states[z] && this._hass.states[z].attributes.friendly_name) || z; }
 
     // The stored zone behind a zone entity, matched by its id only. The entity registry knows the id even if the
     // entity was renamed. Zones from configuration.yaml aren't in it and can't be changed here: null.
@@ -4553,13 +4567,15 @@
       const tried = this._rulesUpgraded = this._rulesUpgraded || new Set();
       const uid = this._hass.user && this._hass.user.id;
       const OLD = /trigger\.to_state|\{% if trigger\.event ==|trigger\.event\.data\.|_\{\{ trigger\.get\('entity_id'\) or '' \}\}|"title":"Clan Radar"/;
-      const stale = (cfg) => { const s = JSON.stringify(cfg); return OLD.test(s) || !s.includes('"icon_url"'); };
+      // Alerts for Home saved before 0.9.9b43 have the word "Home" baked in, not Home's name or "Address to show".
+      const homeAddr = (this._placeAddress && this._placeAddress('zone.home')) || '';
+      const stale = (cfg, m) => { const s = JSON.stringify(cfg); return OLD.test(s) || !s.includes('"icon_url"') || (!!m && (m.zone === 'zone.home' || m.zone === ANY_PLACE) && (!(cfg.variables && cfg.variables.cr_home) || String((cfg.variables || {}).cr_home_addr || '') !== homeAddr)); };
       this._upgrading = true;  // one at a time: _quietRules changes the same alerts
       for (const entity of Object.keys(rules)) {
         // The card's copy as it is now, not as it was read: an alert saved since then is already up to date (#142).
         const r = this._rules && this._rules[entity];
         const m = r && r.cfg && r.cfg.variables && r.cfg.variables.cr_rule;
-        if (!m || m.owner !== uid || tried.has(r.id) || !stale(r.cfg)) continue;
+        if (!m || m.owner !== uid || tried.has(r.id) || !stale(r.cfg, m)) continue;
         if (this._form && this._form.kind === 'alert' && this._form.editId === r.id) continue;  // being saved: that writes it
         tried.add(r.id);
         const rule = { ...m };
@@ -4585,7 +4601,10 @@
 
     _ruleAutomation(id, r) {
       const people = peopleOf(r), one = people.length === 1;
-      const place = this._zoneName(r.zone), clock = r.time ? fmtClock(r.time) : '';
+      const home = tr('Home'), homeAddr = this._placeAddress('zone.home') || '';
+      // The Home zone's name is read when the alert fires, so a name set on zone.home shows; else its saved "Address to show".
+      const homeTpl = `{% set n = (state_attr('zone.home', 'friendly_name') or '') | trim %}{% set a = (cr_home_addr or '') | trim %}{{ n if n and (n | lower) not in ["home", ${JSON.stringify(home.toLowerCase())}] else a if a else ${JSON.stringify(home)} }}`;
+      const place = r.zone === 'zone.home' ? '{{ cr_home }}' : this._zoneName(r.zone), clock = r.time ? fmtClock(r.time) : '';
       // With several people the message names whoever it was, worked out by Home Assistant when it fires.
       // A manual test run has no entity_id/to_state in the trigger dict, so look them up with .get()
       // and fall back to naming everyone instead of failing to render (#46).
@@ -4597,6 +4616,7 @@
       const conditions = [];
       let mode = 'single', tag = id;
       const vars = { cr_rule: r };
+      if (r.zone === 'zone.home' || r.zone === ANY_PLACE) { vars.cr_home_addr = homeAddr; vars.cr_home = homeTpl; }
       if (r.type === 'speeding') {
         // Fired by Clan Radar once per speeding stretch (see "How speeding is checked" in ⋮ → Settings).
         triggers = [{ trigger: 'event', event_type: 'clan_radar_driving_event', event_data: { kind: 'speeding' } }];
@@ -4613,7 +4633,7 @@
         // when places come, go or get a new name. Anything else a tracker shows (like "charging") isn't a place.
         triggers = [{ trigger: 'state', entity_id: one ? people[0] : people, not_from: ['unknown', 'unavailable'], not_to: ['unknown', 'unavailable'] }];
         const state = (k) => `(trigger.get('${k}').state if trigger.get('${k}') else '')`;
-        const named = (k) => `{% set s = ${state(k)} %}{{ ${JSON.stringify(tr('Home'))} if s == 'home' else s if s in cr_places else '' }}`;
+        const named = (k) => `{% set s = ${state(k)} %}{{ cr_home if s == 'home' else s if s in cr_places else '' }}`;
         Object.assign(vars, {
           cr_places: "{{ states.zone | rejectattr('attributes.passive', 'eq', true) | map(attribute='name') | list }}",
           cr_from: named('from_state'),
@@ -5433,7 +5453,7 @@
       }
       if (act === 'place-edit') {
         const z = el.dataset.id, a = (h.states[z] || {}).attributes || {};
-        this._form = { kind: 'place', edit: z, name: z === 'zone.home' ? tr('Home') : (a.friendly_name || ''), q: '', results: [], lat: a.latitude, lon: a.longitude,
+        this._form = { kind: 'place', edit: z, name: z === 'zone.home' ? this._homeZoneName() : (a.friendly_name || ''), q: '', results: [], lat: a.latitude, lon: a.longitude,
           radius: +a.radius || 100, addr: this._placeAddress(z) || '', orig: { name: a.friendly_name, lat: a.latitude, lon: a.longitude, radius: +a.radius || 100 } };
         return this._showForm();
       }
@@ -5574,7 +5594,7 @@
             }
             if (addr !== (this._placeAddress(f.edit) || '')) { this._places = (await h.callWS({ type: 'clan_radar/places/set', zone: f.edit, address: addr })).places; this._keepAddresses(); }
             this._form = null;
-            this._flash = tr('{name} is saved.', { name: f.edit === 'zone.home' ? tr('Home') : f.name.trim() });
+            this._flash = tr('{name} is saved.', { name: f.edit === 'zone.home' ? this._homeZoneName() : f.name.trim() });
             this._showForm();
             return;
           }
@@ -7144,7 +7164,7 @@
         const edit = admin ? `<button class="btn small ghost" data-act="place-edit" data-id="${esc(z)}">${tr('Edit')}</button>` : '';
         const del = admin && z !== 'zone.home' ? `<button class="btn small ghost danger" data-act="place-del" data-id="${esc(z)}">${this._confirm === z ? tr('Tap again') : tr('Remove')}</button>` : '';
         const addr = this._placeAddress(z), off = admin ? this._offText(z, true) : '';
-        return `<div class="place"><ha-icon icon="${esc(a.icon || 'mdi:map-marker')}"></ha-icon><div class="pn">${esc(z === 'zone.home' ? tr('Home') : a.friendly_name || z)}${addr ? `<div class="sub">${esc(addr)}</div>` : ''}${off ? `<div class="sub">${esc(off)}</div>` : ''}</div><div class="pw">${who.length ? esc(who.join(', ')) : `<span class="dim">${tr('Nobody')}</span>`}</div>${edit}${del}</div>`;
+        return `<div class="place"><ha-icon icon="${esc(a.icon || 'mdi:map-marker')}"></ha-icon><div class="pn">${esc(this._zoneName(z))}${addr ? `<div class="sub">${esc(addr)}</div>` : ''}${off ? `<div class="sub">${esc(off)}</div>` : ''}</div><div class="pw">${who.length ? esc(who.join(', ')) : `<span class="dim">${tr('Nobody')}</span>`}</div>${edit}${del}</div>`;
       }).join('') + `<div class="hint">${tr('Tap a person (or their pin on the map) to jump to where they are and follow them live. Tap one of their trips to see it on the map.')}</div>`;
     }
 
