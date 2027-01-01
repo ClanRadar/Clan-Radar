@@ -86,6 +86,77 @@ Assistant uses the answer by itself, and a rough one could look like they left f
 name. To prevent it, open **Settings → People** in Home Assistant, tap the person, take the app's tracker off and tap **Save**. Keep
 the Clan Radar one. The app can still be asked after that, and if it's already their backup, it stays that.
 
+## Check in when an iPhone is plugged in
+
+An iPhone can send **one check-in each time it's plugged in**, not updates the whole time it charges. Apple's **Shortcuts** app on the
+iPhone does that, so it's set up once, **on the iPhone itself**. Nobody can do it from a distance. The same steps are on the map under
+**⋮ → Settings → Check in when an iPhone is plugged in**.
+
+These steps come from Apple's, Home Assistant's and OwnTracks' own pages and code. They haven't been tried on a real iPhone yet, and the
+names of the buttons can differ a little.
+
+### With the Home Assistant app
+
+**On iOS 27:**
+
+1. Open the **Shortcuts** app and tap **+**.
+2. Search for **Home Assistant** and add **Update location**. Is **Location** empty? Tap it and choose **Current Location**.
+3. Also add **Update sensors** from Home Assistant. That sends the battery level.
+4. Tap **Edit**, **Automation**, then **Charger**, and choose **Is Connected**.
+5. In the shortcut's settings tap **Privacy** and turn on **Allow Running When Locked**.
+
+**On iOS 17, 18 or 26:**
+
+1. Open **Shortcuts**, tap **Automation** at the bottom, then **+**.
+2. Tap **Charger**, choose **Is Connected** and **Run Immediately**, then tap **Next**.
+3. Tap **New Blank Automation**.
+4. Search for **Home Assistant** and add **Update location**. Is **Location** empty? Tap it and choose **Current Location**.
+5. Also add **Update sensors** from Home Assistant. That sends the battery level.
+6. Tap **Done**.
+
+**Did it work?** Plug the iPhone in and allow what it asks. A minute later its battery level on the map is new.
+
+The battery level and charging count for everyone with the app. The location counts for iPhones picked under [iPhones](#iphones), while
+that person is at home and lying still. Away from home OwnTracks reports where they are.
+
+### With only OwnTracks (still being tested)
+
+**On iOS 27:**
+
+1. In OwnTracks tap **ⓘ** on the map, then **Settings → Remote Control**. Turn on **Allow Intent Control** and copy the **Intent auth
+   key**. Don't share that key.
+2. Open the **Shortcuts** app and tap **+**.
+3. Search for **OwnTracks**, add **Send Now** and paste the key in **Intent Auth Key**.
+4. Tap **Edit**, **Automation**, then **Charger**, and choose **Is Connected**.
+5. In the shortcut's settings tap **Privacy** and turn on **Allow Running When Locked**.
+
+**On iOS 17, 18 or 26:**
+
+1. In OwnTracks tap **ⓘ** on the map, then **Settings → Remote Control**. Turn on **Allow Intent Control** and copy the **Intent auth
+   key**. Don't share that key.
+2. Open **Shortcuts**, tap **Automation** at the bottom, then **+**.
+3. Tap **Charger**, choose **Is Connected** and **Run Immediately**, then tap **Next**.
+4. Tap **New Blank Automation**.
+5. Search for **OwnTracks**, add **Send Now** and paste the key in **Intent Auth Key**.
+6. Tap **Done**.
+
+**Did it work?** Plug the iPhone in and allow what it asks. A minute later **⋮ → Phones** says it was just heard from.
+
+**Why it's still being tested:** the shortcut only leaves a note for OwnTracks, and OwnTracks has to be awake to read it. Apple may keep
+it asleep. Then the check-in comes only once it wakes up, or when someone opens it. To test it, don't open OwnTracks for a few
+hours, keep the iPhone locked and plug it in.
+
+OwnTracks sends the last location it knew, which can be from hours before. So the battery level and the time it was last heard from
+are new, but the spot on the map can stay the same. It's encrypted like every other report.
+
+### Good to know
+
+- **It can keep saying "charging"** after it's unplugged, until the next report. To prevent that, choose **Is Disconnected** too, next to
+  **Is Connected**. Then it also checks in once when it's unplugged.
+- **A phone that's off can't tell anyone.** Clan Radar shows when it was last heard from and how full its battery was then. For an
+  iPhone it only says "Phone off or battery dead" when the battery was at 5% or less and it wasn't charging.
+- **To stop it,** delete the shortcut or automation in the Shortcuts app.
+
 ## Still late?
 
 Android can hold a phone's reports back while it sleeps. On each phone you pick:

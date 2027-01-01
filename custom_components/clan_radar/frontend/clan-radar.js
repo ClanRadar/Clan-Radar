@@ -28,6 +28,7 @@
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
   const NEW_VERSION = '0.9.9b43';
   const NEW_IN = [
+    "An iPhone can check in once each time it's plugged in, with its battery level. The steps are in Settings, with the Home Assistant app or with only OwnTracks (still being tested).",
     "More updates at home now also works for iPhones that have the Home Assistant app. It's off until an admin picks them in Settings.",
     'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
     "Days off for a place, like school holidays: its \u201cHasn't arrived\u201d alerts stay quiet then and start again by themselves. Tap Saved places, Edit next to the place, then Days off.",
@@ -536,7 +537,7 @@
     return e && e.platform === 'mobile_app' ? v : null;
   };
   // Personal settings, per Home Assistant login (the ⋮ menu → Settings). 'auto' = follow Home Assistant / the card.
-  const PREF_DEFAULT = { units: 'auto', allMove: false, shortWalks: false, speedZones: null, speedGradient: false, fullMap: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false };
+  const PREF_DEFAULT = { units: 'auto', allMove: false, shortWalks: false, speedZones: null, speedGradient: false, fullMap: false, cDrive: '#4fd1ff', cWalk: '#ffffff', open: 'everyone', map: 'auto', clock: 'auto', lang: 'auto', holiday: true, holidayIntro: false, openAlerts: false, openPlaces: false, openPlugHa: false, openPlugOt: false };
   const PREF = Object.assign({}, PREF_DEFAULT);
   // Holiday decorations, every year, by the phone's own date. Nothing to release or undo: Christmas December 1 to 26,
   // New Year's December 31 and January 1, Valentine's Day February 14.
@@ -1376,6 +1377,8 @@
   details.faq summary{cursor:pointer;font-size:14.5px;font-weight:600;color:#e8f4ff;list-style:none}
   details.faq summary::before{content:'▸ ';color:#4fd1ff}
   details.faq[open] summary::before{content:'▾ '}
+  ol.steps{margin:6px 0 10px;padding-left:24px;font-size:13.5px;line-height:1.5;color:#b8c9da}
+  ol.steps li{margin:5px 0}
   details.faq p{margin:8px 0 2px;font-size:13.5px;line-height:1.5;color:#b8c9da}
   .newl{margin:6px 0 0;padding-left:20px;font-size:14px;line-height:1.55;color:#cfe0ef}
   .newl li{margin:4px 0}
@@ -2298,6 +2301,7 @@
         ${this._privateHtml()}
         ${this._fwdMeHtml()}
         ${this._homeUpdHtml()}
+        ${this._plugInHtml()}
         ${this._walksHtml()}
         ${this._ciSettingsHtml()}
         ${this._photoHtml()}
@@ -2459,6 +2463,23 @@
     _howOften(attr, now, dis) {
       return `
         <div class="pref"><label>${tr('How often')}<span class="d">${tr('Every 15 minutes uses more battery.')}</span></label><select data-${attr}="minutes" aria-label="${esc(tr('How often'))}" ${dis}>${[15, 30].map((n) => `<option value="${n}" ${now.minutes === n ? 'selected' : ''}>${esc(n === 15 ? tr('Every 15 minutes') : tr('Every 30 minutes'))}</option>`).join('')}</select></div>`;
+    }
+
+    // Nothing to turn on here: Apple's Shortcuts on the iPhone does it, so this only says how. For everyone, as each person
+    // sets up their own iPhone. From iOS 27 on, an automation is part of a shortcut instead of a list of its own.
+    _plugInHtml() {
+      if (WEB_PORTAL) return '';
+      const list = (title, items, from) => `<div class="hint"><b>${title}</b></div><ol class="steps" start="${from}">${items.map((x) => `<li>${x}</li>`).join('')}</ol>`;
+      const steps = (add, from = 1) => list(tr("On iOS 27:"), [tr("Open the <b>Shortcuts</b> app and tap <b>+</b>."), ...add,
+        tr("Tap <b>Edit</b>, <b>Automation</b>, then <b>Charger</b>, and choose <b>Is Connected</b>."), tr("In the shortcut's settings tap <b>Privacy</b> and turn on <b>Allow Running When Locked</b>.")], from)
+        + list(tr("On iOS 17, 18 or 26:"), [tr("Open <b>Shortcuts</b>, tap <b>Automation</b> at the bottom, then <b>+</b>."), tr("Tap <b>Charger</b>, choose <b>Is Connected</b> and <b>Run Immediately</b>, then tap <b>Next</b>."),
+          tr("Tap <b>New Blank Automation</b>."), ...add, tr("Tap <b>Done</b>.")], from);
+      return `<div class="sech" style="margin-top:18px"><div class="sec">${tr("Check in when an iPhone is plugged in")}</div></div>
+        <div class="hint">${tr("Plugging it in sends one check-in with the location and battery level, not updates the whole time it charges. You set it up once, on the iPhone itself.")} ${tr("A phone that's off can't tell anyone. Clan Radar shows when it was last heard from and how full its battery was then.")}</div>
+        ${this._foldHtml('openPlugHa', tr("With the Home Assistant app"), '', () => steps([tr("Search for <b>Home Assistant</b> and add <b>Update location</b>. Is <b>Location</b> empty? Tap it and choose <b>Current Location</b>."), tr("Also add <b>Update sensors</b> from Home Assistant. That sends the battery level.")])
+          + `<div class="hint">${tr("Did it work? Plug the iPhone in and allow what it asks. A minute later its battery level on the map is new. The names of the buttons can differ a little.")}</div>` + (this._isAdmin() ? `<div class="hint">${tr("The location counts for iPhones picked above, while that person is at home. For the others only the battery level and charging do.")}</div>` : ''))}
+        ${this._foldHtml('openPlugOt', tr("With only OwnTracks (still being tested)"), '', () => `<ol class="steps"><li>${tr("In OwnTracks tap <b>ⓘ</b> on the map, then <b>Settings → Remote Control</b>. Turn on <b>Allow Intent Control</b> and copy the <b>Intent auth key</b>.")}</li></ol>` + steps([tr("Search for <b>OwnTracks</b>, add <b>Send Now</b> and paste the key in <b>Intent Auth Key</b>.")], 2)
+          + `<div class="hint">${tr("Did it work? Plug the iPhone in and allow what it asks. A minute later <b>{phones}</b> says it was just heard from. The names of the buttons can differ a little.", { phones: tr('Phones') })}</div><div class="hint">${tr("Apple may keep OwnTracks asleep. Then the check-in comes only once it wakes up, or when someone opens it. That's what is being tested.")}</div>`)}`;
     }
 
     // Walks and bike rides on an iPhone (walks.py): works the same way, for the people an admin picks.
@@ -5350,7 +5371,7 @@
       }
       if (act === 'fold') {
         const k = el.dataset.id;
-        if (k !== 'openAlerts' && k !== 'openPlaces') return;
+        if (!['openAlerts', 'openPlaces', 'openPlugHa', 'openPlugOt'].includes(k)) return;
         PREF[k] = !PREF[k];
         this._savePrefs();
         this._confirm = null;
@@ -6275,7 +6296,7 @@
       if (!open) return html;
       const rows = list.map((m) => {
         const plat = m.platform === 'ios' ? 'iPhone' : m.platform === 'android' ? 'Android' : '';
-        const seen = silentNote(m) || (m.last ? ago(m.last.tst * 1000) : '');
+        const seen = silentNote(m) || (m.last ? ago(Math.max(m.last.tst, m.check_in || 0) * 1000) : '');
         const kind = m.source_kind || 'owntracks', ot = kind === 'owntracks';
         const fmi = m.findmy || null;
         // "Online · No report for 4 hr" would contradict itself, and "No signal" says the same thing twice: a phone

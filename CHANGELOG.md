@@ -26,6 +26,12 @@
   drain too much. Apple can still delay an update, and GPS indoors can't tell one room from another. A location sent through the Home
   Assistant app isn't end-to-end encrypted the way OwnTracks is.
 - **An iPhone you tick keeps the 12 hours.** It's asked all day, so half a day without any report does say something.
+- **New: an iPhone can check in when it's plugged in.** Once per time, with its battery level, not the whole time it charges. Apple's
+  Shortcuts app does it, so it's set up once on the iPhone itself. The steps are on the map under **⋮ → Settings** and [in the
+  guide](https://github.com/ClanRadar/Clan-Radar/blob/BETA-RELEASE/docs/more-updates-at-home.md#check-in-when-an-iphone-is-plugged-in), with the Home Assistant app or with only OwnTracks. The OwnTracks way is **still being
+  tested**: Apple may keep OwnTracks asleep, and then it comes later.
+- **A phone that's off can't say so.** Clan Radar shows when it was last heard from and how full its battery was then. An iPhone that was
+  charging when last heard from is no longer called "Phone off or battery dead" when it goes quiet.
 - **Alerts:** an answer never starts a trip or a crash alert. If the Home Assistant app's tracker is on the person in Home Assistant, a
   rough answer could still look like leaving for a moment. The setting tells you when that's the case and what to do.
   [More in the guide](https://github.com/ClanRadar/Clan-Radar/blob/BETA-RELEASE/docs/more-updates-at-home.md#iphones).
