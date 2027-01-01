@@ -99,7 +99,8 @@ trips so far are kept.
 ### The Phones list says "No report for 4 hr" or "No battery data"
 - **No report for … hr:** nothing has come from that phone for that long, not even a check-in while it's parked. Android
   phones with OwnTracks check in about every 15 minutes, so the note comes after 3 hours. An iPhone can be quiet all
-  night, so iPhones and other sources get it after 12 hours, and an iPhone with OwnTracks lying at home after 3 days.
+  night, so iPhones and other sources get it after 12 hours, and an iPhone with OwnTracks lying at home after 3 days
+  (12 hours if an admin picked it for [more updates at home](more-updates-at-home.md#iphones)).
 - **No battery data:** locations come in, but without a battery level, for 3 hours or more.
 - **What to do on Android:** set OwnTracks battery use to **Unrestricted** (Settings → Apps → OwnTracks → Battery), then
   open OwnTracks once.
@@ -116,6 +117,10 @@ Clan Radar still tells you the usual way when:
 - its battery was at 5% or less
 
 **Want to check now?** Ask them to open OwnTracks on that iPhone and tap its send button (the arrow at the top).
+
+**Want newer locations while they're home?** If they also have the Home Assistant app on that iPhone, an admin can turn on
+[More updates at home for iPhones](more-updates-at-home.md#iphones) for them. An iPhone that's picked there needs attention after
+12 hours, not 3 days: it's asked all day, so that much silence does say something.
 
 ### Someone shows "Phone off or battery dead"
 Their last report said the battery was at 5% or less, and nothing has come since. It clears by itself when the
