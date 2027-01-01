@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 import logging
 from pathlib import Path
+from typing import Any
 
 import voluptuous as vol
 
@@ -36,7 +37,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 # The map card ships inside the integration and loads on every dashboard by itself:
 # no manual dashboard resource needed. Bump CARD_VERSION when the card changes so browsers reload it.
 CARD_URL = "/clan_radar_static/clan-radar.js"
-CARD_VERSION = "2.29.41"
+CARD_VERSION = "2.29.42"
 # The map library (MapLibre GL 4.7.1, BSD-3 licence) ships with the integration instead of coming from a CDN.
 # The card asks for it with its version in the URL, so browsers may cache these files for a long time.
 FRONTEND = Path(__file__).parent / "frontend"
@@ -73,9 +74,19 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             )
         return fl, mid
 
-    async def _watch(call: ServiceCall) -> None:
+    async def _admins_only(call: ServiceCall) -> None:
+        """HA 2025.1's admin service helper cannot return responses, so an action with one checks the same here."""
+        if call.context.user_id:
+            user = await hass.auth.async_get_user(call.context.user_id)
+            if user is None:
+                raise UnknownUser(context=call.context)
+            if not user.is_admin:
+                raise Unauthorized(context=call.context)
+
+    async def _watch(call: ServiceCall) -> dict[str, Any]:
+        await _admins_only(call)
         fl, mid = _member(call)
-        fl.watch(mid, call.data.get("minutes", WATCH_DEFAULT_MINUTES))
+        return fl.watch_from_action(mid, call.data.get("minutes", WATCH_DEFAULT_MINUTES))
 
     async def _test_crash(call: ServiceCall) -> None:
         fl, mid = _member(call)
@@ -84,14 +95,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         fl.safety.test(mid)
 
     async def _import(call: ServiceCall) -> dict[str, int]:
-        # HA 2025.1's admin service helper cannot return responses. Apply the same
-        # authorization here and register a response-capable service directly.
-        if call.context.user_id:
-            user = await hass.auth.async_get_user(call.context.user_id)
-            if user is None:
-                raise UnknownUser(context=call.context)
-            if not user.is_admin:
-                raise Unauthorized(context=call.context)
+        await _admins_only(call)
         fl, mid = _member(call)
         try:
             return await fl.async_import_owntracks(mid, call.data.get("days"), call.data.get("user"))
@@ -124,8 +128,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     async_register_admin_service(
         hass, DOMAIN, "test_crash_alert", _test_crash, schema=vol.Schema({vol.Required("member"): cv.string})
     )
-    async_register_admin_service(
-        hass, DOMAIN, "watch", _watch,
+    hass.services.async_register(
+        DOMAIN, "watch", _watch, supports_response=SupportsResponse.OPTIONAL,
         schema=vol.Schema({vol.Required("member"): cv.string, vol.Optional("minutes"): vol.All(int, vol.Range(1, 240))}),
     )
     return True

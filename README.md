@@ -371,7 +371,9 @@ actions:
 - **Count it as speeding at or above this speed (mph):** default 80. Admins can also change it in the card: ⋮ → Settings.
 
 **Actions** you can use in your own automations:
-- `clan_radar.watch`: put someone's phone in live mode for a number of minutes.
+- `clan_radar.watch`: put someone's phone in live mode for a number of minutes. It starts the next time that phone sends something,
+  which can take hours while it lies still at home. The action's response says whether it's waiting. The minutes count from when you
+  run it: a phone that's heard from later than that only sends one new location.
 - `clan_radar.test_crash_alert`: send a test crash check to one phone only.
 
 Both are admin-only when a person runs them from the dashboard; automations and scripts can always use them.

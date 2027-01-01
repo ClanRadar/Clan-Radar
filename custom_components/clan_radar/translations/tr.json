@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Canlı izle",
-      "description": "Bir kişinin telefonunu bir süreliğine yüksek doğruluklu canlı takibe geçir.",
+      "description": "Bir kişinin telefonunu bir süreliğine canlı izlemeye geçirir. Telefon bir sonraki kez bir şey gönderdiğinde başlar, hareketsiz duruyorsa bu saatler sürebilir. Eylemin yanıtı hâlâ bekleyip beklemediğini söyler.",
       "fields": {
         "member": {
           "name": "Üye",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Dakika",
-          "description": "Canlı takibin ne kadar süre açık kalacağı"
+          "description": "Canlı izlemenin ne kadar açık kalacağı, çalıştırdığın andan itibaren sayılır. Telefondan daha geç mi haber alındı? O zaman yalnızca tek bir yeni konum gönderir."
         }
       }
     },

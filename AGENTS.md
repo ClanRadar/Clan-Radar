@@ -193,6 +193,8 @@ turns out to be our bug, add a line here in the same pull request, with a test t
 - **The logo changed, but the integration's own icon stayed the old green pin (up to 0.9.8.27 and 0.9.9b38).** The README got
   the radar logo and nobody looked at `brand/`. *Check:* a new logo or name also goes into `brand/icon.png` and `brand/icon@2x.png`,
   in both branches. Look through `images/`, both videos and `page.py` for the old one too.
+- **The Watch live action looked like it had failed (0.9.8.32 and older, found by a user).** It waited for the phone's next report without a word. *Check:*
+  anything that waits for a phone says so to whoever started it, tested with a phone that stays quiet.
 
 ## What this is
 
@@ -293,6 +295,14 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2027-01-01: 0.9.8.33, from main: **the `clan_radar.watch` action says when it's waiting for the phone** (`watch_from_action` in `hub.py`: `waiting` and
+  `message` in the action's response, which Home Assistant's developer tools show). Commands only go out in the reply to OwnTracks' own
+  reports, so a sleeping iPhone hears it hours later. Unchanged, and worth a decision: `watch_until` counts from when it's run, so it can be
+  over before the phone hears it. Then the phone gets its battery-saver settings and sends one location. The card's Follow uses its own
+  command with 15 minutes and has the same gap, without a word about it. A dashboard button doesn't show an action's response either. No
+  notification was made for it: everyone in the home would see who is being watched. Test: `tests/test_watch_action.py`.
+  BETA-RELEASE gets the same as 0.9.9b44, in its own pull request. Pull requests #267 and #268 still have the numbers of the release before.
 
 - 2027-01-01: 0.9.8.32, from main: two things. **An iPhone lying at home gets 3 days before it's called quiet** (`QUIET_HOME_IPHONE`), for "No signal"
   (`status`), also when the Home Assistant app didn't answer, and for the note in the Phones list (`silent_hours`). `_iphone_at_home`

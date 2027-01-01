@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Live volgen",
-      "description": "Zet de telefoon van een persoon een tijdje op nauwkeurig live volgen.",
+      "description": "Zet iemands telefoon een tijdje op live volgen. Het begint zodra die telefoon weer iets stuurt. Dat kan uren duren als hij stil ligt. Het antwoord van de actie zegt of hij nog wacht.",
       "fields": {
         "member": {
           "name": "Lid",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minuten",
-          "description": "Hoe lang live volgen aan moet blijven"
+          "description": "Hoe lang live volgen aan blijft, gerekend vanaf het uitvoeren. Meldt de telefoon zich pas later? Dan stuurt hij alleen één nieuwe locatie."
         }
       }
     },

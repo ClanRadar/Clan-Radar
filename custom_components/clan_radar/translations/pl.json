@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Śledź na żywo",
-      "description": "Przełącza telefon osoby na dokładne śledzenie na żywo na pewien czas.",
+      "description": "Przełącza telefon danej osoby na śledzenie na żywo na jakiś czas. Zaczyna się, gdy telefon następnym razem coś wyśle, a gdy leży nieruchomo, może to potrwać godziny. Odpowiedź akcji mówi, czy jeszcze czeka.",
       "fields": {
         "member": {
           "name": "Członek",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minuty",
-          "description": "Jak długo utrzymywać śledzenie na żywo"
+          "description": "Jak długo śledzenie na żywo ma być włączone, licząc od uruchomienia. Telefon odezwał się później? Wtedy wysyła tylko jedną nową lokalizację."
         }
       }
     },
