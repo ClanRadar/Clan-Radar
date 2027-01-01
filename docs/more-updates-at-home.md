@@ -4,9 +4,10 @@ A phone lying still says little, to save battery. That's fine for most families:
 by itself. If you want a newer location and battery level while phones are at home, an admin can turn on
 **More updates at home**.
 
-It's off until an admin turns it on, and it uses more battery on the phones you pick.
+It's off until an admin turns it on, and it uses more battery on the phones you pick. Android phones and iPhones each have
+their own option, because they work in a different way. For iPhones, see [iPhones](#iphones).
 
-## Turn it on
+## Turn it on for Android phones
 
 1. On the Clan Radar map tap **⋮ → Settings**.
 2. Tick **More updates at home**. It shows what it does and that it uses more battery.
@@ -32,7 +33,7 @@ new location, battery level and charging status.
 | Phone | Works? |
 | --- | --- |
 | Android with OwnTracks | Yes |
-| iPhone with OwnTracks and the Home Assistant app | Yes, through the Home Assistant app. See [iPhones](#iphones) |
+| iPhone with OwnTracks and the Home Assistant app | Yes, with the option for iPhones. See [iPhones](#iphones) |
 | iPhone with only OwnTracks | No. Apple decides when OwnTracks on a parked iPhone may send something, and that can be a day apart |
 | Located another way (Find My, Google Maps, the Home Assistant app, another tracker) | No. That tracker decides how often it reports |
 | Added, but not connected yet | After its first report |
@@ -44,23 +45,37 @@ Only people whose phone was added to this home, under **Phones**, are on the lis
 OwnTracks on a parked iPhone can't be asked anything. So Clan Radar asks the **Home Assistant app** on the same iPhone where it
 is, every 15 or 30 minutes, only while that person is at home and lying still.
 
-**What they need:**
+**Turn it on** (an admin can do this from their own phone or computer, the iPhone isn't needed for it):
+
+1. On the Clan Radar map tap **⋮ → Settings**.
+2. Under **More updates at home**, tick **More updates at home for iPhones**. Read what it says and tap **OK**. Cancel leaves it off.
+3. Pick **How often** and tick the iPhones you want it for. Nothing changes until you tick someone.
+4. Someone can't be ticked? The line under their name says why.
+
+**On the iPhone itself** this has to be done once. Clan Radar can't do it from a distance:
 
 1. OwnTracks, set up with your setup link as usual.
-2. The Home Assistant app on **that iPhone**, signed in with their own login. An iPad doesn't count.
+2. The Home Assistant app on **that iPhone**, signed in with that person's own login. An iPad doesn't count.
 3. The iPhone settings listed in [Home Assistant app as a backup](app-backup.md#phone-settings-the-app-needs): location on
    **Always**, **Push Notification Request** on, the exact location sent, notifications allowed and **Background App Refresh** on.
+
+If the app was already set up that way, there's nothing to do on the iPhone. Clan Radar can see that the app is there, but not
+whether those settings are right. No newer times in the Phones list after an hour or so? Check them on the iPhone.
 
 More than one iPhone with their login? Clan Radar asks the one picked under **Phones → the person → Change source → Backup when
 OwnTracks goes quiet**, and otherwise the first one on their person in Home Assistant.
 
 **Good to know before you tick someone:**
 
-- **Apple may delay a request**, or not let the iPhone answer at all. So an update can come later than the time you picked.
-- **It uses a little more battery** on that iPhone. Nobody else's phone is asked.
-- **It can't show moving from room to room.** Indoors a phone's location isn't that exact.
+- **Let that person know** their iPhone is sending more updates.
+- **It uses more battery** on that iPhone. Keep watch on its battery level so it doesn't drain too much. Nobody else's phone is
+  asked.
+- **Apple can still delay an update**, or not let the iPhone answer at all. So it can come later than the time you picked.
+- **GPS indoors can't tell one room from another.**
 - **A location sent through the Home Assistant app isn't end-to-end encrypted the way OwnTracks is.** It goes the way
   everything in that app goes: encrypted on the way when your Home Assistant address starts with https.
+- **An iPhone you tick needs attention after 12 hours** without any report. Other iPhones at home get
+  [3 days](troubleshooting.md#an-iphone-at-home-says-nothing-all-day).
 
 **What Clan Radar does with the answer:** at home it updates the location, the battery level and when the phone was last heard
 from. If it's too rough to tell, only the battery level counts. If it says they're somewhere else, Clan Radar leaves that to OwnTracks, or
@@ -84,7 +99,7 @@ Even then, a report can come later than the time you picked, and a phone that's 
 
 ## Turn it off
 
-Untick **More updates at home**, or untick one person. Clan Radar stops asking right away. It never changes a setting on the
+Untick **More updates at home** or **More updates at home for iPhones**, or untick one person. Clan Radar stops asking right away. It never changes a setting on the
 phone, so there's nothing to put back.
 
 ## Battery level without it

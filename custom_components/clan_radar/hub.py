@@ -405,7 +405,8 @@ class ClanRadar:
             # hidden: people an admin hid from the map (e.g. an mqtt login). things: tags and trackers shown on the
             # map: Tile, AirTag, a car (#15, #25). card_page: the dashboard page the card is on, for notifications.
             # places: a saved place's own address (#65). fm_links: Find My setup links.
-            # home_updates: whose phones are asked for more updates at home (home_updates.py); only there while it's on.
+            # home_updates, home_updates_iphone: whose phones are asked for more updates at home (home_updates.py); only
+            # there while it's on.
             # walks: whose walks and rides on an iPhone get more points (walks.py); the same.
             # forward: the servers locations are passed on to (forward.py), with their logins and keys.
             # colors: the color an admin picked for a person (#80). address_fixes: addresses an admin corrected.
@@ -1125,6 +1126,8 @@ class ClanRadar:
         m, p = self.members[mid], self.last.get(mid)
         if not p or m.get("platform") != "ios" or not self.is_owntracks(m) or p.get("conn") == "o" or _location_off(m, p):
             return False
+        if mid in (self.iphone_updates or {"members": []})["members"]:
+            return False  # picked for more updates at home: it's asked all day, so half a day of silence does say something
         batt = self.battery(mid)[0]
         return (batt is None or batt > 5) and self._still_home(mid)
 
@@ -1597,8 +1600,9 @@ class ClanRadar:
         m = self.members.pop(mid)
         gone -= {k for other in self.members for k in access.member_keys(self, other)}
         access.forget_people(self, gone)
-        if (more := self.home_updates) and mid in more["members"]:
-            self.data[home_updates.KEY] = {**more, "members": [x for x in more["members"] if x != mid]}
+        for key, more in ((home_updates.KEY, self.home_updates), (home_updates.KEY_IPHONE, self.iphone_updates)):
+            if more and mid in more["members"]:
+                self.data[key] = {**more, "members": [x for x in more["members"] if x != mid]}
         if (more := self.walks) and mid in more["members"]:
             self.data[walks.KEY] = {"members": [x for x in more["members"] if x != mid]}
         await self.forward.async_forget(mid)
@@ -2173,45 +2177,53 @@ class ClanRadar:
         """How often and whose phones, or None while it's off."""
         return home_updates.clean(self.data.get(home_updates.KEY))
 
-    def home_updates_info(self) -> dict[str, Any]:
+    @property
+    def iphone_updates(self) -> dict[str, Any] | None:
+        """The same for iPhones, asked through the Home Assistant app on them. Turned on by itself."""
+        return home_updates.clean(self.data.get(home_updates.KEY_IPHONE))
+
+    def home_updates_info(self, iphones: bool = False) -> dict[str, Any]:
         """For an admin's Settings: everyone who could be picked, and why the others can't."""
-        on = self.home_updates
+        on = self.iphone_updates if iphones else self.home_updates
         picked = set(on["members"]) if on else set()
         people = [
-            {"id": mid, "name": m["name"], "picked": mid in picked, "why_not": self._home_why_not(m),
-             "source_kind": m.get("source_kind") or "owntracks", **self._home_app_info(m)}
+            {"id": mid, "name": m["name"], "picked": mid in picked, "why_not": self.home_why_not(m, iphones),
+             "source_kind": m.get("source_kind") or "owntracks", **(self._home_app_info(m) if iphones else {})}
             for mid, m in self.members.items() if mid not in self._removing
         ]
         return {"on": on is not None, "minutes": on["minutes"] if on else home_updates.DEFAULT_MINUTES,
                 "people": sorted(people, key=lambda x: x["name"].lower())}
 
-    async def async_set_home_updates(self, on: bool, minutes: int | None = None, members: list[str] | None = None) -> None:
+    async def async_set_home_updates(self, on: bool, minutes: int | None = None, members: list[str] | None = None,
+                                     iphones: bool = False) -> None:
         """Nothing is sent to a phone here: each one is asked, or no longer asked, when it's due (an Android phone when it
         says hello)."""
-        old = self.home_updates
+        old, key = (self.iphone_updates, home_updates.KEY_IPHONE) if iphones else (self.home_updates, home_updates.KEY)
         if not on:
-            self.data.pop(home_updates.KEY, None)
+            self.data.pop(key, None)
         else:
-            self.data[home_updates.KEY] = home_updates.clean({
+            self.data[key] = home_updates.clean({
                 "minutes": minutes if minutes is not None else (old or {}).get("minutes"),
                 "members": members if members is not None else (old or {}).get("members"),
             })
-        for mid in [x for x in self._home_app if x not in (self.home_updates or {"members": []})["members"]]:
+        for mid in [x for x in self._home_app if x not in (self.iphone_updates or {"members": []})["members"]]:
             for seen in (self._home_app, self._app_asked, self._app_away, self.app_rough):
                 seen.pop(mid, None)
         await self._save()
         self._listen_sources()
 
-    def _home_why_not(self, m: dict[str, Any]) -> str | None:
-        return home_updates.why_not(m, self.is_owntracks(m), m.get("platform") == "ios" and self._iphone_app(m) is not None)
+    def home_why_not(self, m: dict[str, Any], iphones: bool = False) -> str | None:
+        if iphones:
+            return home_updates.why_not_iphone(m, self.is_owntracks(m), m.get("platform") == "ios" and self._iphone_app(m) is not None)
+        return home_updates.why_not(m, self.is_owntracks(m))
 
     def _home_app_info(self, m: dict[str, Any]) -> dict[str, bool]:
-        """For an iPhone that's asked through the Home Assistant app: whether Home Assistant also goes by that app for where
-        the person is. Then a rough answer can move the person, and alerts go by the person."""
-        if m.get("platform") != "ios" or self._home_why_not(m) or (app := self._iphone_app(m)) is None:
+        """Whether Home Assistant also goes by the app that's asked for where the person is. Then a rough answer can move
+        the person, and alerts go by the person."""
+        if self.home_why_not(m, True) or (app := self._iphone_app(m)) is None:
             return {}
         st = self.hass.states.get(m.get("person") or "")
-        return {"via_app": True, "app_on_person": app[0] in ((st.attributes.get("device_trackers") or []) if st else [])}
+        return {"app_on_person": app[0] in ((st.attributes.get("device_trackers") or []) if st else [])}
 
     def _iphone_app(self, m: dict[str, Any]) -> tuple[str, str] | None:
         """The Home Assistant app on this person's iPhone: its tracker and notify service. Not one on an iPad, which can lie
@@ -2233,7 +2245,7 @@ class ClanRadar:
 
     def _app_may_ask(self, mid: str) -> bool:
         """A picked iPhone that's at home and lying still, as far as anyone knows. Also checked when its answer comes."""
-        on, m, last = self.home_updates, self.members.get(mid), self.last.get(mid)
+        on, m, last = self.iphone_updates, self.members.get(mid), self.last.get(mid)
         return bool(
             on and m and last and mid in on["members"] and m.get("platform") == "ios" and self.is_owntracks(m)
             and not _location_off(m, last)  # they turned it off: not to be found out another way
@@ -2243,7 +2255,7 @@ class ClanRadar:
     @callback
     def _maybe_ask_app(self, mid: str, m: dict[str, Any], now: float) -> None:
         """A picked iPhone at home, and nothing new for long enough? Ask the Home Assistant app on it where it is."""
-        on = self.home_updates
+        on = self.iphone_updates
         if not on or mid not in on["members"] or now < self._started + 180 or not self._app_may_ask(mid):
             return
         heard = max(self.last[mid]["tst"], self._app_heard.get(mid, 0))
@@ -2282,7 +2294,7 @@ class ClanRadar:
         counts, without a speed. Too rough to tell: only the battery level. Surely somewhere else: not used here, because
         leaving is for OwnTracks to report, or for the app itself when it's the backup (_backup_state).
         """
-        on, asked, heard = self.home_updates, self._app_asked.get(mid), st.last_reported.timestamp()
+        on, asked, heard = self.iphone_updates, self._app_asked.get(mid), st.last_reported.timestamp()
         if not on or asked is None or heard < asked or heard - asked > on["minutes"] * 60 + home_updates.ANSWER_WITHIN_S:
             return False
         if st.state == STATE_UNAVAILABLE or not self._app_may_ask(mid):
@@ -2334,8 +2346,8 @@ class ClanRadar:
         """This phone just said something. Picked, lying at home and quiet for long enough? Ask where it is now."""
         on = self.home_updates
         m, last = self.members[mid], self.last.get(mid)
-        if not on or mid not in on["members"] or not last or m.get("mode") == MODE_MOVE or m.get("platform") == "ios":
-            return  # an iPhone is asked through the Home Assistant app (_maybe_ask_app)
+        if not on or mid not in on["members"] or not last or m.get("mode") == MODE_MOVE:
+            return
         if home_updates.why_not(m, self.is_owntracks(m)):
             return
         now = time.time()

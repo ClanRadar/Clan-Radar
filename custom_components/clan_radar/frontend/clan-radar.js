@@ -2148,7 +2148,7 @@
     _openPanel(p) {
       if (this._isFull()) this._setFull(false);  // it opens in the list beside the map
       this._form = null;
-      this._speedMsg = null; this._speedDraft = null; this._ciMsg = null; this._picMsg = null; this._homeUpdMsg = null; this._walksMsg = null;
+      this._speedMsg = null; this._speedDraft = null; this._ciMsg = null; this._picMsg = null; this._homeUpdMsg = null; this._homeIosMsg = null; this._walksMsg = null;
       this._drafts = {}; this._drawn = null;  // opened again: from the start
       this._panel = p;
       this._person = null;
@@ -2426,17 +2426,39 @@
       const hu = this._homeUpd;
       if (WEB_PORTAL || !hu || !this._isAdmin()) return '';
       const dis = this._homeUpdPending ? 'disabled' : '';
-      const why = (p) => p.why_not === 'iphone' ? tr("iPhone: this needs the Home Assistant app on that iPhone, signed in with their own login.")
-        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks.', { source: esc(this._whereFrom(p)) })
-        : p.why_not ? tr('Not connected yet')
-        : p.via_app ? tr("iPhone: asked through the Home Assistant app.") + (p.app_on_person ? ' ' + tr("Home Assistant also uses that app for where they are, so a rough answer could set off a leave or arrive alert. To prevent that, take the app's tracker off them in Settings → People.") : '') : '';
-      const picker = !hu.on ? '' : `
-        <div class="hint">${tr("iPhones: Apple may delay a request, and it uses a little more battery. It can't show moving from room to room. A location sent through the Home Assistant app isn't end-to-end encrypted the way OwnTracks is.")}</div>
-        <div class="pref"><label>${tr('How often')}<span class="d">${tr('Every 15 minutes uses more battery.')}</span></label><select data-homeupd="minutes" aria-label="${esc(tr('How often'))}" ${dis}>${[15, 30].map((n) => `<option value="${n}" ${hu.minutes === n ? 'selected' : ''}>${esc(n === 15 ? tr('Every 15 minutes') : tr('Every 30 minutes'))}</option>`).join('')}</select></div>
-        ${this._pickPeople(hu.people, 'homeupd', why, dis)}`;
+      const why = (p) => p.why_not === 'iphone' ? tr('iPhone: it has its own option below.')
+        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on Android.', { source: esc(this._whereFrom(p)) })
+        : p.why_not ? tr('Not connected yet') : '';
       return `<div class="sech" style="margin-top:18px"><div class="sec">${tr('More updates at home')}</div></div>
-        <div class="pref"><label>${tr('More updates at home')}<span class="d">${tr('Get a new location and battery level every 15 or 30 minutes from phones lying at home. Uses more battery on the phones you pick.')}</span></label><input type="checkbox" data-homeupd="on" aria-label="${esc(tr('More updates at home'))}" ${hu.on ? 'checked' : ''} ${dis}></div>${picker}
-        ${this._homeUpdMsg ? `<div class="msg">${esc(this._homeUpdMsg)}</div>` : ''}`;
+        <div class="pref"><label>${tr('More updates at home')}<span class="d">${tr('Get a new location and battery level every 15 or 30 minutes from phones lying at home. Uses more battery on the phones you pick.')}</span></label><input type="checkbox" data-homeupd="on" aria-label="${esc(tr('More updates at home'))}" ${hu.on ? 'checked' : ''} ${dis}></div>${hu.on ? this._howOften('homeupd', hu, dis) + this._pickPeople(hu.people, 'homeupd', why, dis) : ''}
+        ${this._homeUpdMsg ? `<div class="msg">${esc(this._homeUpdMsg)}</div>` : ''}${this._homeIosHtml()}`;
+    }
+
+    // The same for iPhones, with its own switch and people: they're asked through the Home Assistant app on them.
+    _homeIosHtml() {
+      const hi = this._homeIos;
+      if (WEB_PORTAL || !hi || !this._isAdmin()) return '';
+      const dis = this._homeIosPending ? 'disabled' : '', title = tr('More updates at home for iPhones');
+      const why = (p) => p.why_not === 'app' ? tr('iPhone: this needs the Home Assistant app on that iPhone, signed in with their own login.')
+        : p.why_not === 'android' ? tr('Android: use More updates at home above.')
+        : p.why_not === 'source' ? tr('Located by {source}. This only works with OwnTracks on iPhone.', { source: esc(this._whereFrom(p)) })
+        : p.why_not ? tr('Not connected yet')
+        : p.app_on_person ? tr("Home Assistant also uses that app for where they are, so a rough answer could set off a leave or arrive alert. To prevent that, take the app's tracker off them in Settings → People.") : '';
+      const picker = !hi.on ? '' : `
+        <div class="hint">${tr("Each iPhone needs the Home Assistant app, signed in with that person's own login. Set it up on the iPhone itself: location on Always, notifications allowed and Push Notification Request on.")} ${tr('An iPhone you pick needs attention after 12 quiet hours. Other iPhones at home get 3 days.')}</div>
+        ${this._howOften('homeios', hi, dis)}${this._pickPeople(hi.people, 'homeios', why, dis)}`;
+      return `<div class="pref" style="margin-top:14px"><label>${title}<span class="d">${this._iphoneWhat()}</span><span class="d">${this._iphoneFacts()} ${this._iphoneSent()}</span></label><input type="checkbox" data-homeios="on" aria-label="${esc(title)}" ${hi.on ? 'checked' : ''} ${dis}></div>${picker}
+        ${this._homeIosMsg ? `<div class="msg">${esc(this._homeIosMsg)}</div>` : ''}`;
+    }
+
+    // Said before it's turned on and next to the switch, in the same words.
+    _iphoneWhat() { return tr('iPhones only: Clan Radar asks the Home Assistant app on the iPhones you pick for a new location and battery level every 15 or 30 minutes while that person is at home. Uses more battery on those iPhones.'); }
+    _iphoneFacts() { return tr("Apple can still delay an update, and GPS indoors can't tell one room from another."); }
+    _iphoneSent() { return tr("A location sent through the Home Assistant app isn't end-to-end encrypted the way OwnTracks is."); }
+
+    _howOften(attr, now, dis) {
+      return `
+        <div class="pref"><label>${tr('How often')}<span class="d">${tr('Every 15 minutes uses more battery.')}</span></label><select data-${attr}="minutes" aria-label="${esc(tr('How often'))}" ${dis}>${[15, 30].map((n) => `<option value="${n}" ${now.minutes === n ? 'selected' : ''}>${esc(n === 15 ? tr('Every 15 minutes') : tr('Every 30 minutes'))}</option>`).join('')}</select></div>`;
     }
 
     // Walks and bike rides on an iPhone (walks.py): works the same way, for the people an admin picks.
@@ -2455,8 +2477,7 @@
     // Someone in a picker who doesn't use OwnTracks: what locates them, by its own name.
     _whereFrom(p) { return this._srcName(((this._fl || []).find((m) => m.id === p.id) || {}).source, p.source_kind); }
 
-    // The people under such a setting. attr: the data attribute its switches use. Someone who can't be picked says why, and
-    // an iPhone that can says how it's asked.
+    // The people under such a setting. attr: the data attribute its switches use. Someone who can't be picked says why.
     _pickPeople(people, attr, why, dis) {
       return `<div class="sec" style="margin-top:14px">${tr('Whose phone')}</div>
         ${people.some((p) => p.picked) ? '' : `<div class="hint">${tr('Nobody is picked yet, so nothing has changed. Tick the people you want it for.')}</div>`}
@@ -2470,9 +2491,19 @@
         <h2 id="t">🔋 ${tr('Turn on more updates at home?')}</h2>
         <div>${tr("A phone lying still says little, to save battery. With this on, Clan Radar asks the phones you pick for a new location, battery level and charging status every 15 or 30 minutes while that person is at home.")}</div>
         <ul><li><b>${tr('It uses more battery on the phones you pick.')}</b> ${tr("The others stay as they are, and nothing changes away from home.")}</li>
-        <li>${tr("It works with OwnTracks on Android, and on iPhones that also have the Home Assistant app.")} ${tr("iPhones: Apple may delay a request, and it uses a little more battery. It can't show moving from room to room. A location sent through the Home Assistant app isn't end-to-end encrypted the way OwnTracks is.")}</li>
-        <li><b>Android:</b> ${tr('Updates can still come late while a phone is asleep. On each phone you pick, set:')} ${tr('Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.')}</li></ul>
+        <li>${tr('It works with OwnTracks on Android. iPhones have their own option below it.')}</li>
+        <li>${tr('Updates can still come late while a phone is asleep. On each phone you pick, set:')} ${tr('Settings &rarr; Apps &rarr; OwnTracks &rarr; Battery &rarr; <b>Unrestricted</b>.')}</li></ul>
         <div>${tr('After OK, pick the people you want it for. You can change it or turn it off here any time.')}</div>`, () => this._homeUpdSet({ on: true }));
+    }
+
+    _homeIosAsk() {
+      this._askFirst('_homeIosHost', `
+        <h2 id="t">🔋 ${tr('Turn on more updates at home for iPhones?')}</h2>
+        <div>${this._iphoneWhat()}</div>
+        <ul><li>${this._iphoneFacts()}</li>
+        <li><b>${tr("Let each person you pick know that their iPhone is sending more updates, and keep watch on its battery level so it doesn't drain too much.")}</b></li>
+        <li>${this._iphoneSent()}</li></ul>
+        <div>${tr('After OK, pick the people you want it for. You can change it or turn it off here any time.')}</div>`, () => this._homeIosSet({ on: true }));
     }
 
     _walksAsk() {
@@ -2519,15 +2550,16 @@
     }
 
     _homeUpdChange(t) {
-      const hu = this._homeUpd, what = t.dataset.homeupd;
-      if (!hu || this._homeUpdPending) return;
+      const ios = !!t.dataset.homeios, now = ios ? this._homeIos : this._homeUpd, what = t.dataset.homeios || t.dataset.homeupd;
+      const save = (want) => (ios ? this._homeIosSet(want) : this._homeUpdSet(want));
+      if (!now || (ios ? this._homeIosPending : this._homeUpdPending)) return;
       if (what === 'on') {
-        if (!t.checked) return this._homeUpdSet({ on: false });
+        if (!t.checked) return save({ on: false });
         t.checked = false; // it stays off until they tap OK
-        return this._homeUpdAsk();
+        return ios ? this._homeIosAsk() : this._homeUpdAsk();
       }
-      if (what === 'minutes') return this._homeUpdSet({ minutes: +t.value });
-      return this._homeUpdSet({ members: this._pickedNow(hu.people, t) });
+      if (what === 'minutes') return save({ minutes: +t.value });
+      return save({ members: this._pickedNow(now.people, t) });
     }
 
     _walksChange(t) {
@@ -2549,6 +2581,7 @@
     }
 
     _homeUpdSet(want) { return this._saveOption('_homeUpd', 'clan_radar/home_updates/set', want); }
+    _homeIosSet(want) { return this._saveOption('_homeIos', 'clan_radar/home_updates/set', { iphones: true, ...want }); }
     _walksSet(want) { return this._saveOption('_walks', 'clan_radar/walks/set', want); }
 
     // One save at a time (the switches wait for it), and a family list asked for before it says nothing about it.
@@ -3249,7 +3282,7 @@
       const revision = this._flRevision || 0;
       // Admins: tell Clan Radar which page the card is on, so tapped notifications open it.
       const page = h.user && h.user.is_admin ? (location.pathname || '').split('?')[0] : '';
-      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._amAdmin = !!r.admin; this._myRole = r.role || null; if (r.admin && !WEB_PORTAL) this._loadRoles(); this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._srcNames = r.source_names || {}; this._homeUpd = r.home_updates || null; this._fwd = r.forward || null; this._fwdMe = r.forward_me || []; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._daysOff = WEB_PORTAL ? null : r.days_off || null; this._oneTime = WEB_PORTAL ? null : r.one_time || null; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
+      h.callWS(page.length > 1 ? { type: 'clan_radar/members', page } : { type: 'clan_radar/members' }).then((r) => { if (revision !== (this._flRevision || 0)) return; setGeo(r.own_geocoder, r.own_roads, r.private_mode, (m) => this._hass.callWS(m)); if (privateMode && !ownRoads) this._drive = {}; if (!WEB_PORTAL) setDown(r.down); else setDown([]); this._personHomes = WEB_PORTAL ? {} : r.person_homes || {}; this._fl = r.members || []; setFlHeld(this._fl); this._flOk = true; this._me = r.me || null; this._amAdmin = !!r.admin; this._myRole = r.role || null; if (r.admin && !WEB_PORTAL) this._loadRoles(); this._hidden = r.hidden || []; this._colors = r.colors || {}; this._things = r.things || []; this._settings = r.settings || this._settings || null; this._srcNames = r.source_names || {}; this._homeUpd = r.home_updates || null; this._homeIos = r.home_updates_iphone || null; this._fwd = r.forward || null; this._fwdMe = r.forward_me || []; this._walks = r.walks || null; this._ownPhones = r.my_phones || []; this._famPhones = WEB_PORTAL ? [] : r.family_phones || []; this._places = r.places || {}; this._daysOff = WEB_PORTAL ? null : r.days_off || null; this._oneTime = WEB_PORTAL ? null : r.one_time || null; this._setClans(r); setGeoFixes(r.address_fixes); this._keepAddresses(); this._flOwners(); this._ciGot(r); this._freshCard(r.card); })
         .catch(() => { this._flOk = false; failed = true; privateMode = true; ownRoads = false; setDown([]); this._personHomes = {}; })
         .finally(() => { this._flBusy = false; this._meReady = true; this._flAt = revision === (this._flRevision || 0) ? Date.now() : 0;
           // Home Assistant is still starting: ask again in a few seconds, not in half a minute.
@@ -4940,7 +4973,7 @@
         if (e.type === 'change') this._walksChange(t);
         return;
       }
-      if (t.dataset && t.dataset.homeupd) {
+      if (t.dataset && (t.dataset.homeupd || t.dataset.homeios)) {
         if (e.type === 'change') this._homeUpdChange(t);
         return;
       }

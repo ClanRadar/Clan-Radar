@@ -119,6 +119,7 @@ def ws_members(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
         "settings": {"speeding_mph": fl.speeding_mph},
         "private_mode": fl.private_mode,
         "home_updates": fl.home_updates_info() if access.is_admin(fl, user) else None,
+        "home_updates_iphone": fl.home_updates_info(True) if access.is_admin(fl, user) else None,
         "walks": fl.walks_info() if access.is_admin(fl, user) else None,
         # Location forwarding (forward.py): which servers are on, for admins, and for everyone whether their own
         # locations are passed on. Addresses, logins and keys are never here.
@@ -979,6 +980,7 @@ async def ws_settings_set(hass: HomeAssistant, connection, msg: dict[str, Any]) 
 @websocket_api.websocket_command({
     vol.Required("type"): "clan_radar/home_updates/set",
     vol.Optional("on"): bool,
+    vol.Optional("iphones", default=False): bool,  # the setting for iPhones, or the one for Android
     vol.Optional("minutes"): vol.All(vol.Coerce(int), vol.In(home_updates.MINUTES)),
     vol.Optional("members"): [str],
 })
@@ -990,7 +992,8 @@ async def ws_home_updates_set(hass: HomeAssistant, connection, msg: dict[str, An
     fl = _fl(hass)
     if fl is None:
         return _not_ready(connection, msg)
-    now = fl.home_updates
+    iphones = msg["iphones"]
+    now = fl.iphone_updates if iphones else fl.home_updates
     if "on" not in msg and now is None:
         # Another admin just turned it off: changing who or how often must not turn it back on.
         return connection.send_error(msg["id"], "off", "It's turned off now")
@@ -999,10 +1002,10 @@ async def ws_home_updates_set(hass: HomeAssistant, connection, msg: dict[str, An
         m = fl.members.get(mid)
         if m is None:
             return connection.send_error(msg["id"], "not_found", "Unknown member")
-        if mid not in already and fl._home_why_not(m):
+        if mid not in already and fl.home_why_not(m, iphones):
             return connection.send_error(msg["id"], "not_possible", "That phone can't do this")
-    await fl.async_set_home_updates(msg.get("on", True), msg.get("minutes"), msg.get("members"))
-    connection.send_result(msg["id"], fl.home_updates_info())
+    await fl.async_set_home_updates(msg.get("on", True), msg.get("minutes"), msg.get("members"), iphones)
+    connection.send_result(msg["id"], fl.home_updates_info(iphones))
 
 
 @websocket_api.websocket_command({

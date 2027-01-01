@@ -418,7 +418,9 @@ of the buttons as they appear in the card.
 - 2027-01-01: 0.9.9b43, from beta: two things. **An iPhone lying at home gets 3 days before it's called quiet**, the same as 0.9.8.32 on main
   (`QUIET_HOME_IPHONE`, `_iphone_at_home`, `left_at`, `resting` in the card; `tests/test_iphone_at_home.py`). A clan gets `quiet` from the
   person's own home, so other homes show it right as soon as that home has this version.
-  **More updates at home for iPhones** that also have the Home Assistant app, off by default. `_maybe_ask_app` runs every 30 seconds and
+  **More updates at home for iPhones** that also have the Home Assistant app: an option of its own (`home_updates_iphone` in the store,
+  `iphones: true` in `clan_radar/home_updates/set`, `_homeIosHtml` in the card), off by default. Android's stays as it was. Anyone picked
+  there isn't `_iphone_at_home`, so they keep the 12 hours. `_maybe_ask_app` runs every 30 seconds and
   sends `request_location_update` to a picked iPhone (`_iphone_app`, never an iPad) that's at home and still. `_app_answer` uses what
   comes back: at home it's saved as a point without a speed, too rough (`fits_home`, or another saved place inside Home) only the
   battery level counts, and surely elsewhere it isn't used: OwnTracks reports that, or the app itself when it's the backup. The app's

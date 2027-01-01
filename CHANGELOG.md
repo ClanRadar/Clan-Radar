@@ -8,7 +8,8 @@
 
 1. Update Clan Radar in HACS and restart Home Assistant.
 2. Want newer locations from an iPhone at home? It needs the Home Assistant app too, signed in with that person's login. On the
-   map tap **⋮ → Settings**, tick **More updates at home** and tick the person.
+   map tap **⋮ → Settings**, tick **More updates at home for iPhones**, tap **OK** and tick the person. What to set on the iPhone
+   itself is [in the guide](https://github.com/ClanRadar/Clan-Radar/blob/BETA-RELEASE/docs/more-updates-at-home.md#iphones).
 3. Don't want that? Then there's nothing else to do. It's off for every iPhone until an admin ticks it.
 
 - **An iPhone at home isn't called lost anymore just for being quiet.** When someone with OwnTracks on an iPhone stayed home for a
@@ -18,10 +19,13 @@
 - **Everything else is noticed as before:** Android phones, iPhones away from home or last seen moving, location turned off, a phone
   that said it had no connection, and a battery at 5% or less. The Home Assistant app still fills in as it did.
 - **New: More updates at home for iPhones.** OwnTracks on a parked iPhone can't be asked where it is, but the Home Assistant app on it
-  can. For the iPhones you tick, Clan Radar asks it every 15 or 30 minutes while that person is at home and lying still. You get a
-  new location, battery level and the time it was last heard from. Someone can't be ticked? It says why under their name.
-- **Good to know:** Apple may delay a request, and it uses a little more battery on that iPhone. It can't show moving from room to
-  room. A location sent through the Home Assistant app isn't end-to-end encrypted the way OwnTracks is.
+  can. For the iPhones an admin ticks, Clan Radar asks it every 15 or 30 minutes while that person is at home and lying still. You
+  get a new location, battery level and the time it was last heard from. It has its own switch in Settings, for iPhones only, and
+  it's off until you turn it on. Someone can't be ticked? It says why under their name.
+- **Before you tick someone:** let them know their iPhone is sending more updates, and keep watch on its battery level so it doesn't
+  drain too much. Apple can still delay an update, and GPS indoors can't tell one room from another. A location sent through the Home
+  Assistant app isn't end-to-end encrypted the way OwnTracks is.
+- **An iPhone you tick keeps the 12 hours.** It's asked all day, so half a day without any report does say something.
 - **Alerts:** an answer never starts a trip or a crash alert. If the Home Assistant app's tracker is on the person in Home Assistant, a
   rough answer could still look like leaving for a moment. The setting tells you when that's the case and what to do.
   [More in the guide](https://github.com/ClanRadar/Clan-Radar/blob/BETA-RELEASE/docs/more-updates-at-home.md#iphones).

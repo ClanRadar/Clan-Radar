@@ -90,7 +90,7 @@ async def home(hass, freezer):
         fl._started = clock.now - 24 * 3600
         await phone.at(**at)
         if pick:
-            await fl.async_set_home_updates(True, pick, [low])
+            await fl.async_set_home_updates(True, pick, [low], iphones=True)
         return phone
 
     fl.add_phone = add
@@ -101,28 +101,85 @@ async def home(hass, freezer):
 
 def test_who_can_be_picked():
     iphone = {"platform": "ios", "connected": True}
-    assert home_updates.why_not(iphone, True, True) is None
-    assert home_updates.why_not(iphone, True) == "iphone"
-    assert home_updates.why_not(iphone, False, True) == "source"
-    assert home_updates.why_not({**iphone, "connected": False}, True, True) == "waiting"
+    why = home_updates.why_not_iphone
+    assert why(iphone, True, True) is None and why(iphone, True, False) == "app"
+    assert why(iphone, False, True) == "source" and why({**iphone, "connected": False}, True, True) == "waiting"
+    assert why({**iphone, "platform": "android"}, True, True) == "android"
+    assert home_updates.why_not(iphone, True) == "iphone"  # the option for Android phones isn't for them
     assert [home_updates.battery(x) for x in (80, 1, 100, 0, -1, -100, None, "80", 101)] == [80, 1, 100] + [None] * 6
 
 
 async def test_only_an_iphone_with_the_app(home, hass_ws_client, hass):
+    """Picked from the admin's own device: nothing is needed from, or sent to, the iPhone to pick it."""
     await home.add_phone("Nana", pick=None)
     await home.add_phone("Pop", app=False, pick=None)
     await home.add_phone("Jo", on_person=True, pick=None)
     ws = await hass_ws_client(hass)
 
     async def put(**msg):
-        await ws.send_json_auto_id({"type": "clan_radar/home_updates/set", **msg})
+        await ws.send_json_auto_id({"type": "clan_radar/home_updates/set", "iphones": True, **msg})
         return await ws.receive_json()
 
     people = {p["id"]: p for p in (await put(on=True))["result"]["people"]}
-    assert people["nana"]["why_not"] is None and people["nana"]["via_app"] and not people["nana"]["app_on_person"]
-    assert people["pop"]["why_not"] == "iphone" and "via_app" not in people["pop"]
+    assert people["nana"]["why_not"] is None and not people["nana"]["app_on_person"]
+    assert people["pop"]["why_not"] == "app"
     assert people["jo"]["why_not"] is None and people["jo"]["app_on_person"]
     assert (await put(members=["nana"]))["success"] and (await put(members=["nana", "pop"]))["error"]["code"] == "not_possible"
+    assert home.home_updates is None and home.iphone_updates == {"minutes": 30, "members": ["nana"]}  # Android's stays off
+    await ws.send_json_auto_id({"type": "clan_radar/home_updates/set", "on": True, "members": ["nana"]})
+    assert (await ws.receive_json())["error"]["code"] == "not_possible"
+    await ws.send_json_auto_id({"type": "clan_radar/members"})
+    got = (await ws.receive_json())["result"]
+    assert got["home_updates"]["on"] is False and got["home_updates_iphone"]["on"] is True
+    assert (await put(on=False))["success"] and (await put(minutes=15))["error"]["code"] == "off"
+
+
+async def test_only_for_admins(home, hass_ws_client, hass, hass_read_only_access_token):
+    await home.add_phone(pick=None)
+    ws = await hass_ws_client(hass, hass_read_only_access_token)
+    await ws.send_json_auto_id({"type": "clan_radar/home_updates/set", "iphones": True, "on": True, "members": ["nana"]})
+    assert (await ws.receive_json())["error"]["code"] == "unauthorized" and home.iphone_updates is None
+    await ws.send_json_auto_id({"type": "clan_radar/members"})
+    assert (await ws.receive_json())["result"]["home_updates_iphone"] is None
+
+
+async def test_each_option_by_itself(home):
+    """Android's own option leaves iPhones alone, and the other way around."""
+    nana = await home.add_phone("Nana", pick=None)
+    pop = await home.add_phone("Pop", ua=ANDROID, pick=None)
+    await home.async_set_home_updates(True, 15, ["pop"])
+    await nana.wait(20)
+    assert not home._app_asked and await pop.hello() is True
+    await home.async_set_home_updates(True, 15, ["nana"], iphones=True)
+    await home.async_set_home_updates(False)
+    await nana.wait(20)
+    assert "nana" in home._app_asked and await pop.hello() is False and home.iphone_updates["members"] == ["nana"]
+
+
+@pytest.mark.parametrize("app", [False, True])
+async def test_a_picked_iphone_keeps_the_12_hours(home, app):
+    """3 days is for iPhones that aren't picked. Picked, it's asked all day, and half a day of silence says something."""
+    phone = await home.add_phone(app=app, pick=None)
+    await phone.wait(11 * 60, step=10)
+    await home.async_set_home_updates(True, 15, ["nana"], iphones=True)
+    assert home.member_info("nana")["silent_hours"] is None
+    await phone.wait(2 * 60, step=10)
+    picked = home.member_info("nana")
+    assert picked["quiet"] == "no_signal" and picked["silent_hours"] == 13
+    await home.async_set_home_updates(True, 15, [], iphones=True)
+    for on in (True, False):  # unticked, and turned off
+        await home.async_set_home_updates(on, iphones=True)
+        rest = home.member_info("nana")
+        assert rest["quiet"] is None and rest["silent_hours"] is None
+
+
+async def test_a_picked_iphone_that_answers_is_never_flagged(home):
+    phone = await home.add_phone(pick=30)
+    for _ in range(28):
+        await phone.wait(30, step=5)
+        await phone.answer(north=4)
+        info = home.member_info("nana")
+        assert info["quiet"] is None and info["silent_hours"] is None
 
 
 async def test_an_ipad_at_home_isnt_the_iphone(home):
@@ -130,7 +187,7 @@ async def test_an_ipad_at_home_isnt_the_iphone(home):
     await phone.install("Nana iPad", phone.user, os_name="iPadOS", model="iPad13,1")
     await phone.install("Old iPad", phone.user, model="iPad7,5")
     m = home.members["nana"]
-    assert home._iphone_app(m) is None and home._home_why_not(m) == "iphone"
+    assert home._iphone_app(m) is None and home.home_why_not(m, True) == "app"
     trk, _sent = await phone.install("Nana iPhone", phone.user)
     assert home._iphone_app(m) == (trk, "mobile_app_nana_iphone")
     other, _sent = await phone.install("Work iPhone", phone.user)
@@ -144,7 +201,7 @@ async def test_nobody_picked_means_nothing_changes(home):
     """Clan Radar already asks a parked phone's app every half hour whether it's there. That stays, and nothing is added."""
     phone = await home.add_phone(pick=None)
     off = await phone.wait(120)
-    await home.async_set_home_updates(True, 15, [])
+    await home.async_set_home_updates(True, 15, [], iphones=True)
     assert await phone.wait(120) == off == 4
     assert not home._app_asked and not home._home_app and await _count(home, "nana") == 1
 
@@ -160,13 +217,13 @@ async def test_how_often(home, minutes):
 
 
 async def test_it_never_answers(home):
-    """One question per time, never two at once, and the phone is noticed after 3 days as without this."""
+    """One question per time, never two at once, and the phone is noticed after 12 hours."""
     phone = await home.add_phone(pick=15)
     assert await phone.wait(120) == 8
     assert await _count(home, "nana") == 1 and "nana" in home._unreachable
-    assert home.member_info("nana")["quiet"] is None
-    await phone.wait(71 * 60, step=15)
-    assert home.member_info("nana")["quiet"] == "no_signal" and home.member_info("nana")["silent_hours"] == 73
+    assert home.member_info("nana")["silent_hours"] is None
+    await phone.wait(11 * 60, step=15)
+    assert home.member_info("nana")["quiet"] == "no_signal" and home.member_info("nana")["silent_hours"] == 13
 
 
 async def test_it_answers_late(home):
@@ -198,6 +255,7 @@ async def test_not_while_live_or_with_location_off(home):
 
 async def test_an_android_phone_is_still_asked_by_its_hello_only(home):
     phone = await home.add_phone(ua=ANDROID, pick=15)
+    await home.async_set_home_updates(True, 15, ["nana"])
     await phone.wait(60)
     assert not home._app_asked and await phone.hello() is True
 
@@ -243,11 +301,11 @@ async def test_over_a_restart(home, hass):
 async def test_turned_off_or_unticked(home):
     phone = await home.add_phone(pick=15)
     await phone.wait(15)
-    await home.async_set_home_updates(True, None, [])
+    await home.async_set_home_updates(True, None, [], iphones=True)
     assert not home._home_app and not home._app_asked
     await phone.answer(north=3)
     assert await _count(home, "nana") == 1
-    await home.async_set_home_updates(False)
+    await home.async_set_home_updates(False, iphones=True)
     await phone.answer(north=8)
     assert await _count(home, "nana") == 1
 
@@ -317,7 +375,7 @@ async def test_home_assistants_own_person(hass, freezer):
     fl._started = clock.now - 24 * 3600
     await phone.at()
     phone.app_says(0)
-    await fl.async_set_home_updates(True, 15, ["nana"])
+    await fl.async_set_home_updates(True, 15, ["nana"], iphones=True)
     pop = []
     hass.bus.async_listen("state_changed", lambda e: pop.append(e.data["new_state"].state) if e.data["entity_id"] == "person.pop" else None)
     for _ in range(3):
@@ -402,27 +460,61 @@ async def test_only_a_place_name_and_no_position(home, hass):
 
 # ---------- the card and the guide ----------
 
+FACTS = ("iPhones only", "Apple can still delay an update", "GPS indoors can't tell one room from another", "end-to-end encrypted")
+
+
 @needs_node
-def test_the_card_says_how_iphones_are_asked():
+def test_the_card_says_it_before_and_after():
     r = _run("""
-      const P = [{ id: 'nana', name: 'Nana', picked: true, why_not: null, source_kind: 'owntracks', via_app: true, app_on_person: false },
-        { id: 'jo', name: 'Jo', picked: false, why_not: null, source_kind: 'owntracks', via_app: true, app_on_person: true },
-        { id: 'pop', name: 'Pop', picked: false, why_not: 'iphone', source_kind: 'owntracks' }];
-      c._homeUpd = { on: true, minutes: 15, people: P };
-      const on = c._homeUpdHtml(); c._homeUpdAsk();
-      return { rows: on.split('<div class="pref">').slice(-3), on, dialog: page.dialog };""")
-    nana, jo, pop = r["rows"]
-    assert "asked through the Home Assistant app" in nana and "Settings → People" not in nana and "disabled" not in nana
+      const P = [{ id: 'nana', name: 'Nana', picked: true, why_not: null, source_kind: 'owntracks', app_on_person: false },
+        { id: 'jo', name: 'Jo', picked: false, why_not: null, source_kind: 'owntracks', app_on_person: true },
+        { id: 'pop', name: 'Pop', picked: false, why_not: 'app', source_kind: 'owntracks' },
+        { id: 'mia', name: 'Mia', picked: false, why_not: 'android', source_kind: 'owntracks' }];
+      c._homeIos = { on: false, minutes: 30, people: P };
+      const off = c._homeUpdHtml();
+      c._homeIos = { on: true, minutes: 15, people: P };
+      const on = c._homeUpdHtml(); c._homeIosAsk();
+      c.admin = false; const kid = c._homeIosHtml();
+      return { rows: on.split('<div class="pref">').slice(-4), off, on, kid, dialog: page.dialog };""")
+    nana, jo, pop, mia = r["rows"]
+    assert "Settings → People" not in nana and "disabled" not in nana and "checked" in nana
     assert "Settings → People" in jo and "disabled" not in jo
     assert "needs the Home Assistant app" in pop and "disabled" in pop
-    for text in (r["on"], r["dialog"]):
-        for said in ("Apple may delay", "a little more battery", "room to room", "end-to-end encrypted"):
+    assert "use More updates at home above" in mia and "disabled" in mia
+    for text in (r["off"], r["on"], r["dialog"]):
+        for said in FACTS:
             assert said in text
+    assert 'data-homeios="who"' not in r["off"] and "12 quiet hours" in r["on"] and r["kid"] == ""
+    assert "Let each person you pick know" in r["dialog"] and "keep watch on its battery level" in r["dialog"]
+
+
+@needs_node
+def test_backing_out_leaves_it_off():
+    r = _run("""
+      c._homeIos = { on: false, minutes: 30, people: PEOPLE };
+      const ios = (what, checked, id) => ({ checked, dataset: { homeios: what, id } }), out = [];
+      for (const how of ['.no', 'escape', 'outside', '.ok']) {
+        const t = ios('on', true);
+        c._homeUpdChange(t);
+        if (how === 'escape') [...keys][0]({ key: 'Escape' });
+        else if (how === 'outside') page.host.kids['.bg'].on.click({ target: { className: 'bg' } });
+        else page.host.kids[how].on.click();
+        await later();
+        out.push([how, t.checked, calls.length]);
+      }
+      c._homeUpdChange(ios('who', true, 'pop')); await later();
+      c._homeUpdChange({ value: '15', dataset: { homeios: 'minutes' } }); await later();
+      c._homeUpdChange(ios('on', false)); await later();
+      return { out, calls: calls.map(({ type, ...x }) => x), android: c._homeUpd.on };""")
+    assert r["out"] == [[".no", False, 0], ["escape", False, 0], ["outside", False, 0], [".ok", False, 1]]
+    assert r["calls"] == [{"iphones": True, "on": True}, {"iphones": True, "members": ["nana", "pop"]},
+                          {"iphones": True, "minutes": 15}, {"iphones": True, "on": False}]
+    assert r["android"] is False
 
 
 def test_the_guide_says_what_it_cant_do():
     guide = re.sub(r"\s+", " ", (Path(__file__).parents[1] / "docs/more-updates-at-home.md").read_text(encoding="utf-8"))
-    for said in ("Apple may delay", "a little more battery", "room to room", "end-to-end encrypted", "Settings → People"):
+    for said in ("Apple can still delay", "more battery", "one room from another", "end-to-end encrypted", "Settings → People", "On the iPhone itself", "12 hours"):
         assert said in guide
 
 
