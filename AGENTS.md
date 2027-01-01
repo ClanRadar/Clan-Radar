@@ -310,6 +310,12 @@ of the buttons as they appear in the card.
   app tracker itself changes with every answer and we can't stop that: when it's on the person, a rough answer can move the person for
   a moment, and alerts go by the person. The setting and the guide say so, `app_rough` keeps our tracker from waiting for it, and our
   tracker is written right after, so the person goes back. Not done: an alert that waits for that. Test: `tests/test_home_updates_iphone.py`.
+  **Check-in when plugged in** (Apple's Shortcuts on the iPhone, `_plugInHtml` in the card, `tests/test_plug_in.py`). Anything the app on a
+  picked iPhone sends by itself now follows the same rules as an answer, except within `APP_START_S` after a start. OwnTracks' Send Now has
+  trigger `u` and sends the last location it knew with its old time, so `_check_in` takes the time from `created_at` and keeps battery,
+  charging and last heard in the member (`check_in`). From reading OwnTracks' code (27.1.3): the shortcut only writes a note that the running
+  app watches for, so a sleeping app probably sends nothing until it wakes up. Its steps are only in the beta, until a tester confirms it.
+  Apple changed automations in iOS 27 (part of a shortcut now), so there are two sets of steps.
   Not tried on a real iPhone. BETA-RELEASE gets the same in 0.9.9b43, in its own pull request.
   Pull requests #267 and #268 (Home's name in alerts) picked the same two version numbers, so whichever is merged second needs a
   new one.

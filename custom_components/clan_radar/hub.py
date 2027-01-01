@@ -146,6 +146,8 @@ WALK_CFG = {**MOVE_CFG, "moveModeLocatorInterval": 30, "locatorInterval": 30, "l
 # Battery state in the Home Assistant app: Android's words and the iPhone's ("Not Charging"). Anything else
 # ("unknown") says nothing about the charger.
 APP_CHARGING = {"charging": True, "full": True, "discharging": False, "not_charging": False}
+CHECK_IN_STILL_S = 600  # an iPhone that sends a location this old by hand is lying still
+APP_START_S = 180  # Home Assistant may still be starting, and bringing back old positions
 CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets them again, at most this often
 
 
@@ -392,6 +394,8 @@ class ClanRadar:
             latest = await self.hass.async_add_executor_job(self.db.latest, mid)
             if latest and latest["tst"] >= self.last.get(mid, latest)["tst"]:  # not when a newer one just came in
                 self.last[mid] = latest
+                if self.is_owntracks(m):
+                    self._with_check_in(mid)
                 self._batt_at[mid] = await self.hass.async_add_executor_job(
                     self.db.last_battery, mid, latest["tst"] - QUIET_NOTE_ANDROID) or 0
             pts = await self.hass.async_add_executor_job(self.db.recent, mid, 900)
@@ -712,7 +716,7 @@ class ClanRadar:
         """Latest sign of life from this phone: an OwnTracks report or the Home Assistant app."""
         p = self.last.get(mid)
         _svc, alive, _b, _bt = self._companion(self.members[mid])
-        times = [t for t in ((p or {}).get("tst"), alive, self._app_heard.get(mid)) if t]
+        times = [t for t in ((p or {}).get("tst"), alive, self._app_heard.get(mid), self._checked_in_at(mid)) if t]
         return max(times) if times else None
 
     def battery(self, mid: str) -> tuple[int | None, bool]:
@@ -1056,8 +1060,12 @@ class ClanRadar:
             return False
         if mid in (self.iphone_updates or {"members": []})["members"]:
             return False  # picked for more updates at home: it's asked all day, so half a day of silence does say something
-        batt = self.battery(mid)[0]
-        return (batt is None or batt > 5) and self._still_home(mid)
+        return not self._battery_empty(mid) and self._still_home(mid)
+
+    def _battery_empty(self, mid: str) -> bool:
+        """So low when last heard from that it may have died since. Not an iPhone that was just plugged in."""
+        batt, charging = self.battery(mid)
+        return batt is not None and batt <= 5 and not (charging and self.members[mid].get("platform") == "ios")
 
     def _normal_quiet(self, mid: str, now: float) -> bool:
         """That iPhone, and nothing heard from it (OwnTracks or the Home Assistant app) for less than QUIET_HOME_IPHONE."""
@@ -1900,9 +1908,12 @@ class ClanRadar:
         # float() takes "Infinity", and one saved kept Clan Radar from starting (#190). NaN fails both tests too.
         if not (-90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180):
             return False
+        check_in = self._check_in(mid, p, msg, now)
         if self._rough_at_home(mid, p, now):
             return self._hello(mid, p, msg, now)
         if not await self.hass.async_add_executor_job(self.db.add, mid, p):
+            if check_in:
+                return self._checked_in(mid, check_in)
             return p["trig"] == "p" and self._hello(mid, p, msg, now)
         if mid in self._removing:
             return False
@@ -1939,7 +1950,41 @@ class ClanRadar:
             held.sort(key=lambda q: q["tst"])
             del held[:-HELD_MAX]
         self._stats_dirty.add(mid)
+        if check_in:
+            self._checked_in(mid, check_in)
         return True
+
+    def _check_in(self, mid: str, p: dict[str, Any], msg: dict[str, Any], now: int) -> dict[str, Any] | None:
+        """Someone tapped send in OwnTracks on an iPhone, or a shortcut did when it was plugged in. Lying still it sends the
+        last location it knew, old time and all, but it's on and its battery level and charging status are new."""
+        at = min(_stamp(msg.get("created_at")) or 0, now)
+        if p["trig"] != "u" or at - p["tst"] < 60 or self.members[mid].get("platform") != "ios":
+            return None
+        if at - p["tst"] >= CHECK_IN_STILL_S:
+            p["vel"], p["cog"] = 0.0, None  # the speed of a location that old says nothing about now
+        known = p["batt"] is not None and p["bs"] in (1, 2, 3)
+        return {"at": at, **({"batt": p["batt"], "bs": p["bs"]} if known else {})}
+
+    def _checked_in(self, mid: str, check_in: dict[str, Any]) -> bool:
+        """Saved with the person, so a restart doesn't bring back an older battery level."""
+        m, last = self.members[mid], self.last.get(mid)
+        if last is None or check_in["at"] <= (m.get("check_in") or {}).get("at", 0):
+            return False
+        m["check_in"] = check_in
+        self._with_check_in(mid)
+        self._unreachable.pop(mid, None)
+        self._rechecked.pop(mid, None)
+        return True
+
+    def _with_check_in(self, mid: str) -> None:
+        """The battery level of their last check-in, when that's newer than their last location."""
+        last, c = self.last.get(mid), self.members[mid].get("check_in") or {}
+        if last and "batt" in c and c["at"] > (last.get("batt_at") or last["tst"]):
+            self.last[mid] = {**last, "batt": c["batt"], "bs": c["bs"], "batt_at": c["at"]}
+
+    def _checked_in_at(self, mid: str) -> int:
+        m = self.members[mid]
+        return (m.get("check_in") or {}).get("at", 0) if self.is_owntracks(m) else 0
 
     def _hello(self, mid: str, p: dict[str, Any], msg: dict[str, Any], now: int) -> bool:
         """A parked Android phone repeats its last location every 15 minutes, old time and all, but the battery level
@@ -2040,15 +2085,18 @@ class ClanRadar:
     def _maybe_ask_app(self, mid: str, m: dict[str, Any], now: float) -> None:
         """A picked iPhone at home, and nothing new for long enough? Ask the Home Assistant app on it where it is."""
         on = self.iphone_updates
-        if not on or mid not in on["members"] or now < self._started + 180 or not self._app_may_ask(mid):
+        if not on or mid not in on["members"]:
+            return
+        app = self._iphone_app(m)
+        if app and self._home_app.get(mid) != app[0]:
+            self._home_app[mid] = app[0]  # from now on what it sends by itself counts too (_app_answer)
+            self._listen_sources()
+        if not app or now < self._started + APP_START_S or not self._app_may_ask(mid):
             return
         heard = max(self.last[mid]["tst"], self._app_heard.get(mid, 0))
-        if not home_updates.due_app(on["minutes"], now, heard, self._app_asked.get(mid, 0)) or not (app := self._iphone_app(m)):
+        if not home_updates.due_app(on["minutes"], now, heard, self._app_asked.get(mid, 0)):
             return
         trk, svc = app
-        if self._home_app.get(mid) != trk:
-            self._home_app[mid] = trk
-            self._listen_sources()
         self._app_asked[mid] = now
         if (now - self._rechecked.get(mid, 0) < 60 and self._companion(m)[0] == svc) or (
             now - self._app_pinged.get(mid, 0) < 60 and m.get("app_backup") == trk
@@ -2071,16 +2119,16 @@ class ClanRadar:
 
     @callback
     def _app_answer(self, mid: str, st: State) -> bool:
-        """The Home Assistant app on an iPhone that was asked says where it is. True when that's dealt with.
+        """The Home Assistant app on a picked iPhone says where it is. True when that's dealt with.
 
-        Late is fine, as long as they're still lying at home as far as OwnTracks knows. Which report answers the question
-        and which one the app sent by itself can't be told apart, so all of them follow the same rule until then: at home it
+        It was asked, or it did so by itself, like when a shortcut sends it as the iPhone is plugged in. Those can't be told
+        apart, so all of them follow the same rule as long as they're lying at home as far as OwnTracks knows: at home it
         counts, without a speed. Too rough to tell: only the battery level. Surely somewhere else: not used here, because
         leaving is for OwnTracks to report, or for the app itself when it's the backup (_backup_state).
         """
-        on, asked, heard = self.iphone_updates, self._app_asked.get(mid), st.last_reported.timestamp()
-        if not on or asked is None or heard < asked or heard - asked > on["minutes"] * 60 + home_updates.ANSWER_WITHIN_S:
-            return False
+        heard = st.last_reported.timestamp()
+        if mid not in self._app_asked and heard < self._started + APP_START_S:
+            return False  # Home Assistant just started, and may only be bringing back where it was before
         if st.state == STATE_UNAVAILABLE or not self._app_may_ask(mid):
             return False
         last, a = self.last[mid], st.attributes
@@ -2626,8 +2674,7 @@ class ClanRadar:
             quiet_ok = 7 * 60 if m.get("platform") == "ios" else 5 * 60
         else:
             quiet_ok = STALE_MINUTES * 60
-        batt, _charging = self.battery(mid)
-        lost = STATUS_PHONE_DEAD if batt is not None and batt <= 5 else STATUS_NO_SIGNAL
+        lost = STATUS_PHONE_DEAD if self._battery_empty(mid) else STATUS_NO_SIGNAL
         has_app = self._companion(m)[0] is not None
         if _location_off(m, p):
             st = STATUS_LOCATION_OFF
@@ -2644,7 +2691,7 @@ class ClanRadar:
                 st = STATUS_ONLINE
         elif mph >= 5 or p.get("conn") == "o":
             st = lost
-        elif not has_app and age > SILENT_SECONDS and not self._normal_quiet(mid, now):
+        elif not has_app and min(age, now - self._checked_in_at(mid)) > SILENT_SECONDS and not self._normal_quiet(mid, now):
             st = lost                  # no Home Assistant app to check with: fall back to a long silence
         else:
             st = STATUS_STATIONARY
@@ -2724,6 +2771,8 @@ class ClanRadar:
             info["last"] = {k: p.get(k) for k in ("tst", "lat", "lon", "acc", "vel", "batt", "bs", "conn", "backfilled")}
             info["spot"] = self.spot(mid)
             info["silent_hours"] = self.silent_hours(mid)
+            if at := self._checked_in_at(mid):
+                info["check_in"] = at  # newer than the location it sent, which can be from hours before
             info["no_battery"] = self.no_battery(mid)
         return info
 
