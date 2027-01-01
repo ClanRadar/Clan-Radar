@@ -30,7 +30,7 @@ from homeassistant.helpers.start import async_at_started
 from homeassistant.util.location import distance
 
 from .const import notice_tag
-from .i18n import tr
+from .i18n import home_name, tr
 
 if TYPE_CHECKING:
     from .hub import ClanRadar
@@ -331,7 +331,8 @@ class OneTimeAlerts:
         if alert.get("spot"):
             return alert["spot"]["name"]
         if alert["zone"] == HOME_ZONE:
-            return tr("Home", lang)
+            address = ((self.fl.data.get("places") or {}).get(HOME_ZONE) or {}).get("address")
+            return home_name(self.hass, lang, address)
         zone: State | None = self.hass.states.get(alert["zone"])
         return zone.name if zone else alert["zone"]
 

@@ -56,3 +56,15 @@ def tr(text: str, lang: str | None = None, **values: Any) -> str:
     if values:
         out = _VAR.sub(lambda m: str(values[m.group(1)]) if m.group(1) in values else m.group(0), out)
     return out
+
+
+def home_name(hass: Any, lang: str | None = None, address: Any = None) -> str:
+    """What to call Home: the name set on zone.home, else Home's "Address to show" saved in Clan Radar,
+    else the translated word "Home" (also for a default "Home")."""
+    zone = hass.states.get("zone.home") if hass is not None else None
+    name = str((zone.attributes.get("friendly_name") if zone else "") or "").strip()
+    dflt = tr("Home", lang)
+    if name and name.lower() not in ("home", dflt.lower()):
+        return name
+    addr = str(address or "").strip()
+    return addr or dflt
