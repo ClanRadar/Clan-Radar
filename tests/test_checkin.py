@@ -363,8 +363,13 @@ async def test_zone_is_picked_as_the_card_picks_it(hass, family):
     assert (await checkin.async_check_in(family.fl, family.kid))["place"] == "Grandma's"
     hass.states.async_remove("zone.grandma")
     assert (await checkin.async_check_in(family.fl, family.kid))["place"] == "Town"
-    hass.states.async_set("zone.home", "0", {"latitude": GRANDMA[0], "longitude": GRANDMA[1], "radius": 100, "friendly_name": "zone.home"})
+    hass.states.async_set("zone.home", "0", {"latitude": GRANDMA[0], "longitude": GRANDMA[1], "radius": 100, "friendly_name": "Home"})
     assert (await checkin.async_check_in(family.fl, family.kid))["place"] == "Home"
+    hass.states.async_set("zone.home", "0", {"latitude": GRANDMA[0], "longitude": GRANDMA[1], "radius": 100, "friendly_name": "Our house"})
+    assert (await checkin.async_check_in(family.fl, family.kid))["place"] == "Our house"
+    hass.states.async_set("zone.home", "0", {"latitude": GRANDMA[0], "longitude": GRANDMA[1], "radius": 100, "friendly_name": "Home"})
+    family.fl.data["places"] = {"zone.home": {"address": "Maple House"}}
+    assert (await checkin.async_check_in(family.fl, family.kid))["place"] == "Maple House"
 
 
 async def test_not_at_a_place_and_nothing_typed_says_just_checked_in(hass, family):

@@ -22,7 +22,8 @@ def _method(start: str) -> str:
     return CARD[at:CARD.index("\n    }\n", at) + 7]
 
 
-def _automation(kind: str, people: list[str], zone: str = "any", days: int = 7, time: str | None = None) -> dict:
+def _automation(kind: str, people: list[str], zone: str = "any", days: int = 7, time: str | None = None,
+                places: dict | None = None) -> dict:
     rule = {"owner": "u", "person": people[0], "people": people, "type": kind, "zone": zone, "time": time,
             "days": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"][:days], "subs": {"u": ["mobile_app_mom"]}, "open": "/map"}
     at = CARD.index("  const ANY_PLACE = ")
@@ -33,9 +34,10 @@ const U = {metric: false}, peopleOf = (r) => r.people, subsOf = (r) => r.subs, l
 class Card {
   _ruleText() { return 'x'; }
   _first(p) { return {'person.sam': 'Sam', 'person.jo': 'Jo'}[p]; }
-""" + _method("_zoneName(z) {").split("\n")[0] + "\n" + _method("_ruleAutomation(id, r) {") + """
+  _placeAddress(z) { return (this._places && this._places[z] && this._places[z].address) || null; }
+""" + _method("_zoneName(z) {").split("\n")[0] + "\n" + _method("_homeName() {") + _method("_ruleAutomation(id, r) {") + """
 }
-const c = new Card(); c._hass = {states: {'zone.school': {attributes: {friendly_name: 'School'}}}};
+const c = new Card(); c._places = """ + json.dumps(places or {}) + """; c._hass = {states: {'zone.school': {attributes: {friendly_name: 'School'}}}};
 console.log(JSON.stringify(c._ruleAutomation('cr_1', """ + json.dumps(rule) + ")));"
     return json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
 
@@ -65,13 +67,13 @@ def _texts(sent: list) -> list[str]:
 async def test_arrives_and_leaves_anywhere(hass):
     sent = await _home(hass, _automation("arrive_leave", [SAM]))
     await _go(hass, SAM, "not_home", "School", "Grandma's", "home")
-    assert _texts(sent) == ["Sam left Home", "Sam arrived at School", "Sam left School and arrived at Grandma's",
-                            "Sam left Grandma's and arrived at Home"]
+    assert _texts(sent) == ["Sam left Our house", "Sam arrived at School", "Sam left School and arrived at Grandma's",
+                            "Sam left Grandma's and arrived at Our house"]
 
 
 @pytest.mark.parametrize(("kind", "want"), [
     ("arrive", ["Sam arrived at School", "Sam arrived at Grandma's"]),
-    ("leave", ["Sam left Home", "Sam left School", "Sam left Grandma's"]),
+    ("leave", ["Sam left Our house", "Sam left School", "Sam left Grandma's"]),
 ])
 async def test_only_the_half_they_asked_for(hass, kind, want):
     sent = await _home(hass, _automation(kind, [SAM]))
@@ -83,7 +85,7 @@ async def test_a_place_added_later_counts_and_a_renamed_one_is_quiet(hass):
     sent = await _home(hass, _automation("arrive_leave", [SAM]))
     hass.states.async_set("zone.pool", "0", {"friendly_name": "Pool"})
     await _go(hass, SAM, "Pool")
-    assert _texts(sent) == ["Sam left Home and arrived at Pool"]
+    assert _texts(sent) == ["Sam left Our house and arrived at Pool"]
     hass.states.async_set("zone.pool", "0", {"friendly_name": "Swimming pool"})
     await _go(hass, SAM, "Swimming pool")  # same spot, new name: nobody moved
     assert len(sent) == 1
@@ -102,7 +104,7 @@ async def test_two_people_moving_at_once_each_get_a_message(hass):
     hass.states.async_set(SAM, "School", {"friendly_name": "Sam Smith"})
     hass.states.async_set(JO, "not_home", {"friendly_name": "Jo Jones"})
     await hass.async_block_till_done()
-    assert sorted(_texts(sent)) == ["Jo left Home", "Sam left Home and arrived at School"]
+    assert sorted(_texts(sent)) == ["Jo left Our house", "Sam left Our house and arrived at School"]
     assert {c.data["data"]["tag"] for c in sent} == {"cr_1_person.sam", "cr_1_person.jo"}  # neither replaces the other
 
 
@@ -115,10 +117,124 @@ async def test_a_manual_test_run_still_sends(hass, kind):
     assert len(sent) == 1 and _texts(sent)[0].startswith("Sam or Jo ") and "Any place" in _texts(sent)[0]
 
 
+def _home_message(hass, auto: dict) -> str:
+    """What an alert's message says, with cr_home filled in as Home Assistant does when it fires."""
+    from homeassistant.helpers.template import Template
+    home = Template(auto["variables"]["cr_home"], hass).async_render(
+        {"cr_home_addr": auto["variables"].get("cr_home_addr", "")})
+    return Template(auto["actions"][0]["data"]["message"], hass).async_render({"cr_home": home})
+
+
+@pytest.mark.parametrize(("kind", "want"), [
+    ("arrive", "Sam arrived at Our house"),
+    ("leave", "Sam left Our house"),
+    ("not_left", "Sam hasn't left Our house yet (it's 07:30)"),
+    ("not_arrived", "Sam hasn't arrived at Our house yet (it's 07:30)"),
+])
+def test_alerts_for_home_use_the_name_set_on_zone_home(hass, kind, want):
+    auto = _automation(kind, [SAM], "zone.home", time="07:30")
+    hass.states.async_set("zone.home", "0", {"friendly_name": "Our house"})
+    assert _home_message(hass, auto) == want
+
+
+@pytest.mark.parametrize("name", ["Home", "   "])
+def test_home_alerts_say_home_when_it_has_no_name_of_its_own(hass, name):
+    auto = _automation("leave", [SAM], "zone.home")
+    hass.states.async_set("zone.home", "0", {"friendly_name": name})
+    assert _home_message(hass, auto) == "Sam left Home"
+
+
+def test_home_alerts_use_the_saved_address_to_show(hass):
+    auto = _automation("leave", [SAM], "zone.home", places={"zone.home": {"address": "Maple House"}})
+    hass.states.async_set("zone.home", "0", {"friendly_name": "Home"})
+    assert auto["variables"]["cr_home_addr"] == "Maple House"
+    assert _home_message(hass, auto) == "Sam left Maple House"
+
+
+def test_home_zone_name_wins_over_the_address_to_show(hass):
+    auto = _automation("leave", [SAM], "zone.home", places={"zone.home": {"address": "Maple House"}})
+    hass.states.async_set("zone.home", "0", {"friendly_name": "Our house"})
+    assert _home_message(hass, auto) == "Sam left Our house"
+
+
+async def test_any_place_alerts_use_the_saved_address_to_show_for_home(hass):
+    sent = async_mock_service(hass, "notify", "mobile_app_mom")
+    hass.states.async_set("zone.home", "0", {"friendly_name": "Home", "latitude": 0, "longitude": 0, "radius": 100})
+    hass.states.async_set(SAM, "not_home", {"friendly_name": "Sam Smith"})
+    auto = _automation("arrive", [SAM], places={"zone.home": {"address": "Maple House"}})
+    assert await async_setup_component(hass, "automation", {"automation": [auto]})
+    await hass.async_block_till_done()
+    hass.states.async_set(SAM, "home", {"friendly_name": "Sam Smith"})
+    await hass.async_block_till_done()
+    assert _texts(sent) == ["Sam arrived at Maple House"]
+
+
+def test_alerts_are_rebuilt_when_the_home_address_to_show_changes():
+    now = _automation("arrive", [SAM], "zone.home", places={"zone.home": {"address": "Maple House"}})
+    old = json.loads(json.dumps(now))
+    old["variables"]["cr_home_addr"] = ""
+    js = """
+const ANY_PLACE = 'any'; const saved = [];
+class Card { _placeAddress(z) { return z === 'zone.home' ? 'Maple House' : null; } async _saveRule(e, r) { saved.push(e); }
+""" + _method("async _upgradeRules(rules) {") + """
+}
+const c = new Card(); c._hass = {user: {id: 'u'}};
+c._rules = {'automation.old': {id: 'cr_o', cfg: OLD}, 'automation.now': {id: 'cr_n', cfg: NOW}};
+c._upgradeRules(c._rules).then(() => console.log(JSON.stringify(saved)));
+""".replace("OLD", json.dumps(old)).replace("NOW", json.dumps(now))
+    assert json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout) == ["automation.old"]
+
+
+async def test_arriving_home_sends_the_name_set_on_zone_home(hass):
+    sent = async_mock_service(hass, "notify", "mobile_app_mom")
+    hass.states.async_set("zone.home", "0", {"friendly_name": "Our house", "latitude": 0, "longitude": 0, "radius": 100})
+    hass.states.async_set(SAM, "home", {"friendly_name": "Sam Smith"})
+    assert await async_setup_component(hass, "automation", {"automation": [_automation("arrive", [SAM], "zone.home")]})
+    await hass.async_block_till_done()
+    entity = hass.states.async_entity_ids("automation")[0]
+    await hass.services.async_call("automation", "trigger", {"entity_id": entity, "skip_condition": True}, blocking=True)
+    await hass.async_block_till_done()
+    assert _texts(sent) == ["Sam arrived at Our house"]
+
+
+def test_card_names_home_from_the_home_zone():
+    js = """
+const ANY_PLACE = 'any';
+const tr = (s) => s;
+class Card {
+""" + _method("_homeName() {") + _method("_homePlaceName() {") + _method("_zoneName(z) {").split("\n")[0] + _method("_placeAddress(zone) {") + """
+}
+const c = new Card();
+c._hass = {states: {'zone.home': {attributes: {friendly_name: 'Our house'}}}};
+const named = c._zoneName('zone.home');
+c._hass.states['zone.home'].attributes.friendly_name = 'Home';
+const dflt = c._zoneName('zone.home');
+c._places = {'zone.home': {address: 'Maple House'}};
+const addr = c._homePlaceName();
+delete c._hass.states['zone.home'];
+console.log(JSON.stringify([named, dflt, addr, c._zoneName('zone.home')]));
+"""
+    out = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+    assert out == ["Our house", "Home", "Maple House", "Home"]
+
+
+def test_alerts_saved_before_home_zone_names_are_rebuilt():
+    now = _automation("arrive", [SAM], "zone.home")
+    old = json.loads(json.dumps(now))
+    old["variables"].pop("cr_home", None)
+    old["actions"][0]["data"]["message"] = "Sam arrived at Home"
+    any_old = _automation("arrive", [SAM])
+    any_old["variables"].pop("cr_home", None)
+    rules = {"automation.now": {"id": "cr_n", "cfg": now}, "automation.old": {"id": "cr_o", "cfg": old},
+             "automation.any": {"id": "cr_a", "cfg": any_old}}
+    assert _upgraded(rules) == ["automation.old", "automation.any"]
+
+
 def test_alerts_for_one_place_are_written_as_before():
     a = _automation("arrive", [SAM], "zone.school")
     assert a["triggers"] == [{"trigger": "zone", "entity_id": SAM, "zone": "zone.school", "event": "enter"}]
     assert a["mode"] == "single" and list(a["variables"]) == ["cr_rule"] and a["conditions"] == []
+    assert list(_automation("arrive", [SAM], "zone.home")["variables"]) == ["cr_rule", "cr_home_addr", "cr_home"]
     assert a["actions"][0]["data"]["data"]["tag"] == "cr_1"
 
 async def test_tags_fit_on_an_iphone_however_long_the_names(hass):
@@ -149,6 +265,7 @@ def _as_before(cfg: dict) -> dict:
 def _upgraded(rules: dict) -> list[str]:
     """Which saved alerts the card rebuilds when its owner opens it."""
     js = """
+const ANY_PLACE = 'any';
 const saved = [];
 class Card { async _saveRule(entity, rule) { saved.push(entity); }
 """ + _method("async _upgradeRules(rules) {") + """
@@ -212,6 +329,7 @@ c._hass = {states: {'automation.walk': {attributes: {id: 'cr_1'}}, 'automation.n
 def test_an_alert_that_couldnt_be_read_or_saved_is_still_rebuilt_later():
     old = _as_before(_automation("arrive_leave", [SAM, JO]))
     js = """
+const ANY_PLACE = 'any';
 const saved = []; let fail = false;
 class Card { async _saveRule(entity, rule) { if (fail) { fail = false; throw new Error('offline'); } saved.push(entity); }
 """ + _method("async _upgradeRules(rules) {") + """
@@ -235,6 +353,7 @@ def test_a_rebuild_never_undoes_a_save_made_while_it_runs():
     """Old alerts are rebuilt one after another. One saved in the meantime keeps what was saved (#142)."""
     old = _as_before(_automation("arrive_leave", [SAM, JO]))
     js = """
+const ANY_PLACE = 'any';
 const saved = []; let release; const slow = new Promise((ok) => { release = ok; });
 class Card { async _saveRule(entity, rule) { saved.push(entity); if (entity === 'automation.a') await slow; }
 """ + _method("async _upgradeRules(rules) {") + _method("_keepRule(id, cfg) {") + """

@@ -125,6 +125,49 @@ async def test_leaving_and_already_there(home):
     assert home.texts == ["Sam left School", "Sam arrived at Airport"] and home.alerts == []
 
 
+@pytest.mark.parametrize(("home_name", "want"), [
+    ("Our house", "Sam left Our house"),
+    ("Home", "Sam left Home"),
+    ("", "Sam left Home"),
+])
+async def test_alerts_for_home_use_its_name(home, hass, home_name, want):
+    hass.states.async_set("zone.home", "0", {"friendly_name": home_name, "latitude": AT[0], "longitude": AT[1], "radius": 200})
+    await home.go(SAM, AT)
+    await home.make(kind="leave", zone="zone.home")
+    await home.go(SAM, AWAY)
+    await home.later()
+    assert home.texts == [want]
+
+
+async def test_alerts_for_home_use_the_address_to_show_when_zone_has_no_name(home, hass):
+    hass.states.async_set("zone.home", "0", {"friendly_name": "Home", "latitude": AT[0], "longitude": AT[1], "radius": 200})
+    home.fl.data["places"] = {"zone.home": {"address": "Maple House"}}
+    await home.go(SAM, AT)
+    await home.make(kind="leave", zone="zone.home")
+    await home.go(SAM, AWAY)
+    await home.later()
+    assert home.texts == ["Sam left Maple House"]
+
+
+async def test_home_zone_name_wins_over_address_to_show(home, hass):
+    hass.states.async_set("zone.home", "0", {"friendly_name": "Our house", "latitude": AT[0], "longitude": AT[1], "radius": 200})
+    home.fl.data["places"] = {"zone.home": {"address": "Maple House"}}
+    await home.go(SAM, AT)
+    await home.make(kind="leave", zone="zone.home")
+    await home.go(SAM, AWAY)
+    await home.later()
+    assert home.texts == ["Sam left Our house"]
+
+
+async def test_home_alerts_are_translated_when_zone_home_has_no_name(home, hass):
+    hass.states.async_set("zone.home", "0", {"friendly_name": "Home", "latitude": AT[0], "longitude": AT[1], "radius": 200})
+    await home.go(SAM, AT)
+    await home.make(kind="leave", zone="zone.home", lang="de")
+    await home.go(SAM, AWAY)
+    await home.later()
+    assert home.texts == ["Sam hat Zuhause verlassen"]
+
+
 async def test_leaving_a_place_theyre_not_at_yet(home):
     await home.make(kind="leave")
     await home.go(SAM, AT)
