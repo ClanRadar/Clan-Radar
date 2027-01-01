@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.9.8.32
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. Want to check? On the map tap **⋮ → Phones**. An iPhone that has been lying at home shows when it last reported, without a
+   warning.
+4. Want newer locations from an iPhone at home? It needs the Home Assistant app too, signed in with that person's login. On the
+   map tap **⋮ → Settings**, tick **More updates at home for iPhones**, tap **OK** and tick the person. What to set on the iPhone
+   itself is [in the guide](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/more-updates-at-home.md#iphones).
+5. Don't want that? Then there's nothing else to do. It's off for every iPhone until an admin ticks it.
+
+- **An iPhone at home isn't called lost anymore just for being quiet.** When someone with OwnTracks on an iPhone stayed home for a
+  day, Clan Radar could say "No signal" and that their phone needs attention, though nothing was wrong. Apple decides when a
+  parked iPhone may send something. It now gets **3 days**, with or without the Home Assistant app on it.
+- **You still see when it last reported** in the Phones list. After half a day it says only that, and no longer "Online".
+- **Home** is that person's own Home if they [picked one](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/own-home.md), and the travel mode place while that's on.
+- **Everything else is noticed as before:** Android phones, iPhones away from home or last seen moving, location turned off, a phone
+  that said it had no connection, and a battery at 5% or less. The Home Assistant app still fills in as it did.
+- **New: More updates at home for iPhones.** OwnTracks on a parked iPhone can't be asked where it is, but the Home Assistant app on it
+  can. For the iPhones an admin ticks, Clan Radar asks it every 15 or 30 minutes while that person is at home and lying still. You
+  get a new location, battery level and the time it was last heard from. It has its own switch in Settings, for iPhones only, and
+  it's off until you turn it on. Someone can't be ticked? It says why under their name.
+- **Before you tick someone:** let them know their iPhone is sending more updates, and keep watch on its battery level so it doesn't
+  drain too much. Apple can still delay an update, and GPS indoors can't tell one room from another. A location sent through the Home
+  Assistant app isn't end-to-end encrypted the way OwnTracks is.
+- **An iPhone you tick keeps the 12 hours.** It's asked all day, so half a day without any report does say something.
+- **New: an iPhone can check in when it's plugged in.** Once per time, with its battery level, not the whole time it charges. Apple's
+  Shortcuts app does it, so it's set up once on the iPhone itself. The steps are on the map under **⋮ → Settings** and [in the
+  guide](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/more-updates-at-home.md#check-in-when-an-iphone-is-plugged-in), for an iPhone
+  with the Home Assistant app.
+- **A phone that's off can't say so.** Clan Radar shows when it was last heard from and how full its battery was then. An iPhone that was
+  charging when last heard from is no longer called "Phone off or battery dead" when it goes quiet.
+- **Alerts:** an answer never starts a trip or a crash alert. If the Home Assistant app's tracker is on the person in Home Assistant, a
+  rough answer could still look like leaving for a moment. The setting tells you when that's the case and what to do.
+  [More in the guide](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/more-updates-at-home.md#iphones).
+
 ## 0.9.8.31
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

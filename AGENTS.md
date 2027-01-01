@@ -33,6 +33,10 @@ ChatGPT/Codex, Grok or another), so work can pass from one to the next. The owne
 Mistakes that reached people, and the check that would have caught each one. When Jonathan corrects something, or an issue
 turns out to be our bug, add a line here in the same pull request, with a test that fails without the fix.
 
+- **An iPhone that stayed home for a day was "No signal" and needed attention (0.9.8.31 and older, found by a user).** The 12 hours
+  came from guessing an iPhone is only quiet overnight, and with the Home Assistant app one missed answer was enough. *Check:* a
+  rule about a quiet phone is tested per kind of phone at 11 hours, 13 hours, 2 days and 4 days, at home, away and moving, with the
+  app answering, late and never, and over a restart. `tests/test_iphone_at_home.py` fails without the fix.
 - **The first tap on a button after typing did nothing (0.9.8.29 and older, found on a real phone on the beta's Clans page).** The
   side panel is redrawn as a whole, on every location update and when a box is left. That replaced the button between finger down
   and up, so no click came. The All movement lesson below had fixed one box, not the redraw. *Check:*
@@ -289,6 +293,32 @@ of the buttons as they appear in the card.
 - **The Family Locator web app is cancelled** (Dec 16, 2026). Don't start it unless Jonathan asks.
 
 ## Handoff log
+
+- 2027-01-01: 0.9.8.32, from main: two things. **An iPhone lying at home gets 3 days before it's called quiet** (`QUIET_HOME_IPHONE`), for "No signal"
+  (`status`), also when the Home Assistant app didn't answer, and for the note in the Phones list (`silent_hours`). `_iphone_at_home`
+  says for whom: OwnTracks on an iPhone, last heard lying still inside `home_of` (own home and travel mode included), not when it
+  said `conn` "o", location off, a battery at 5% or less, or that it left. An iPhone can say that it left with the position it already
+  sent, which isn't saved twice, so `left_at` in the member remembers that. `_unreachable` itself is unchanged, so the app backup
+  starts as before. In the card `resting` leaves out "Online" after 12 hours. Test: `tests/test_iphone_at_home.py`.
+  **More updates at home for iPhones** that also have the Home Assistant app: an option of its own (`home_updates_iphone` in the store,
+  `iphones: true` in `clan_radar/home_updates/set`, `_homeIosHtml` in the card), off by default. Android's stays as it was. Anyone picked
+  there isn't `_iphone_at_home`, so they keep the 12 hours. `_maybe_ask_app` runs every 30 seconds and
+  sends `request_location_update` to a picked iPhone (`_iphone_app`, never an iPad) that's at home and still. `_app_answer` uses what
+  comes back: at home it's saved as a point without a speed, too rough (`fits_home`, or another saved place inside Home) only the
+  battery level counts, and surely elsewhere it isn't used: OwnTracks reports that, or the app itself when it's the backup. The app's
+  tracker is listened to for reports without a change too, or the same spot again would look like no answer. Home Assistant's
+  app tracker itself changes with every answer and we can't stop that: when it's on the person, a rough answer can move the person for
+  a moment, and alerts go by the person. The setting and the guide say so, `app_rough` keeps our tracker from waiting for it, and our
+  tracker is written right after, so the person goes back. Not done: an alert that waits for that. Test: `tests/test_home_updates_iphone.py`.
+  **Check-in when plugged in** (Apple's Shortcuts on the iPhone, `_plugInHtml` in the card, `tests/test_plug_in.py`). Anything the app on a
+  picked iPhone sends by itself now follows the same rules as an answer, except within `APP_START_S` after a start. OwnTracks' Send Now has
+  trigger `u` and sends the last location it knew with its old time, so `_check_in` takes the time from `created_at` and keeps battery,
+  charging and last heard in the member (`check_in`). From reading OwnTracks' code (27.1.3): the shortcut only writes a note that the running
+  app watches for, so a sleeping app probably sends nothing until it wakes up. Its steps are only in the beta, until a tester confirms it.
+  Apple changed automations in iOS 27 (part of a shortcut now), so there are two sets of steps.
+  Not tried on a real iPhone. BETA-RELEASE gets the same in 0.9.9b43, in its own pull request.
+  Pull requests #267 and #268 (Home's name in alerts) picked the same two version numbers, so whichever is merged second needs a
+  new one.
 
 - 2026-12-31: 0.9.8.31, from main: **our own links go to ClanRadar/Clan-Radar**, where the repository moved to on Dec 31, 2026: README, docs, the
   pull request template, `manifest.json`, `config_flow.py`, the User-Agent in `hub.py` and the card. Still on purpose with the old

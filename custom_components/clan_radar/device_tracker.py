@@ -159,6 +159,8 @@ class MemberTracker(TrackerEntity):
                 lat, lon = st.attributes.get("latitude"), st.attributes.get("longitude")
                 if lat is None or lon is None:
                     continue
+                if self._fl.app_rough.get(self._mid) == (trk, lat, lon):
+                    continue  # asked for at home, and too rough to tell whether they're still there (_app_answer)
                 # Only a change of position counts. A restart or reload writes the old one again with a new time.
                 seen = self._fl.other_seen.get(trk)
                 if seen is None or seen[:2] != (lat, lon):
