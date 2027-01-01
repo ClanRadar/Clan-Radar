@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.8.32
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+
+- **Home goes by the name you gave it.** If you renamed your Home zone in Home Assistant, like "Our house", alerts and
+  check-ins now say that name. If you didn't rename the zone but set Home's **Address to show** under Saved places, like
+  "Maple House", they say that instead. Alerts you already set up change by themselves the next time you open the map.
+- Saved places, trips and phones work as before. If you haven't renamed your Home zone or set Home's address to show, nothing changes for you.
+
 ## 0.9.8.31
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

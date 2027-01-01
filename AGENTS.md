@@ -290,6 +290,16 @@ of the buttons as they appear in the card.
 
 ## Handoff log
 
+- 2026-12-31: 0.9.8.32 on branch fix-home-zone-name-alerts from main (#266): alerts and check-ins use the name set on
+  `zone.home` (`friendly_name`), like "Our house", or else Home's saved "Address to show" (like "Maple House"), instead of
+  "Home". The translated "Home" stays as the last fallback. Card: `_homeName()`, `_homePlaceName()`; one-place Home alerts and
+  Any place alerts carry `cr_home_addr` + `cr_home` template variables (in that order) and read the name when they fire;
+  `_upgradeRules` rebuilds Home alerts saved without `cr_home` or with a different `cr_home_addr`. Server:
+  `i18n.home_name(hass, lang, address)` used by `one_time._place_name` and `checkin.zone_name_at`. Tests:
+  `tests/test_any_place.py`, `tests/test_one_time.py`, `tests/test_checkin.py`. Same fix is on the beta branch
+  `fix-home-zone-name-alerts-beta` (0.9.9b43, card 2.30.43), deployed to live. Not tried here on a live Home Assistant; checks
+  run locally on HA 2025.1.4 (the Python env available here), not the newest Home Assistant.
+
 - 2026-12-31: 0.9.8.31, from main: **our own links go to ClanRadar/Clan-Radar**, where the repository moved to on Dec 31, 2026: README, docs, the
   pull request template, `manifest.json`, `config_flow.py`, the User-Agent in `hub.py` and the card. Still on purpose with the old
   name: the code owner `@hurrell87`, the copyright line in `LICENSES/MIT.txt` and older CHANGELOG sections. Rule 8 is new.

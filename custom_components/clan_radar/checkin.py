@@ -23,8 +23,8 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import ServiceValidationError
 
 from . import access
-from .const import DOMAIN
-from .i18n import tr
+from .const import DOMAIN, HOME_ZONE
+from .i18n import home_name, tr
 
 if TYPE_CHECKING:
     from .hub import ClanRadar
@@ -147,7 +147,10 @@ def zone_name_at(fl: ClanRadar, pos: dict[str, Any]) -> str | None:
             best, best_r = st, r
     if best is None:
         return None
-    return tr("Home") if best.entity_id == "zone.home" else best.attributes.get("friendly_name") or best.entity_id
+    if best.entity_id == HOME_ZONE:
+        address = ((fl.data.get("places") or {}).get(HOME_ZONE) or {}).get("address")
+        return home_name(fl.hass, address=address)
+    return best.attributes.get("friendly_name") or best.entity_id
 
 
 def is_fresh(tst: float | None, now: float) -> bool:
