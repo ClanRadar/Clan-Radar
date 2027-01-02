@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Acompanhar ao vivo",
-      "description": "Coloca o celular de uma pessoa em acompanhamento ao vivo de alta precisão por um tempo.",
+      "description": "Põe o telemóvel de uma pessoa em direto durante algum tempo. Começa assim que esse telemóvel voltar a enviar algo, o que pode demorar horas se estiver parado. A resposta da ação diz se ainda está à espera.",
       "fields": {
         "member": {
           "name": "Membro",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minutos",
-          "description": "Por quanto tempo manter o acompanhamento ao vivo ativado"
+          "description": "Quanto tempo fica em direto, a contar de quando a executas. O telemóvel só dá sinal mais tarde? Então só envia uma nova localização."
         }
       }
     },

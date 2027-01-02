@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Seguir en directo",
-      "description": "Cambia el teléfono de una persona a seguimiento en directo de alta precisión durante un rato.",
+      "description": "Pone el teléfono de una persona en seguimiento en directo durante un rato. Empieza en cuanto ese teléfono vuelve a enviar algo, lo que puede tardar horas si está quieto. La respuesta de la acción dice si sigue esperando.",
       "fields": {
         "member": {
           "name": "Miembro",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minutos",
-          "description": "Cuánto tiempo mantener activo el seguimiento en directo"
+          "description": "Cuánto dura el seguimiento en directo, contado desde que la ejecutas. ¿El teléfono da señales más tarde? Entonces solo envía una ubicación nueva."
         }
       }
     },

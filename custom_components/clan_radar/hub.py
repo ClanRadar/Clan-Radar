@@ -166,6 +166,7 @@ OTHER_SEEN_KEY = f"{DOMAIN}.other_trackers"
 OTHER_SEEN_SAVE_SECONDS = 300  # small, but it changes with every move: not written more often than this
 LATE_TELL_SECONDS = 15   # a phone sending old points one by one: Home Assistant hears of it this often, not every time
 CHECK_IN_STILL_S = 600  # an iPhone that sends a location this old by hand is lying still
+WATCH_LIVE_S = 120  # in live mode a phone that's on its way reports every few seconds
 APP_START_S = 180  # Home Assistant may still be starting, and bringing back old positions
 CFG_AGAIN_SECONDS = 600  # a phone that clearly didn't take its settings gets them again, at most this often
 
@@ -2702,6 +2703,26 @@ class ClanRadar:
         q = self._pending.setdefault(mid, [])
         if not any(c.get("action") == "reportLocation" for c in q):
             q.append({"_type": "cmd", "action": "reportLocation"})
+
+    def watch_from_action(self, mid: str, minutes: int) -> dict[str, Any]:
+        """The clan_radar.watch action, and what to tell whoever ran it: a phone can't be woken up, so until it sends
+        something by itself nothing happens, and that looked like it had failed."""
+        m, p, now = self.members[mid], self.last.get(mid), time.time()
+        queued = any(c.get("action") == "setConfiguration" for c in self._pending.get(mid, []))
+        live = bool(p) and m.get("mode") == MODE_MOVE and not m.get("on_foot") and not queued and now - self._heard_at(m, p) < WATCH_LIVE_S
+        self.watch(mid, minutes)
+        until = self.watch_until[mid]
+        if not self.is_owntracks(m):
+            waiting, text = False, tr("{name} isn't located by OwnTracks, so Clan Radar can't make that phone go live.", name=m["name"])
+        elif not m.get("connected"):
+            waiting, text = True, tr("{name}'s phone isn't connected yet. Open the setup link on it first.", name=m["name"])
+        elif live:
+            waiting, text = False, tr("{name}'s phone is already live, and stays live until at least {time}.", name=m["name"], time=self.clock(until))
+        else:
+            waiting, text = True, tr(
+                "Waiting for {name}'s phone. It goes live the next time it sends something, which can take hours while it lies still. "
+                "If that's after {time}, it only sends one new location.", name=m["name"], time=self.clock(until))
+        return {"waiting": waiting, "message": text}
 
     def _reply(self, mid: str, logins: list[User] | None) -> list[dict[str, Any]]:
         out = self._pending.pop(mid, [])

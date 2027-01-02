@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Seuraa livenä",
-      "description": "Vaihda henkilön puhelin hetkeksi tarkkaan live-seurantaan.",
+      "description": "Siirtää henkilön puhelimen live-seurantaan joksikin aikaa. Se alkaa, kun puhelin seuraavan kerran lähettää jotain. Paikallaan olevalla puhelimella siihen voi mennä tunteja. Toiminnon vastaus kertoo, odottaako se vielä.",
       "fields": {
         "member": {
           "name": "Jäsen",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minuutit",
-          "description": "Kuinka kauan live-seuranta on päällä"
+          "description": "Kuinka kauan live-seuranta on päällä, laskettuna toiminnon suorittamisesta. Kuuluuko puhelimesta vasta myöhemmin? Silloin se lähettää vain yhden uuden sijainnin."
         }
       }
     },

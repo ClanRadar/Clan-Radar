@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Följ live",
-      "description": "Växla en persons telefon till livespårning med hög noggrannhet en stund.",
+      "description": "Sätter någons telefon i liveläge en stund. Det börjar nästa gång telefonen skickar något, vilket kan ta timmar när den ligger still. Åtgärdens svar säger om den fortfarande väntar.",
       "fields": {
         "member": {
           "name": "Medlem",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minuter",
-          "description": "Hur länge livespårningen ska vara på"
+          "description": "Hur länge liveläget ska vara på, räknat från när du kör åtgärden. Hörs telefonen av senare än så? Då skickar den bara en ny plats."
         }
       }
     },

@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Acompanhar ao vivo",
-      "description": "Coloca o celular de uma pessoa em acompanhamento ao vivo de alta precisão por um tempo.",
+      "description": "Coloca o celular de uma pessoa em acompanhamento ao vivo por um tempo. Começa assim que esse celular enviar algo de novo, o que pode levar horas se ele estiver parado. A resposta da ação diz se ela ainda está esperando.",
       "fields": {
         "member": {
           "name": "Membro",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minutos",
-          "description": "Por quanto tempo manter o acompanhamento ao vivo ativado"
+          "description": "Por quanto tempo manter o acompanhamento ao vivo, contando de quando você executa. O celular só deu sinal depois disso? Então ele envia apenas uma nova localização."
         }
       }
     },
