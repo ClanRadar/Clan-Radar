@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Watch live",
-      "description": "Switch a person's phone to high-accuracy live tracking for a while.",
+      "description": "Switch a person's phone to live tracking for a while. It starts the next time that phone sends something, which can take hours while it lies still. The action's response says whether it's waiting.",
       "fields": {
         "member": {
           "name": "Member",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minutes",
-          "description": "How long to keep live tracking on"
+          "description": "How long to keep live tracking on, counted from when you run this. Is the phone heard from later than that? Then it only sends one new location."
         }
       }
     },

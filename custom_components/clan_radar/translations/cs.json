@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Sledovat živě",
-      "description": "Na nějakou dobu přepne telefon osoby na přesné živé sledování.",
+      "description": "Přepne telefon dané osoby na chvíli na živé sledování. Začne, až telefon příště něco odešle, a když leží v klidu, může to trvat hodiny. Odpověď akce řekne, jestli ještě čeká.",
       "fields": {
         "member": {
           "name": "Člen",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minuty",
-          "description": "Jak dlouho nechat živé sledování zapnuté"
+          "description": "Jak dlouho má být živé sledování zapnuté, počítáno od spuštění. Ozve se telefon až později? Pak odešle jen jednu novou polohu."
         }
       }
     },

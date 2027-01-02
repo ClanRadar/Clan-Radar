@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Følg live",
-      "description": "Skift en persons telefon til præcis live-sporing i et stykke tid.",
+      "description": "Sætter en persons telefon i live-tilstand i et stykke tid. Det begynder, næste gang telefonen sender noget, og det kan tage timer, når den ligger stille. Handlingens svar fortæller, om den stadig venter.",
       "fields": {
         "member": {
           "name": "Medlem",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minutter",
-          "description": "Hvor længe live-sporing skal være slået til"
+          "description": "Hvor længe live-tilstanden skal være slået til, regnet fra du kører handlingen. Hører vi først fra telefonen senere? Så sender den kun én ny placering."
         }
       }
     },

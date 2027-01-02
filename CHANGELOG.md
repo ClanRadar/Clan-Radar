@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.9.8.33
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. Nothing else. Want to see it? In Home Assistant's developer tools, run **Clan Radar: Watch live** and look at the response below it.
+
+- **The Watch live action (`clan_radar.watch`) now says when it's waiting for the phone.** It gave no sign of that, so it looked like it had
+  failed. Clan Radar can't wake a phone up. It goes live the next time the phone sends something by itself, and lying still at home
+  that can take hours.
+- **It also tells you** when the phone is already live, isn't connected yet, or isn't located by OwnTracks.
+- **The minutes count from when you run it.** If the phone is only heard from after that, it sends one new location and doesn't go live.
+  That's how it already worked. The action's description now says so.
+  [More about the actions](https://github.com/ClanRadar/Clan-Radar/blob/main/README.md#settings).
+
 ## 0.9.8.32
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

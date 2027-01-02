@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Suivre en direct",
-      "description": "Passe le téléphone d'une personne en suivi en direct haute précision pendant un moment.",
+      "description": "Passe le téléphone d'une personne en suivi en direct pendant un moment. Ça commence dès que ce téléphone envoie à nouveau quelque chose, ce qui peut prendre des heures s'il ne bouge pas. La réponse de l'action dit si elle attend encore.",
       "fields": {
         "member": {
           "name": "Membre",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minutes",
-          "description": "Durée pendant laquelle garder le suivi en direct"
+          "description": "Durée du suivi en direct, comptée à partir du lancement. Le téléphone se manifeste plus tard ? Alors il n'envoie qu'une nouvelle position."
         }
       }
     },

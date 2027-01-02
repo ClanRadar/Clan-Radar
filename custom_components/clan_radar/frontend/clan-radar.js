@@ -1,8 +1,8 @@
-// Clan Radar card v2.29.41  https://github.com/ClanRadar/Clan-Radar
+// Clan Radar card v2.29.42  https://github.com/ClanRadar/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.29.41';
+  const CARD_VER = '2.29.42';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -25,7 +25,7 @@
   const ISSUES_URL = 'https://github.com/ClanRadar/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/ClanRadar/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.8.32';
+  const NEW_VERSION = '0.9.8.33';
   const NEW_IN = [
     "An iPhone can check in once each time it's plugged in, with its battery level. The steps are in Settings, for an iPhone with the Home Assistant app.",
     "More updates at home now also works for iPhones that have the Home Assistant app. It's off until an admin picks them in Settings.",
@@ -105,6 +105,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.8.33', ["The Watch live action gave no sign that it was waiting for the phone, so it looked like it had failed. It now says so. A phone lying still can take hours to send something."]],
     ['0.9.8.32', ["An iPhone lying at home could be marked as needing attention after 12 hours of silence, though nothing was wrong. Apple decides when it may send something. It now gets 3 days, and the Phones list still shows when it last reported."]],
     ['0.9.8.31', ["Clan Radar's page on GitHub has a new address. The links in here now go there, like Report a problem and Release notes on GitHub. You don't need to do anything."]],
     ['0.9.8.30', ["The first tap on a button right after you typed or picked something could do nothing, like Save in Settings or Show this time. Now it counts the first time."]],

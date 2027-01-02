@@ -143,7 +143,7 @@
   "services": {
     "watch": {
       "name": "Følg live",
-      "description": "Bytt en persons telefon til livesporing med høy nøyaktighet en stund.",
+      "description": "Setter telefonen til en person i live-modus en stund. Det starter neste gang telefonen sender noe, og det kan ta timer når den ligger i ro. Svaret fra handlingen sier om den fortsatt venter.",
       "fields": {
         "member": {
           "name": "Medlem",
@@ -151,7 +151,7 @@
         },
         "minutes": {
           "name": "Minutter",
-          "description": "Hvor lenge livesporingen skal være på"
+          "description": "Hvor lenge live-modus skal være på, regnet fra du kjører handlingen. Hører vi fra telefonen senere enn det? Da sender den bare én ny posisjon."
         }
       }
     },
