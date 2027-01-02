@@ -1,8 +1,8 @@
-// Clan Radar card v2.30.43  https://github.com/ClanRadar/Clan-Radar
+// Clan Radar card v2.30.44  https://github.com/ClanRadar/Clan-Radar
 // custom:people-map-card -> live family map (Map / Satellite / 3D), trips, alerts, saved places, phones
 (() => {
   const ML_VER = '4.7.1';
-  const CARD_VER = '2.30.43';
+  const CARD_VER = '2.30.44';
   const WEB_PORTAL = ['/relay/account','/account'].includes(location.pathname);
   const ASSET_ROOT = WEB_PORTAL ? location.pathname + '/assets' : '/clan_radar_static';
   // Served by the integration itself (no CDN): works without internet access to unpkg and can't be swapped out.
@@ -26,8 +26,9 @@
   const ISSUES_URL = 'https://github.com/ClanRadar/Clan-Radar/issues';
   const RELEASES_URL = 'https://github.com/ClanRadar/Clan-Radar/releases';
   const IDLE_REFRAME_MS = 60000;   // how long the map is left alone before it centers everyone again
-  const NEW_VERSION = '0.9.9b44';
+  const NEW_VERSION = '0.9.9b45';
   const NEW_IN = [
+    "The map now says so when someone's OwnTracks has gone quiet and their Home Assistant app has a newer location somewhere else. Troubleshooting says what to do.",
     "An iPhone can check in once each time it's plugged in, with its battery level. The steps are in Settings, with the Home Assistant app or with only OwnTracks (still being tested).",
     "More updates at home now also works for iPhones that have the Home Assistant app. It's off until an admin picks them in Settings.",
     'Short walks: leaving home and coming back can count as a trip, even if it’s just a few blocks. It’s off until you turn it on in Settings.',
@@ -112,6 +113,7 @@
     ['Still "not allowed" after turning it on', 'Newer OwnTracks for iPhone (26.2.3 and later) turns Allow external configuration off again after an update. Check it is still on, also turn on Remote configuration if you see it, then open the setup link again.'],
   ];
   const FIXED = [
+    ['0.9.9b45', ["Turning on Backup when OwnTracks goes quiet now shows the Home Assistant app's last location right away if it's newer. The app also counts when it keeps reporting from the same spot."]],
     ['0.9.9b44', ["The Watch live action gave no sign that it was waiting for the phone, so it looked like it had failed. It now says so. A phone lying still can take hours to send something."]],
     ['0.9.9b43', ["An iPhone lying at home could be marked as needing attention after 12 hours of silence, though nothing was wrong. Apple decides when it may send something. It now gets 3 days, and the Phones list still shows when it last reported."]],
     ['0.9.9b42', ["Clan Radar's page on GitHub has a new address. The links in here now go there, like Report a problem and Release notes on GitHub. You don't need to do anything."]],
@@ -2658,6 +2660,8 @@
         const first = esc(String(m.name || '').split(' ')[0]);
         const goPh = admin ? `<div><button class="btn small" data-act="help-goto" data-to="phones" data-id="${esc(m.id)}">${tr('Open Phones')}</button></div>` : '';
         if (m.status === 'waiting_for_phone') out.push(['bad', tr("{name}'s phone isn't connected yet", { name: first }), tr('Send them a setup link: Phones → {name} → New phone.', { name: first }) + goPh]);
+        else if (m.app_elsewhere) out.push(['bad', tr("{name} may not be where the map shows", { name: first }), tr("OwnTracks on their phone went quiet, but their Home Assistant app sent a newer location somewhere else ({ago}). Ask them to open OwnTracks and leave it in the background.", { ago: esc(ago(m.app_elsewhere * 1000)) })
+          + (admin && !m.app_backup ? ' ' + tr("Or let that app fill in: Phones → {name} → Change source → Backup when OwnTracks goes quiet → their Home Assistant app.", { name: first }) + `<div><button class="btn small" data-act="src-open" data-id="${esc(m.id)}">${tr('Open Change source')}</button></div>` : goPh)]);
         else if (m.status === 'no_signal' || (m.quiet === 'no_signal' && quietLong(m))) out.push(['bad', tr('No signal from {name}', { name: first }), (m.platform === 'ios' ? tr("On their iPhone: don't swipe OwnTracks closed, keep Background App Refresh on, and Location set to Always with Precise on.") : tr('On their Android: Settings → Apps → OwnTracks → Battery → Unrestricted.')) + goPh]);
         else if (m.status === 'phone_dead' || m.quiet === 'phone_dead') out.push(['info', tr("{name}'s phone is off or the battery died", { name: first }), tr('It clears by itself once the phone is charged and on again.')]);
         else if (m.status === 'location_off') out.push(['bad', tr('{name} turned location off', { name: first }), tr('Ask them to turn Location back on for OwnTracks.')]);
@@ -6201,7 +6205,10 @@
         }
         const addr = addrTxt ? `<div class="addr"><ha-icon icon="mdi:map-marker-outline"></ha-icon><span>${esc(addrTxt)}</span></div>` : '';
         const flm = tState && tState.attributes.member_id;
+        // The map stays where OwnTracks last put them: an old phone left at home mustn't pull them there (app_elsewhere in hub.py).
+        const lost = !remote && flm && (this._fl || []).some((m) => m.id === flm && m.app_elsewhere);
         const help = remote ? (tState.attributes.status === 'waiting_for_phone' ? `<div class="help">${tr('Waiting for their home to share where they are.')}</div>` : '')
+          : lost ? `<div class="help">${esc(tr("{name} may be somewhere else: OwnTracks has gone quiet, and their Home Assistant app has a newer location.", { name }))}</div>`
           : flm ? (tState.attributes.status === 'waiting_for_phone' ? `<div class="help">${tr('Waiting for their phone to connect. Send them a setup link from the Phones section below.')}</div>` : '')
           : has ? '' : '<div class="help">' + tr("Location isn't on for this phone yet. Send them a Clan Radar setup link from the Phones section below.")
             + (this._isAdmin() && this._flOk ? ' ' + tr('Not someone you track? Tap them and choose Hide from map.') : '') + '</div>';
@@ -6287,7 +6294,7 @@
 
     _phonesHtml() {
       const lbl = { live: tr('Live'), online: tr('Online'), stationary: tr('Online'), no_signal: tr('No signal'), phone_dead: tr('Phone off'), location_off: tr('Location off'), waiting_for_phone: tr('Not connected yet') };
-      const ok = (m) => ['live', 'online', 'stationary'].includes(m.status) && !quietLong(m) && !m.silent_hours;
+      const ok = (m) => ['live', 'online', 'stationary'].includes(m.status) && !quietLong(m) && !m.silent_hours && !m.app_elsewhere;
       const list = this._fl || [];
       const open = !!this._phonesOpen;
       // Collapsed: one line with a summary. Tap to open the list.
@@ -6302,7 +6309,7 @@
         const fmi = m.findmy || null;
         // "Online · No report for 4 hr" would contradict itself, and "No signal" says the same thing twice: a phone
         // that's gone quiet gets only the note, which also fits a narrow phone in the longer languages.
-        const st = (m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && ['online', 'stationary', 'no_signal'].includes(m.quiet || m.status) || resting(m) ? '' : (lbl[m.quiet || m.status] || m.status))
+        const st = (m.app_elsewhere ? tr('Old location') : m.status === 'waiting_for_phone' && !ot ? tr(kind === 'findmy' ? 'Waiting for Find My' : 'Waiting for tracker') : m.silent_hours && ['online', 'stationary', 'no_signal'].includes(m.quiet || m.status) || resting(m) ? '' : (lbl[m.quiet || m.status] || m.status))
           + (ot && m.invite_pending && !m.connected ? ' · ' + tr('link sent') : '')
           + (fmi && fmi.backup_active ? ' · ' + tr('via Find My') : '')
           + (fmi && fmi.state === 'reauth' ? ' · ' + tr('Find My sign-in expired') : '')

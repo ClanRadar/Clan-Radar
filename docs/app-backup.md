@@ -21,12 +21,27 @@ away. If that person also has the **Home Assistant app** on their phone, Clan Ra
 While the app fills in, their location isn't end-to-end encrypted (it still travels over your Home Assistant's
 secure connection), points are less frequent, and there's no crash check.
 
+## When the map says someone may be somewhere else
+
+Without this backup, the map goes by OwnTracks alone. If OwnTracks stops and their Home Assistant app goes on, they'd stay where they
+were. The People list, the Phones list and **⋮ → Troubleshooting** then say that they may be somewhere else. It shows once:
+
+- OwnTracks has been quiet for 15 minutes, and
+- their Home Assistant app has been clearly somewhere else for 5 minutes, with a newer location.
+
+**What to do:** have them open OwnTracks and leave it in the background, or turn on this backup for them.
+
+Clan Radar doesn't switch to the newest tracker by itself: an old phone or an iPad left at home would pull them home. Those don't
+set off the warning either. An app only counts once it has moved after OwnTracks last reported, and iPads and Macs never do. The
+app's tracker has to be on their person in Home Assistant.
+
 ## Turn it on
 
 1. The Home Assistant app must be on their phone, signed in with **their** Home Assistant login, and their app
    tracker must be on their person (**Settings → People → them → Track devices**).
 2. In the map card: **⋮ → Phones**, tap them, **Change source**.
 3. Under **Backup when OwnTracks goes quiet**, tap their **Home Assistant app**. Tap it again to turn it off.
+   Has OwnTracks been quiet, and is the app's last location newer? Then the map shows it right away.
 
 ## Phone settings the app needs
 
