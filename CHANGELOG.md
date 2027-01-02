@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.9.8.34
+> [!CAUTION]
+> **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?
+> Follow the [update steps](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/updating.md) and don't uninstall first.
+
+**What to do:**
+
+1. Make a backup (see above).
+2. Update Clan Radar in HACS and restart Home Assistant.
+3. Does the People list say someone may be somewhere else? Tap **⋮ → Troubleshooting**. It says what to do, and has a button to set up
+   the backup.
+4. Don't see that? Then there's nothing else to do.
+
+- **The map now tells you when it may be wrong.** OwnTracks can stop on a phone while its Home Assistant app goes on. Alerts that go by the
+  app still worked, but the map kept that person where they were and said nothing. Now the People list, the Phones list and **⋮ →
+  Troubleshooting** say so, once OwnTracks has been quiet for 15 minutes and the app has clearly been somewhere else for 5.
+- **How to fix it:** have them open OwnTracks and leave it in the background. Or let their Home Assistant app fill in: **⋮ → Phones → the
+  person → Change source → Backup when OwnTracks goes quiet →** their Home Assistant app.
+- **Nobody is moved by this.** An old phone or iPad left at home doesn't set it off either: an app only counts once it has moved after
+  OwnTracks last reported, and iPads never do.
+- **Turning the backup on shows their last location right away,** if it's newer than what the map has. Before, the map waited until the app
+  sent something new. The app now also counts when it keeps reporting from the same spot.
+- **It uses no extra battery.** Clan Radar only looks at what the app already sends. Only people who can see someone see the warning, and
+  it never says where the app is.
+- The texts of that backup setting are now in every language. [More about the backup](https://github.com/ClanRadar/Clan-Radar/blob/main/docs/app-backup.md).
+
 ## 0.9.8.33
 > [!CAUTION]
 > **🛑 Make a Home Assistant backup before you update:** Settings → System → Backups → Back up now. Coming from 0.9.1 or older?

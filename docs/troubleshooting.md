@@ -96,6 +96,15 @@ trips so far are kept.
 - **iPhone with Find My set up as a backup:** they stay on the map through Find My, and get a reminder to reopen
   OwnTracks. See [iPhone Find My](#iphone-find-my).
 
+### Someone "may be somewhere else", or their alerts work but the map doesn't move
+OwnTracks stopped on their phone, and their Home Assistant app sent a newer location from somewhere else. Alerts that go by that app still
+work. The map keeps showing where OwnTracks last saw them.
+- Have them open **OwnTracks** and leave it in the background. Don't swipe it closed.
+- Or let the app fill in: **⋮ → Phones → the person → Change source → Backup when OwnTracks goes quiet →** their Home Assistant app.
+  See [The Home Assistant app as a backup](app-backup.md).
+- Nothing said, but the map is wrong? After an update or a restart, Clan Radar waits for the app to send something new first. The app's
+  tracker also has to be on their person in Home Assistant.
+
 ### The Phones list says "No report for 4 hr" or "No battery data"
 - **No report for … hr:** nothing has come from that phone for that long, not even a check-in while it's parked. Android
   phones with OwnTracks check in about every 15 minutes, so the note comes after 3 hours. An iPhone can be quiet all
